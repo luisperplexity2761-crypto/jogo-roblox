@@ -11,3 +11,7 @@
 
 ## Não instalado
 - **Azul** (2.7.0): enquanto roda, abre uma porta sem senha para a rede. Rever antes de usar.
+
+## Antigravity
+- Trabalha nesta pasta em revezamento com o Claude. Regras em `GEMINI.md` e `ponte/COMO-FUNCIONA.md`.
+- O conector do Roblox Studio está configurado nele, mas ainda não foi testado neste projeto.

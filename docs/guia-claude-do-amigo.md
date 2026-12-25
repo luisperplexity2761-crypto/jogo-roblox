@@ -138,6 +138,8 @@ Depois, use `list_roblox_studios`. O mapa aberto precisa aparecer. Se vier vazio
 
 ## 6. Como trabalhar em dupla
 
+**De quem é a vez:** depois do `git pull`, leia `ponte/ESTADO.txt`. Só altere arquivos ou o Studio se for a vez do AMIGO, ou se o Luis liberar. Regras em `ponte/COMO-FUNCIONA.md`.
+
 **Antes de mexer:**
 
 ```
