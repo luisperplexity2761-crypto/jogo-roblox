@@ -1,7 +1,7 @@
 --!strict
 -- Areas: o servidor decide o poder (treino) e a compra dos campos. O chute fica no Servidor do chute.
 -- As moedas continuam no Servidor do chute; aqui so usamos a "PonteMoedas" dele.
--- Nesta versao o progresso NAO e salvo quando o jogador sai.
+-- Poder e areas sao guardados pelo modulo Salvar, que fica com o Servidor do chute.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
@@ -9,11 +9,13 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local pasta = ReplicatedStorage:WaitForChild("ChuteDeAuraAreas")
 local C = require(pasta.ConfigAreas)
 local Cadeiras = require(pasta.ConfigCadeiras)
+local Salvar = require(ServerScriptService:WaitForChild("ChuteDeAura"):WaitForChild("Salvar"))
 local remotos = pasta.Remotos
 local mapa = workspace:WaitForChild("ChuteDeAuraAreas")
 
 type Dados = { poder: number, area: number, treinou: number, viajou: number }
 local jogadores: { [Player]: Dados } = {}
+local entrou: { [Player]: boolean } = {}
 
 local ponte: BindableFunction? = nil
 task.spawn(function()
@@ -52,11 +54,19 @@ local function publicar(player: Player, d: Dados)
 end
 
 local function entrar(player: Player)
-	if jogadores[player] then
+	if entrou[player] then
 		return
 	end
-	local d: Dados = { poder = 1, area = 1, treinou = 0, viajou = 0 }
+	entrou[player] = true
+	local salvo = Salvar.carregar(player)
+	if not salvo then
+		return
+	end
+	local d: Dados = { poder = salvo.poder, area = math.min(salvo.area, #C.Areas), treinou = 0, viajou = 0 }
 	jogadores[player] = d
+	Salvar.registrar(player, function()
+		return { poder = d.poder, area = d.area }
+	end)
 	publicar(player, d)
 	local ls = player:WaitForChild("leaderstats", 15)
 	if ls and jogadores[player] then
@@ -159,7 +169,7 @@ end)
 -- inicio -----------------------------------------------------------
 Players.PlayerAdded:Connect(entrar)
 Players.PlayerRemoving:Connect(function(player)
-	jogadores[player] = nil
+	jogadores[player], entrou[player] = nil, nil
 end)
 for _, player in Players:GetPlayers() do
 	task.spawn(entrar, player)

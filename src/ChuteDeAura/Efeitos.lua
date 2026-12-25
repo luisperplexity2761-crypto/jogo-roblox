@@ -133,7 +133,7 @@ end
 -- O chute: clarao, aneis de vento, poeira rente ao chao, faiscas e grama voando.
 function Efeitos.impacto(pos, cor, forca, perfeito)
 	local g = if perfeito then 1.6 else 0.7 + forca * 0.4
-	estrela(pos, cor, 13 * g, 0.16)
+	estrela(pos, cor, 6.5 * g, 0.16) -- a camera fica perto no contato: maior que isso deixa a tela branca
 	luzRapida(pos, cor, 6 * g, 30, 0.45)
 	Efeitos.quadroImpacto(cor, if perfeito then 1 else 0.4)
 	local chao = Vector3.new(pos.X, 0.6, pos.Z)
@@ -182,15 +182,16 @@ function Efeitos.rastro(bola, cor, perfeito, dourada)
 		r.Transparency = ns({ 0, transp }, { 0.4, transp + 0.2 }, { 1, 1 })
 		r.WidthScale = NumberSequence.new(1, 0)
 		r.FaceCamera = true
+		r.MinLength = 0.05
 		r.Parent = casca
 		table.insert(pecas, r)
 	end
-	fita(1.7, 0.5, cor, 2.5, 0.35)
-	fita(0.7, 0.32, BRANCO, 6, 0)
+	fita(1.15, 0.4, cor, 2, 0.55)
+	fita(0.35, 0.22, BRANCO:Lerp(cor, 0.25), 3.5, 0.25)
 	table.insert(pecas, emissor(casca, {
 		Texture = FOGO, Rate = if perfeito then 90 else 45, Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, BRANCO:Lerp(cor, 0.4)), ColorSequenceKeypoint.new(0.35, cor), ColorSequenceKeypoint.new(1, cor:Lerp(Color3.new(), 0.6)) }),
 		LightEmission = 0.6, Brightness = 3, Lifetime = NumberRange.new(0.2, 0.45), Speed = NumberRange.new(1, 4), SpreadAngle = Vector2.new(180, 180),
-		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-200, 200), Size = ns({ 0, if perfeito then 4.2 else 2.6 }, { 1, 0.3 }), Transparency = ns({ 0, 0.3 }, { 1, 1 }), ZOffset = -1,
+		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-200, 200), Size = ns({ 0, if perfeito then 3.6 else 2.4 }, { 1, 0.3 }), Transparency = ns({ 0, 0.5 }, { 1, 1 }), ZOffset = -3,
 	}))
 	table.insert(pecas, emissor(casca, {
 		Texture = BRILHO, Rate = if dourada then 70 else 30, Color = ColorSequence.new(if dourada then Color3.fromRGB(255, 225, 120) else cor), LightEmission = 0.7, Brightness = 5,
@@ -216,7 +217,7 @@ function Efeitos.gol(pos, cor)
 	Efeitos.particulas(pos, cor, 70, 1.6, 55)
 	local cores = { Color3.fromRGB(255, 80, 95), Color3.fromRGB(70, 175, 255), Color3.fromRGB(255, 215, 70), Color3.fromRGB(120, 235, 140), Color3.fromRGB(200, 110, 255) }
 	for _, s in { -1, 1 } do
-		local p = fantasma(CFrame.new(Config.LocalChute.X + s * 21, 2, pos.Z + 4) * CFrame.Angles(0, 0, s * 0.35))
+		local p = fantasma(CFrame.new(Config.LocalChute.X + math.round((pos.X - Config.LocalChute.X) / 200) * 200 + s * 21, 2, pos.Z + 4) * CFrame.Angles(0, 0, s * 0.35))
 		for _, c in cores do
 			emissor(p, {
 				Texture = T .. "SquareParticle.png", Color = ColorSequence.new(c), LightInfluence = 0.3, Lifetime = NumberRange.new(1.8, 3), Speed = NumberRange.new(35, 70), Drag = 2,
@@ -229,47 +230,9 @@ function Efeitos.gol(pos, cor)
 end
 
 -- A torcida mais perto pula.
-local pulando = false
-local bases = setmetatable({}, { __mode = "k" })
-function Efeitos.torcidaPula(torcida, centro, tempo)
-	if pulando then
-		return
-	end
-	pulando = true
-	local lista = {}
-	for _, m in torcida:GetChildren() do
-		local tronco = m.PrimaryPart
-		if tronco then
-			table.insert(lista, { m = m, d = (tronco.Position - centro).Magnitude })
-		end
-	end
-	table.sort(lista, function(a, b) return a.d < b.d end)
-	local partes, fases = {}, {}
-	for i = 1, math.min(#lista, 130) do
-		local fase = rng:NextNumber(0, 6)
-		for _, p in lista[i].m:GetChildren() do
-			if p:IsA("BasePart") then
-				bases[p] = bases[p] or p.CFrame
-				table.insert(partes, p)
-				table.insert(fases, fase)
-			end
-		end
-	end
-	local t, cfs = 0, table.create(#partes)
-	local con
-	con = RunService.RenderStepped:Connect(function(dt)
-		t += dt
-		local fim = t >= tempo
-		local k = math.min((tempo - t) * 2, 1)
-		for i, p in partes do
-			cfs[i] = if fim then bases[p] else bases[p] + Vector3.new(0, math.abs(math.sin(t * 8 + fases[i])) * 1.3 * k, 0)
-		end
-		workspace:BulkMoveTo(partes, cfs, Enum.BulkMoveMode.FireCFrameChanged)
-		if fim then
-			con:Disconnect()
-			pulando = false
-		end
-	end)
+function Efeitos.torcidaPula(torcida, _centro, tempo)
+	-- quem mexe a torcida e o TorcidaViva; aqui so avisa ate quando vai a festa
+	torcida:SetAttribute("FestaAte", os.clock() + tempo)
 end
 
 -- AURA -------------------------------------------------------------

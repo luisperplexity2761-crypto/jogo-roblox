@@ -11,6 +11,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Config = require(script.Parent.Config)
 local Modelos = require(script.Parent.Modelos)
+local Album = require(script.Parent.Album)
 
 local Interface = {}
 
@@ -50,7 +51,7 @@ local CORES = {
 -- botoes da esquerda, na ordem em que aparecem (3 por linha)
 local MENU = {
 	{ id = "loja", nome = "Loja", icone = "sacola" },
-	{ id = "album", nome = "Craques", craque = "trovao" },
+	{ id = "album", nome = "Craques", craque = "neymaravilha" },
 	{ id = "areas", nome = "Áreas", icone = "mapa" },
 	{ id = "campo", nome = "Campo", icone = "casa" },
 	{ id = "ajustes", nome = "Ajustes", icone = "engrenagem" },
@@ -434,37 +435,21 @@ function Interface.criar()
 	-- craques
 	local conteudo
 	ui.painel, conteudo, ui.painelTitulo, ui.fechar = janela("album", "", "trofeu", CORES.roxo)
-	local grade = novo("Frame", { LayoutOrder = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundTransparency = 1 }, conteudo)
-	novo("UIGridLayout", { CellSize = UDim2.fromOffset(172, 164), CellPadding = UDim2.fromOffset(10, 12), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, grade)
-	ui.cartas = {}
-	for i, c in Config.Craques do
-		local r = Config.Raridades[c.raridade]
-		local carta, fundo = placa(grade, { r.cor:Lerp(BRANCO, 0.2), r.cor:Lerp(PRETO, 0.55) }, { Name = c.id, LayoutOrder = i, AutoButtonColor = false }, 0.75, "ImageButton")
-		canto(carta, 12)
-		local traco = borda(carta, 4)
-		local foto = retrato(carta, Modelos.craque(c.id, 1), Vector3.new(0, 2.1, 0), 8.6, { Position = UDim2.fromOffset(0, 4), Size = UDim2.new(1, 0, 0, 104) })
-		local quantos = texto(carta, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 4), Size = UDim2.fromOffset(60, 26), TextSize = 20, TextXAlignment = Enum.TextXAlignment.Right })
-		local usando = texto(carta, { Position = UDim2.fromOffset(8, 4), Size = UDim2.fromOffset(110, 24), TextSize = 17, Text = "EM CAMPO", TextColor3 = Color3.fromRGB(120, 255, 150), TextXAlignment = Enum.TextXAlignment.Left, Visible = false })
-		local nome = texto(carta, { Position = UDim2.fromOffset(4, 104), Size = UDim2.new(1, -8, 0, 28), TextSize = 18 })
-		texto(carta, { Position = UDim2.fromOffset(4, 132), Size = UDim2.new(1, -8, 0, 24), TextSize = 17, TextColor3 = r.cor:Lerp(BRANCO, 0.25), Text = r.nome })
-		-- quem ainda nao saiu aparece so como silhueta
-		local function mostrar(q, equipado)
-			local tem = q > 0
-			nome.Text = if tem then c.nome else "???"
-			quantos.Text = if q > 1 then `x{q}` else ""
-			usando.Visible = equipado
-			traco.Color = if equipado then Color3.fromRGB(60, 225, 110) else ESTILO.contorno
-			foto.ImageColor3 = if tem then BRANCO else PRETO
-			fundo.Color = if tem then ColorSequence.new(r.cor:Lerp(BRANCO, 0.2), r.cor:Lerp(PRETO, 0.55)) else ColorSequence.new(CORES.carta[1], CORES.carta[2])
-		end
-		mostrar(0, false)
-		animar(carta)
-		ui.cartas[c.id] = { carta = carta, mostrar = mostrar }
-	end
+	-- o Album desenha so as cartas que aparecem: sao mais de 130 craques
+	conteudo.Visible = false
+	ui.painelTitulo.Size, ui.painelTitulo.TextSize = UDim2.new(1, -190, 0, 42), 26
+	local seloNovo = novo("Frame", { Name = "SeloNovo", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 4, 0, -4), Size = UDim2.fromOffset(52, 24), BackgroundColor3 = Color3.fromRGB(255, 60, 75), Visible = false, ZIndex = 3 }, ui.album)
+	canto(seloNovo, 8)
+	borda(seloNovo, 2)
+	texto(seloNovo, { Text = "NOVO", TextSize = 14, ZIndex = 3 })
+	local album = Album.criar({
+		novo = novo, texto = texto, canto = canto, borda = borda, placa = placa, botao = botao, icone = icone, animar = animar,
+		contorno = ESTILO.contorno, cinza = CORES.carta,
+	}, ui.painel.Fundo, ui.painel.Fundo.Topo, ui, function(tem) seloNovo.Visible = tem end)
+	ui.painel:GetPropertyChangedSignal("Visible"):Connect(function() album.abrir(ui.painel.Visible) end)
 	function ui.abrirPainel(sim)
 		ui.painel.Visible = sim
 	end
-	ui.chances = texto(conteudo, { LayoutOrder = 2, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextSize = 19, TextWrapped = true, RichText = true })
 
 	-- cada linha tem icone, explicacao e um botao
 	local VERDE, CINZA = Color3.fromRGB(40, 185, 75), Color3.fromRGB(95, 100, 125)
@@ -663,6 +648,11 @@ function Interface.criar()
 		for _, j in escalasJanela do
 			j.escala.Scale = sj
 			j.area.Size = UDim2.fromOffset(ESTILO.janela.X, math.min(ESTILO.janela.Y, (tela.Y - 20) / sj))
+			if j.area == ui.painel then -- o album aproveita mais a tela
+				local w, h = math.min(1080, (tela.X - 16) / sj), math.min(640, (tela.Y - 20) / sj)
+				j.area.Size, ui.escalaJanela = UDim2.fromOffset(w, h), sj
+				album.redimensionar(w, h)
+			end
 		end
 		atualizarVisivel()
 	end

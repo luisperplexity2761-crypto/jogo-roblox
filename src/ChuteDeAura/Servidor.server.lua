@@ -1,6 +1,6 @@
 --!strict
 -- Chute de Aura: o servidor decide forca, gol, sorteio, moedas e aura.
--- Nesta versao o progresso NAO e salvo quando o jogador sai.
+-- O progresso e guardado pelo modulo Salvar (junto com o poder e as areas do ServidorAreas).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local pasta = ReplicatedStorage:WaitForChild("ChuteDeAura")
 local Config = require(pasta.Config)
 local Modelos = require(pasta.Modelos)
+local Salvar = require(script.Parent.Salvar)
+local Areas = require(ReplicatedStorage:WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas")) -- um campo por area
 local remotos = pasta.Remotos
 local mapa = workspace:WaitForChild("ChuteDeAura")
 local rng = Random.new()
@@ -15,12 +17,14 @@ local rng = Random.new()
 type Chute = {
 	forca: number, perfeito: boolean, dourada: boolean, inicio: number, duracao: number,
 	aneis: { number }, mudancas: { Config.Mudanca }, folga: number, bola: Model,
+	area: number, alcance: number,
 }
 type Dados = {
 	moedas: number, aura: number, gols: number, sequencia: number, sorte: number, semEpico: number,
 	colecao: { [string]: number }, equipado: string?, carregando: number?, ocupadoAte: number, chute: Chute?, ultimoGigante: number,
 }
-local jogadores: { [Player]: Dados } = {}
+local jogadores: { [Player]: Dados } = {} -- so entra aqui depois que o progresso carregou
+local entrou: { [Player]: boolean } = {}
 
 local function raizDe(player: Player): BasePart?
 	local char = player.Character
@@ -55,13 +59,10 @@ local function publicar(player: Player)
 end
 
 local function entrar(player: Player)
-	if jogadores[player] then
+	if entrou[player] then
 		return
 	end
-	jogadores[player] = {
-		moedas = 0, aura = 0, gols = 0, sequencia = 0, sorte = 0, semEpico = 0,
-		colecao = {}, ocupadoAte = 0, ultimoGigante = 0,
-	}
+	entrou[player] = true
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
 	for _, nome in { "Gols", "Aura" } do
@@ -78,6 +79,32 @@ local function entrar(player: Player)
 		char:WaitForChild("HumanoidRootPart", 10)
 		publicar(player)
 	end)
+
+	local salvo = Salvar.carregar(player)
+	if not salvo then
+		return
+	end
+	local d: Dados = {
+		moedas = salvo.moedas, aura = salvo.aura, gols = salvo.gols, sequencia = 0, sorte = math.min(salvo.sorte, Config.SorteMaxima), semEpico = salvo.semEpico,
+		colecao = table.clone(salvo.colecao), equipado = salvo.equipado, ocupadoAte = 0, ultimoGigante = 0,
+	}
+	jogadores[player] = d
+	Salvar.registrar(player, function()
+		return {
+			moedas = d.moedas, aura = d.aura, gols = d.gols, sorte = d.sorte, semEpico = d.semEpico,
+			colecao = d.colecao, equipado = d.equipado,
+		}
+	end)
+	for id, quantos in d.colecao do
+		if Config.craque(id) then
+			player:SetAttribute("Tem_" .. id, quantos)
+		end
+	end
+	if d.equipado and Config.craque(d.equipado) and d.colecao[d.equipado] then
+		player:SetAttribute("Craque", d.equipado)
+	else
+		d.equipado = nil
+	end
 	publicar(player)
 end
 
@@ -86,11 +113,21 @@ local function sairDoJogo(player: Player)
 	if d and d.chute then
 		d.chute.bola:Destroy()
 	end
-	jogadores[player] = nil
+	jogadores[player], entrou[player] = nil, nil
 end
 
 local function numeroValido(v: unknown): boolean
 	return typeof(v) == "number" and v == v and math.abs(v :: number) < 1e6
+end
+
+-- Campo aberto cujo circulo esta perto do jogador (nil se nenhum).
+local function campoPerto(player: Player, raiz: BasePart): number?
+	local area = Areas.areaEm(raiz.Position)
+	local longe = ((raiz.Position - Areas.localChute(area)) * Vector3.new(1, 0, 1)).Magnitude > Config.DistanciaMaxima + 3
+	if longe or area > (player:GetAttribute("AreaMax") or 1) then
+		return nil
+	end
+	return area
 end
 
 remotos.Carregar.OnServerEvent:Connect(function(player)
@@ -99,8 +136,7 @@ remotos.Carregar.OnServerEvent:Connect(function(player)
 	if not d or not raiz or d.chute or os.clock() < d.ocupadoAte then
 		return
 	end
-	local dif = (raiz.Position - Config.LocalChute) * Vector3.new(1, 0, 1)
-	if dif.Magnitude > Config.DistanciaMaxima + 3 then
+	if not campoPerto(player, raiz) then
 		return
 	end
 	d.carregando = os.clock()
@@ -117,8 +153,8 @@ remotos.Chutar.OnServerEvent:Connect(function(player, segurou: unknown)
 	-- aceita o tempo do jogador so se bater com o relogio do servidor
 	local tempo = if numeroValido(segurou) and math.abs((segurou :: number) - real) <= 0.35 then segurou :: number else real
 	local raiz = raizDe(player)
-	local longe = not raiz or ((raiz.Position - Config.LocalChute) * Vector3.new(1, 0, 1)).Magnitude > Config.DistanciaMaxima + 3
-	if tempo < 0.15 or longe then
+	local area = raiz and campoPerto(player, raiz)
+	if tempo < 0.15 or not area then
 		remotos.Evento:FireClient(player, "Cancelado")
 		return
 	end
@@ -130,16 +166,19 @@ remotos.Chutar.OnServerEvent:Connect(function(player, segurou: unknown)
 	local dourada = rng:NextNumber() < Config.ChanceDourada
 	local bola = Modelos.bola(1.6, dourada)
 	bola:SetAttribute("Dono", player.UserId)
-	bola:PivotTo(CFrame.new(Config.posicaoBola(0, 0, forca)))
+	bola:PivotTo(CFrame.new(Areas.posicaoBola(0, 0, forca, area)))
 	bola.Parent = mapa.Bolas
 	local perfeito = forca >= Config.PerfeitoMin and forca <= Config.PerfeitoMax
+	local alcance = Areas.alcance(area, player:GetAttribute("Poder") or 1)
 	d.chute = {
+		area = area, alcance = alcance,
 		forca = forca, perfeito = perfeito, dourada = dourada,
 		inicio = workspace:GetServerTimeNow() + Config.Preparo + math.clamp(player:GetNetworkPing(), 0, 0.4),
 		duracao = Config.duracaoVoo(forca), aneis = aneis, mudancas = {}, bola = bola,
 		folga = 0.15 + math.clamp(player:GetNetworkPing() * 1.5, 0, 0.5), -- espera os ultimos comandos chegarem
 	}
-	remotos.Evento:FireClient(player, "Chute", { forca = forca, perfeito = perfeito, dourada = dourada, aneis = aneis, inicio = (d.chute :: Chute).inicio })
+	player:SetAttribute("Chutando", (d.chute :: Chute).inicio) -- todos os clientes animam o chute
+	remotos.Evento:FireClient(player, "Chute", { forca = forca, perfeito = perfeito, dourada = dourada, aneis = aneis, inicio = (d.chute :: Chute).inicio, area = area, alcance = alcance })
 end)
 
 remotos.Direcao.OnServerEvent:Connect(function(player, direcao: unknown, quando: unknown)
@@ -157,6 +196,20 @@ remotos.Direcao.OnServerEvent:Connect(function(player, direcao: unknown, quando:
 	table.insert(c.mudancas, { t = t, direcao = math.clamp(direcao :: number, -1, 1) })
 end)
 
+-- Ponte para o sistema de areas (ChuteDeAuraAreas): soma ou gasta moedas. So o servidor alcanca.
+local ponte = Instance.new("BindableFunction")
+ponte.Name = "PonteMoedas"
+ponte.OnInvoke = function(player: Player, quanto: number): boolean
+	local d = jogadores[player]
+	if not d or d.moedas + quanto < 0 then
+		return false
+	end
+	d.moedas += quanto
+	publicar(player)
+	return true
+end
+ponte.Parent = script.Parent
+
 remotos.Melhorar.OnServerEvent:Connect(function(player)
 	local d = jogadores[player]
 	if not d or d.sorte >= Config.SorteMaxima then
@@ -171,6 +224,18 @@ remotos.Melhorar.OnServerEvent:Connect(function(player)
 	d.sorte += 1
 	publicar(player)
 	remotos.Evento:FireClient(player, "Aviso", `Sorte nível {d.sorte}!`)
+end)
+
+-- O jogador escolhe no album qual craque o segue (so vale se ele tiver).
+remotos.Equipar.OnServerEvent:Connect(function(player, id: unknown)
+	local d = jogadores[player]
+	if not d or typeof(id) ~= "string" or not Config.craque(id) then
+		return
+	end
+	if player:GetAttribute("Tem_" .. id) and (d.colecao[id] or 0) > 0 then
+		d.equipado = id
+		player:SetAttribute("Craque", id)
+	end
 end)
 
 local function sortear(d: Dados, sorte: number): Config.Craque
@@ -212,7 +277,7 @@ local function terminar(player: Player, d: Dados, c: Chute)
 			aneis += 1
 		end
 	end
-	local motivo = Config.julgar(c.forca, Config.simularX(c.mudancas, c.duracao), c.inicio + c.duracao)
+	local motivo = Areas.julgar(c.forca, Config.simularX(c.mudancas, c.duracao), c.inicio + c.duracao, c.area, c.alcance)
 	if motivo ~= "GOL" then
 		d.sequencia = 0
 		d.moedas += 3
@@ -233,20 +298,21 @@ local function terminar(player: Player, d: Dados, c: Chute)
 			bonus += Config.Raridades[atual.raridade].bonus
 		end
 	end
-	local moedas = math.floor(15 * bonus * (if c.perfeito then 2 else 1) * (if c.dourada then 3 else 1))
+	local moedas = math.floor(15 * bonus * (if c.perfeito then 2 else 1) * (if c.dourada then 3 else 1) * Areas.multGol(c.area, player:GetAttribute("Poder") or 1))
 	local aura = 3 + (if c.perfeito then 5 else 0) + aneis * 2 + math.min(d.sequencia - 1, 5)
 	d.moedas += moedas
 	d.aura += aura
 	local novo = d.colecao[craque.id] == nil
 	d.colecao[craque.id] = (d.colecao[craque.id] or 0) + 1
-	d.ocupadoAte = os.clock() + Config.TempoRevelacao - 0.4
+	local tempoOvo = Config.tempoOvo(Config.Raridades[craque.raridade].ordem)
+	d.ocupadoAte = os.clock() + Config.FestaGol + tempoOvo + 0.9
 	remotos.Evento:FireClient(player, "Resultado", {
 		gol = true, moedas = moedas, aura = aura, craque = craque.id, novo = novo,
 		quantidade = d.colecao[craque.id], sequencia = d.sequencia, aneis = aneis,
 		subiuAura = Config.nivelAura(d.aura) > nivel,
 	})
 	-- so mostra o premio depois da revelacao, para nao estragar a surpresa
-	task.delay(2.1, function()
+	task.delay(Config.FestaGol + tempoOvo + 1.1, function()
 		if jogadores[player] ~= d then
 			return
 		end
@@ -271,7 +337,7 @@ RunService.Heartbeat:Connect(function()
 			local fim = Config.fimVoo(c.forca)
 			local t = agora - c.inicio
 			local p = math.min(t / c.duracao, fim)
-			c.bola:PivotTo(CFrame.new(Config.posicaoBola(p, Config.simularX(c.mudancas, p * c.duracao), c.forca)) * CFrame.Angles(-p * 30, 0, 0))
+			c.bola:PivotTo(CFrame.new(Areas.posicaoBola(p, Config.simularX(c.mudancas, p * c.duracao), c.forca, c.area)) * CFrame.Angles(-p * 30, 0, 0))
 			if t >= fim * c.duracao + c.folga then
 				terminar(player, d, c)
 			end

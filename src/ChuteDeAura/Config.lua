@@ -11,7 +11,7 @@ Config.VelocidadeLateral = 26
 Config.LarguraGoleiro = 4.2
 Config.RaioAnel = 5
 Config.PosicaoAneis = { 0.3, 0.55, 0.78 }
-Config.Preparo = 0.45 -- camera lenta antes da bola sair
+Config.Preparo = 0.6 -- corrida e perna armada antes da bola sair
 
 Config.SubidaBarra = 1.1 -- segundos para a barra encher
 Config.PerfeitoMin = 0.8
@@ -39,32 +39,32 @@ Config.Raridades = {
 } :: { [string]: Raridade }
 Config.OrdemRaridades = { "Comum", "Raro", "Epico", "Lendario", "Mitico", "Secreto" }
 
-export type Craque = { id: string, nome: string, raridade: string, camisa: Color3, detalhe: Color3, numero: string }
-Config.Craques = {
-	{ id = "ze", nome = "Zé Canelada", raridade = "Comum", camisa = Color3.fromRGB(235, 95, 80), detalhe = Color3.fromRGB(255, 255, 255), numero = "3" },
-	{ id = "bolinha", nome = "Bolinha", raridade = "Comum", camisa = Color3.fromRGB(95, 200, 110), detalhe = Color3.fromRGB(255, 240, 120), numero = "14" },
-	{ id = "pipoca", nome = "Pipoca Veloz", raridade = "Raro", camisa = Color3.fromRGB(60, 140, 255), detalhe = Color3.fromRGB(255, 255, 255), numero = "7" },
-	{ id = "drible", nome = "Drible Doido", raridade = "Raro", camisa = Color3.fromRGB(40, 210, 220), detalhe = Color3.fromRGB(255, 90, 160), numero = "11" },
-	{ id = "muralha", nome = "Muralha", raridade = "Epico", camisa = Color3.fromRGB(125, 60, 200), detalhe = Color3.fromRGB(230, 190, 255), numero = "1" },
-	{ id = "trivela", nome = "Rei da Trivela", raridade = "Lendario", camisa = Color3.fromRGB(255, 180, 30), detalhe = Color3.fromRGB(110, 40, 20), numero = "8" },
-	{ id = "trovao", nome = "Trovão 10", raridade = "Mitico", camisa = Color3.fromRGB(210, 30, 60), detalhe = Color3.fromRGB(255, 235, 90), numero = "10" },
-	{ id = "zero", nome = "O Camisa 0", raridade = "Secreto", camisa = Color3.fromRGB(15, 18, 30), detalhe = Color3.fromRGB(60, 255, 200), numero = "0" },
-} :: { Craque }
+-- Parodias: apelidos e bichos inventados. Nao use nome real, escudo ou foto de jogador.
+export type Craque = { id: string, nome: string, raridade: string, camisa: Color3, detalhe: Color3, numero: string, bordao: string, posicao: string?, selo: string?, festa: string?, visual: any? }
+Config.Craques = require(script.Parent.Elenco) :: { Craque } -- os 120 craques ficam no Elenco
+local porId: { [string]: Craque } = {}
+for _, c in Config.Craques do
+	porId[c.id] = c
+end
 
 Config.Auras = {
 	{ nome = "Sem aura", minimo = 0, cor = Color3.fromRGB(200, 205, 220) },
 	{ nome = "Faísca", minimo = 30, cor = Color3.fromRGB(255, 205, 70) },
 	{ nome = "Chama Azul", minimo = 150, cor = Color3.fromRGB(60, 150, 255) },
 	{ nome = "Aura Suprema", minimo = 500, cor = Color3.fromRGB(200, 80, 255) },
-}
+	{ nome = "Aura Cósmica", minimo = 1500, cor = Color3.fromRGB(255, 70, 150) },
+	{ nome = "Aura Divina", minimo = 5000, cor = Color3.fromRGB(255, 225, 120), arco = true },
+} :: { { nome: string, minimo: number, cor: Color3, arco: boolean? } }
+
+-- Quanto tempo o ovo treme antes de abrir. Cliente e servidor usam o mesmo numero.
+function Config.tempoOvo(ordem: number): number
+	return ({ 1.6, 1.7, 2.2, 2.7, 3.2, 3.8 })[ordem] or 1.7
+end
+
+Config.FestaGol = 2.6 -- segundos da cena do gol, antes de o ovo rachar
 
 function Config.craque(id: string): Craque?
-	for _, c in Config.Craques do
-		if c.id == id then
-			return c
-		end
-	end
-	return nil
+	return porId[id]
 end
 
 function Config.nivelAura(aura: number): number

@@ -10,6 +10,12 @@ local Modelos = require(pasta:WaitForChild("Modelos"))
 local Interface = require(pasta:WaitForChild("Interface"))
 local Efeitos = require(pasta:WaitForChild("Efeitos"))
 local Goleiro = require(pasta:WaitForChild("Goleiro"))
+local AberturaOvo = require(pasta:WaitForChild("AberturaOvo"))
+local Poses = require(pasta:WaitForChild("Poses"))
+local TelaExtra = require(pasta:WaitForChild("TelaExtra"))
+local RedeViva = require(pasta:WaitForChild("RedeViva"))
+local FestaGol = require(pasta:WaitForChild("FestaGol"))
+local AnimaCraque = require(pasta:WaitForChild("AnimaCraque"))
 local remotos = pasta:WaitForChild("Remotos")
 local ctxChute = pasta:WaitForChild("ContextoChute")
 local ctxVoo = pasta:WaitForChild("ContextoVoo")
@@ -17,7 +23,25 @@ local acaoChute = ctxChute:WaitForChild("Chute")
 local acaoCurva = ctxVoo:WaitForChild("Curva")
 local jogador = Players.LocalPlayer
 local mapa = workspace:WaitForChild("ChuteDeAura")
-local ui = Interface.criar()
+local mapaAreas = workspace:WaitForChild("ChuteDeAuraAreas")
+
+-- campo em que o jogador esta: cada area tem circulo, gol e goleiro proprios
+local Areas = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas"))
+local campo = 1
+local alcance = Config.LarguraGoleiro -- quanto o goleiro alcanca neste chute (vem do servidor)
+local function localChute()
+	return Areas.localChute(campo)
+end
+local function posicaoBola(p, x, forca)
+	return Areas.posicaoBola(p, x, forca, campo)
+end
+local function goleiroX(tempo)
+	return Areas.goleiroX(tempo, campo)
+end
+local function julgar(forca, x, chegada)
+	return Areas.julgar(forca, x, chegada, campo, alcance)
+end
+local ui = TelaExtra.completar(Interface.criar())
 acaoChute:WaitForChild("Toque").UIButton = ui.chutar
 
 local efeitos = Instance.new("Folder")
@@ -43,7 +67,7 @@ local sons = {}
 local function som(nome, arquivo, volume)
 	local a = Instance.new("AudioPlayer")
 	a.Name = nome
-	a.Asset = "rbxasset://sounds/" .. arquivo
+	a.Asset = if string.find(arquivo, "://") then arquivo else "rbxasset://sounds/" .. arquivo
 	a.Volume = volume
 	a.Parent = efeitos
 	local w = Instance.new("Wire")
@@ -55,6 +79,11 @@ som("chute", "impact_explosion_03.mp3", 0.5)
 som("anel", "action_jump.mp3", 0.7)
 som("racha", "action_jump_land.mp3", 1)
 som("explode", "impact_explosion_03.mp3", 0.7)
+som("bate", "rbxassetid://9119327493", 1)
+som("casca", "rbxassetid://9113959343", 0.9)
+som("torcida", "rbxassetid://9120974507", 0.5)
+som("rede", "rbxassetid://9119335569", 1)
+som("fogos", "impact_explosion_03.mp3", 0.35)
 local function tocar(nome, tom)
 	local a = sons[nome]
 	a.PlaybackSpeed = tom or 1
@@ -84,31 +113,37 @@ local function anel(pos, cor)
 	return m
 end
 
-local function animarPerna()
-	local char = jogador.Character
-	if not char then
-		return
+-- corre ate a bola durante o preparo; a pose do chute vem do atributo "Chutando"
+local function correrParaBola(de, k)
+	local raiz = jogador.Character and jogador.Character:FindFirstChild("HumanoidRootPart")
+	if raiz and de then
+		local para = CFrame.new(localChute().X - 0.5, de.Position.Y, localChute().Z + 3)
+		-- toma impulso para tras, dispara ate a bola e vira logo de frente para o gol
+		local q = math.clamp((k - 0.1) / 0.78, 0, 1)
+		local recuo = math.sin(math.min(k / 0.2, 1) * math.pi) * 0.5
+		raiz.CFrame = CFrame.new(de.Position:Lerp(para.Position, q * q * (3 - 2 * q)) + Vector3.new(0, 0, recuo)) * de.Rotation:Lerp(para.Rotation, math.min(k / 0.35, 1))
+		raiz.AssemblyLinearVelocity = Vector3.zero
 	end
-	local r6 = char:FindFirstChild("Right Hip", true)
-	local quadril, joelho = r6 or char:FindFirstChild("RightHip", true), char:FindFirstChild("RightKnee", true)
-	if not quadril or not pcall(function() return quadril.Transform end) then
-		return
-	end
-	local t = 0
-	local con
-	con = RunService.PreSimulation:Connect(function(dt)
-		t += dt
-		if t > 0.75 or not quadril.Parent then
-			con:Disconnect()
-			return
-		end
-		-- recua devagar e chuta rapido
-		local ang = if t < 0.4 then -1 * math.sin(t / 0.4 * math.pi / 2) elseif t < 0.5 then -1 + 2.5 * (t - 0.4) / 0.1 else 1.5 * (1 - (t - 0.5) / 0.25)
-		quadril.Transform = if r6 then CFrame.Angles(0, 0, ang) else CFrame.Angles(ang, 0, 0)
-		if joelho then
-			joelho.Transform = CFrame.Angles(math.min(ang, 0) * 1.2, 0, 0)
+end
+
+local festaPet = setmetatable({}, { __mode = "k" }) -- quando o craque de cada jogador comecou a comemorar
+local function ouvirPoses(p)
+	p:GetAttributeChangedSignal("Chutando"):Connect(function()
+		local inicio = p:GetAttribute("Chutando")
+		if p.Character and inicio then
+			Poses.tocar(p.Character, "chute", inicio - Config.Preparo - workspace:GetServerTimeNow())
 		end
 	end)
+	p:GetAttributeChangedSignal("Gols"):Connect(function()
+		if p ~= jogador and p.Character and (p:GetAttribute("Gols") or 0) > 0 then
+			Poses.tocar(p.Character, "comemorar")
+			festaPet[p] = os.clock()
+		end
+	end)
+end
+Players.PlayerAdded:Connect(ouvirPoses)
+for _, p in Players:GetPlayers() do
+	ouvirPoses(p)
 end
 
 -- camera -----------------------------------------------------------
@@ -118,9 +153,20 @@ end
 local function posicionar(origem, alvo, fov)
 	local c = cam()
 	c.CameraType = Enum.CameraType.Scriptable
-	local abalo = Vector3.new(math.random() - 0.5, math.random() - 0.5, math.random() - 0.5) * tremor
-	c.CFrame = CFrame.lookAt(origem + abalo, alvo + abalo * 0.5)
+	-- tremor macio (ruido) em vez de sorteio; some para quem pediu menos movimento
+	local forca, agora = if ui.calmo then 0 else tremor, os.clock() * 17
+	local abalo = Vector3.new(math.noise(agora, 0.5), math.noise(agora, 7.5), math.noise(agora, 15.5)) * forca * 1.3
+	c.CFrame = CFrame.lookAt(origem + abalo, alvo + abalo * 0.5) * CFrame.Angles(0, 0, math.noise(agora, 23.5) * forca * 0.05)
 	c.FieldOfView = fov
+end
+-- mistura a camera de agora com uma anterior (corte suave)
+local function misturar(de, fov, k)
+	if k < 1 then
+		local c = cam()
+		k = 1 - (1 - k) ^ 3
+		c.CFrame = de:Lerp(c.CFrame, k)
+		c.FieldOfView = fov + (c.FieldOfView - fov) * k
+	end
 end
 local function devolverCamera()
 	local c = cam()
@@ -150,6 +196,12 @@ local function liberar()
 	ctxVoo.Enabled = false
 	ui.setas.Visible = false
 	ui.barra.Visible = false
+	ui.cinema(false)
+	ui.suspense(nil)
+	AberturaOvo.suspense(false)
+	if jogador.Character then
+		Poses.parar(jogador.Character, "carregar")
+	end
 	tremor = 0
 	travar(false)
 	devolverCamera()
@@ -157,7 +209,7 @@ end
 
 local function noCirculo()
 	local raiz = jogador.Character and jogador.Character:FindFirstChild("HumanoidRootPart")
-	return raiz ~= nil and ((raiz.Position - Config.LocalChute) * Vector3.new(1, 0, 1)).Magnitude <= Config.DistanciaMaxima
+	return raiz ~= nil and ((raiz.Position - localChute()) * Vector3.new(1, 0, 1)).Magnitude <= Config.DistanciaMaxima
 end
 
 -- chute ------------------------------------------------------------
@@ -168,6 +220,7 @@ acaoChute.Pressed:Connect(function()
 	estado = "carregando"
 	inicioCarga = os.clock()
 	ui.barra.Visible = true
+	Poses.tocar(jogador.Character, "carregar")
 	remotos.Carregar:FireServer()
 end)
 
@@ -197,51 +250,99 @@ dedo(ui.direita, 1)
 local MOTIVOS = {
 	FRACO = "Chute fraco! Solte perto da zona verde.",
 	FORA = "Pra fora! Volte para o meio no final.",
-	DEFENDEU = "O goleiro pegou! Mire no canto livre.",
+	DEFENDEU = "O goleiro pegou! Mire no canto livre ou treine mais.",
 }
 
-local function revelar(r, inicio)
+-- O ovo treme e racha; cada batida pode subir a raridade. Depois explode e mostra o craque.
+local function revelar(r)
 	estado = "revelacao"
 	local craque = Config.craque(r.craque)
 	local raridade = Config.Raridades[craque.raridade]
-	local centro = Config.LocalChute + Vector3.new(0, 6.5, -136)
+	local ordem = raridade.ordem
+	local centro = localChute() + Vector3.new(0, 6.5, -136)
+	local camPos = centro + Vector3.new(0, 1.5, 15)
+	local total = Config.tempoOvo(ordem)
+	local batidas = math.clamp(ordem, 3, 5)
+	local intervalo = total / (batidas + 0.7)
+	ui.cinema(true)
+	AberturaOvo.suspense(true)
 	local ovo = Modelos.bola(2.6, false)
 	ovo.Parent = efeitos
 	local luz = Instance.new("PointLight")
 	luz.Range, luz.Brightness = 22, 0
 	luz.Parent = ovo.PrimaryPart
-	local camPos = centro + Vector3.new(0, 1.5, 15)
-	-- as cores dao pista da raridade
-	local pistas = { Color3.new(1, 1, 1), if raridade.ordem >= 2 then Color3.fromRGB(70, 165, 255) else Color3.new(1, 1, 1), raridade.cor }
 	local t, batida = 0, 0
-	while t < 1.75 do
+	local mola, molaV, caiu = 0.12, 0, false -- estica e achata o ovo
+	local pe = Vector3.new(0, 3.25, 0) -- balanca apoiado na ponta de baixo
+	while t < total do
 		local dt = RunService.RenderStepped:Wait()
 		t += dt
 		tremor = math.max(tremor - dt * 2.5, 0)
-		local n = math.min(math.floor(t / 0.55), 3)
+		local n = math.min(math.floor(t / intervalo), batidas)
 		if n > batida then
 			batida = n
-			tremor = 0.25 + n * 0.15
-			luz.Color, luz.Brightness = pistas[n], n * 2
-			particulas(centro, pistas[n], 14 * n, 0.6 + n * 0.2, 25)
-			onda(centro, Vector3.zAxis, pistas[n], 8 + n * 4)
-			tocar("racha", 0.8 + n * 0.25)
+			local nivel = if n == batidas then ordem else math.min(n, ordem)
+			local r2 = Config.Raridades[Config.OrdemRaridades[nivel]]
+			local cor = if nivel == 1 then Color3.new(1, 1, 1) else r2.cor
+			AberturaOvo.rachar(ovo, 2.6, 2 + n, cor)
+			AberturaOvo.pintarRachaduras(ovo, cor)
+			tremor = 0.2 + n * 0.12
+			molaV = 5 + n
+			luz.Color, luz.Brightness = cor, n * 2
+			particulas(centro, cor, 14 * n, 0.6 + n * 0.2, 25)
+			onda(centro, Vector3.zAxis, cor, 8 + n * 4)
+			tocar("casca", 0.8 + n * 0.12)
+			tocar("racha", 0.7 + n * 0.2)
+			if nivel >= 2 then
+				ui.suspense(r2.nome .. string.rep("!", n), cor)
+			end
 		end
-		local desde = t % 0.55
-		local balanco = if batida > 0 then math.sin(t * 45) * 0.28 * math.max(1 - desde * 2.2, 0) else 0
-		ovo:PivotTo(CFrame.new(centro + Vector3.new(0, math.sin(t * 4) * 0.2, 0)) * CFrame.Angles(0, t * 1.5, balanco))
-		posicionar(camPos - Vector3.new(0, 0, t * 2.4), centro, 62 - t * 6)
+		local desde = t - batida * intervalo
+		local final = math.clamp((t - total + 0.42) / 0.42, 0, 1) -- quase abrindo
+		-- cai do alto e quica
+		local alto = 9 * math.max(1 - (t / 0.2) ^ 2, 0)
+		if not caiu and t >= 0.2 then
+			caiu = true
+			molaV, tremor = -7, 0.3
+			tocar("racha", 1.3)
+			onda(centro - pe, Vector3.yAxis, Color3.new(1, 1, 1), 14)
+		end
+		-- encolhe um pouco antes de cada batida e muito antes de abrir
+		local falta = (batida + 1) * intervalo - t
+		local alvo = if t > total - 0.09 then -0.34 elseif final > 0 then 0.1 * final elseif batida < batidas and falta < 0.14 and caiu then -0.2 else 0
+		local passo = math.min(dt, 1 / 30)
+		molaV += ((alvo - mola) * 520 - molaV * 17) * passo
+		mola = math.clamp(mola + molaV * passo, -0.32, 0.32)
+		local calma = if ui.calmo then 0.35 else 1
+		local balanco = math.sin(t * 60) * 0.03 * t / total
+		if batida > 0 then
+			balanco += math.sin(desde * 36) * 0.36 * math.exp(-desde * 6.5) * (if batida % 2 == 0 then -1 else 1)
+			local k = math.min(desde / 0.26, 1)
+			alto += 4 * k * (1 - k) * 0.9
+		end
+		balanco = (balanco + math.sin(t * 82) * 0.15 * final) * calma
+		luz.Brightness = math.max(luz.Brightness, final * 12)
+		local cresce = 1 + 0.12 * final
+		AberturaOvo.posar(ovo, CFrame.new(centro - pe + Vector3.new(0, alto, 0)) * CFrame.Angles(0, balanco * 0.6, balanco) * CFrame.new(pe * (1 + mola) * cresce), Vector3.new(1 - mola * 0.6, 1 + mola, 1 - mola * 0.6) * cresce)
+		local soco = if batida > 0 then 5 * math.exp(-desde * 9) * calma else 0
+		posicionar(camPos - Vector3.new(0, 0, t / total * 4.4), centro, 62 - t / total * 11 - soco)
 	end
 	ovo:Destroy()
-	tocar("explode", if raridade.ordem >= 4 then 0.75 else 1.15)
-	clarao(raridade.cor, 0.35)
-	Efeitos.estrela(centro, raridade.cor, 16 + raridade.ordem * 2, 0.22)
-	particulas(centro, raridade.cor, 50 + raridade.ordem * 20, 1.2, 60)
-	onda(centro, Vector3.zAxis, raridade.cor, 24 + raridade.ordem * 5)
+	ui.suspense(nil)
+	AberturaOvo.suspense(false)
+	tocar("explode", if ordem >= 4 then 0.75 else 1.15)
+	tocar("torcida", if ordem >= 4 then 0.95 else 1.1)
+	clarao(raridade.cor, if ui.calmo then 0.08 else 0.18)
+	-- o brilho nasce atras do craque e dura pouco, para nao tapar o rosto dele
+	Efeitos.estrela(centro - Vector3.new(0, 1, 9), raridade.cor, 9 + ordem, 0.14)
+	particulas(centro - Vector3.new(0, 0, 3), raridade.cor, 26 + ordem * 10, 0.9, 60)
+	onda(centro, Vector3.zAxis, raridade.cor, 24 + ordem * 5)
 	onda(centro - Vector3.new(0, 4, 0), Vector3.yAxis, raridade.cor, 34)
-	for i = 1, 10 do
+	ui.confete({ raridade.cor, raridade.cor:Lerp(Color3.new(1, 1, 1), 0.6), Color3.fromRGB(255, 220, 80), Color3.new(1, 1, 1) }, 18 + ordem * 12)
+	for i = 1, 12 do
 		local caco = Instance.new("Part")
 		caco.Size = Vector3.new(1.3, 1.6, 0.25)
+		caco.Material = Enum.Material.SmoothPlastic
 		caco.Color = if i % 3 == 0 then Color3.fromRGB(28, 30, 48) else Color3.fromRGB(250, 250, 255)
 		caco.CanCollide, caco.CanQuery, caco.CanTouch = false, false, false
 		caco.CFrame = CFrame.new(centro) * CFrame.Angles(math.random() * 6, math.random() * 6, 0)
@@ -250,32 +351,78 @@ local function revelar(r, inicio)
 		caco.AssemblyAngularVelocity = Vector3.new(math.random(-15, 15), math.random(-15, 15), 0)
 		task.delay(1.6, caco.Destroy, caco)
 	end
-	tremor = 0.5 + raridade.ordem * 0.12
-	local sub = `{raridade.nome}  •  {if r.novo then "NOVO CRAQUE!" else `Repetido x{r.quantidade}`}\n+{r.moedas} moedas   +{r.aura} aura`
-	ui.mostrarTitulo(string.upper(craque.nome), sub, raridade.cor, 2.3)
+	tremor = 0.4 + ordem * 0.1
+	local sub = `{raridade.nome}  •  {if r.novo then "NOVO CRAQUE!" else `Repetido x{r.quantidade}`}  •  +{r.moedas} 💰  +{r.aura} ⚡\n"{craque.bordao}"`
+	ui.mostrarTitulo(string.upper(craque.nome), sub, raridade.cor, 2.5)
 	local modelo = Modelos.craque(craque.id, 0.2)
 	modelo.Parent = efeitos
+	local fundo, roda = AberturaOvo.raios(centro + Vector3.new(0, -1.5, -5), raridade.cor, 22 + ordem * 2, efeitos)
 	t = 0
-	while t < 2.2 do
+	local pagou, pousou = false, false
+	local festa = AnimaCraque.festa(craque.id)
+	local POUSO = 0.4
+	while t < 2.8 do
 		local dt = RunService.RenderStepped:Wait()
 		t += dt
 		tremor = math.max(tremor - dt * 2, 0)
-		modelo:ScaleTo(0.2 + 1.3 * TweenService:GetValue(math.min(t / 0.45, 1), Enum.EasingStyle.Back, Enum.EasingDirection.Out))
-		local pulo = math.abs(math.sin(t * 6)) * 0.7
-		-- gira e termina de frente para a camera (camera em +Z)
-		local giro = math.pi + (1 - TweenService:GetValue(math.min(t / 1, 1), Enum.EasingStyle.Quad, Enum.EasingDirection.Out)) * math.pi * 4
-		modelo:PivotTo(CFrame.new(centro + Vector3.new(0, -4.6 + pulo, 0)) * CFrame.Angles(0, giro, 0))
-		posicionar(camPos - Vector3.new(0, 0, 3), centro - Vector3.new(0, 1, 0), 58)
+		roda.Rotation += dt * 40
+		-- salta de dentro do ovo girando, cai de frente para a camera (camera em +Z) e comemora
+		local k = math.min(t / POUSO, 1)
+		if not pousou then
+			modelo:ScaleTo(0.2 + 1.05 * TweenService:GetValue(k, Enum.EasingStyle.Back, Enum.EasingDirection.Out))
+		end
+		local cf = CFrame.new(centro + Vector3.new(0, -5.2 + 4 * k * (1 - k) * 1.5 + 1.2 * (1 - k), 0)) * CFrame.Angles(0, math.pi + (1 - k) * (1 - k) * math.pi * 4, 0)
+		AnimaCraque.comemorar(modelo, cf, festa, t - POUSO)
+		if k == 1 and not pousou then
+			pousou = true
+			tremor = math.max(tremor, 0.45)
+			tocar("racha", 0.75)
+			onda(centro - Vector3.new(0, 5, 0), Vector3.yAxis, raridade.cor, 20)
+			particulas(centro - Vector3.new(0, 4.8, 0), Color3.new(1, 1, 1), 16, 0.7, 20)
+		end
+		local solta = 1 - (1 - math.min(t / 0.5, 1)) ^ 3
+		posicionar(camPos - Vector3.new(0, 0, 0.8 + math.max(t - 0.5, 0) * 0.35), centro + Vector3.new(0, 1.3, 0), 46 + 14 * solta) -- corpo inteiro em baixo, titulo em cima
+		if t > 1.35 and not pagou then
+			pagou = true
+			ui.cinema(false)
+			ui.voarMoedas(5 + ordem * 2)
+		end
 	end
 	modelo:Destroy()
-	if r.subiuAura then
-		ui.mostrarFaixa("SUA AURA EVOLUIU!", Color3.fromRGB(110, 235, 255))
+	fundo:Destroy()
+	if jogador.Character then
+		Poses.tocar(jogador.Character, "comemorar")
 	end
+	festaPet[jogador] = os.clock()
+	if r.subiuAura then
+		ui.mostrarFaixa("⚡ SUA AURA EVOLUIU! ⚡", Color3.fromRGB(110, 235, 255))
+		tocar("torcida", 1.2)
+	end
+end
+
+-- a rede com fisica do campo em que estou; troca quando mudo de campo
+local rede, redeCampo
+local function prepararRede()
+	local lugar = if campo == 1 then mapa else mapaAreas:FindFirstChild("Campo" .. campo)
+	local gol = lugar and lugar:FindFirstChild("Gol")
+	if redeCampo ~= campo or not gol then
+		if rede then
+			rede:destruir()
+			rede = nil
+		end
+		redeCampo = campo
+		if gol then
+			rede = RedeViva.nova(gol, (localChute() - Vector3.new(0, 0, Config.Comprimento)) * Vector3.new(1, 0, 1), efeitos)
+		end
+	end
+	return gol
 end
 
 local function voar(dados)
 	estado = "voo"
+	campo, alcance = dados.area, dados.alcance
 	resultado = nil
+	local gol = prepararRede()
 	ui.barra.Visible = false
 	ui.setas.Visible = true
 	ctxVoo.Enabled = true
@@ -286,25 +433,35 @@ local function voar(dados)
 	local aneis = {}
 	for i, p in Config.PosicaoAneis do
 		if p < Config.fimVoo(dados.forca) then
-			aneis[i] = anel(Config.posicaoBola(p, dados.aneis[i], dados.forca), Color3.fromRGB(80, 225, 255))
+			aneis[i] = anel(posicaoBola(p, dados.aneis[i], dados.forca), Color3.fromRGB(80, 225, 255))
 		end
 	end
 
 	-- preparo: camera baixa atras da bola
-	animarPerna()
-	local inicioBola = Config.posicaoBola(0, 0, dados.forca)
+	local raizJogador = jogador.Character and jogador.Character:FindFirstChild("HumanoidRootPart")
+	local deOnde = raizJogador and raizJogador.CFrame
+	local inicioBola = posicaoBola(0, 0, dados.forca)
 	bola:PivotTo(CFrame.new(inicioBola))
-	local t = 0
+	local t, desdeJa = 0, 0
+	local camDe, fovDe = cam().CFrame, cam().FieldOfView
 	while workspace:GetServerTimeNow() < dados.inicio do
-		RunService.RenderStepped:Wait()
+		desdeJa += RunService.RenderStepped:Wait()
 		t = math.clamp(Config.Preparo - (dados.inicio - workspace:GetServerTimeNow()), 0, Config.Preparo)
-		posicionar(inicioBola + Vector3.new(5 - t * 4, 1.2, 11 - t * 5), inicioBola + Vector3.new(0, 1, -4), 60 - t * 14)
+		correrParaBola(deOnde, t / Config.Preparo)
+		posicionar(inicioBola + Vector3.new(9 - t * 5, 1.6, 9 - t * 3), inicioBola + Vector3.new(0, 1.2, 0.5), 60 - t * 18)
+		misturar(camDe, fovDe, desdeJa / 0.28)
 	end
+	tocar("bate", if dados.perfeito then 0.85 else 1)
 	tocar("chute", if dados.perfeito then 0.9 else 1.5)
 	tremor = if dados.perfeito then 0.9 else 0.4
-	Efeitos.impacto(inicioBola, cor, dados.forca, dados.perfeito)
 	if dados.perfeito then
-		clarao(Color3.fromRGB(120, 255, 170), 0.3)
+		-- primeiro se ve o ovo amassado no pe; a explosao vem quando ele sai
+		task.delay(0.1, Efeitos.impacto, inicioBola, cor, dados.forca, true)
+	else
+		Efeitos.impacto(inicioBola, cor, dados.forca, false)
+	end
+	if dados.perfeito then
+		clarao(Color3.fromRGB(120, 255, 170), if ui.calmo then 0.06 else 0.14)
 		ui.mostrarTitulo("PERFEITO!", if dados.dourada then "BOLA DOURADA! Moedas x3" else "Mais sorte e moedas em dobro", Color3.fromRGB(80, 255, 140), 1)
 	elseif dados.dourada then
 		ui.mostrarTitulo("BOLA DOURADA!", "Moedas x3 se fizer o gol", Color3.fromRGB(255, 205, 60), 1)
@@ -312,6 +469,21 @@ local function voar(dados)
 	local apagarRastro = Efeitos.rastro(bola, cor, dados.perfeito, dados.dourada)
 	local proximoVento = 0.15
 
+	-- chute perfeito: a imagem congela no contato e depois alcanca o relogio do servidor.
+	-- So muda o desenho; a conta do jogo (p, x, comandos) segue o tempo real.
+	local CONGELA, ALCANCA = 0.1, 0.42
+	local function tempoVisto(s)
+		if not dados.perfeito or s >= ALCANCA then
+			return s
+		elseif s < CONGELA then
+			return s * 0.15
+		end
+		local k = (s - CONGELA) / (ALCANCA - CONGELA)
+		return CONGELA * 0.15 + (s - CONGELA * 0.15) * k * k * (3 - 2 * k)
+	end
+	local solta = if dados.perfeito then CONGELA else 0.03 -- a camera so larga o jogador depois do contato
+	camDe, fovDe = cam().CFrame, cam().FieldOfView
+	local inclina = 0
 	local x, p, enviado = 0, 0, 0
 	local mudancas = {}
 	local duracao, fim = Config.duracaoVoo(dados.forca), Config.fimVoo(dados.forca)
@@ -332,8 +504,11 @@ local function voar(dados)
 		local antes = p
 		p = math.min(t / duracao, fim)
 		x = Config.simularX(mudancas, p * duracao)
-		local pos = Config.posicaoBola(p, x, dados.forca)
+		local visto = tempoVisto(t)
+		local pv = math.min(visto / duracao, fim)
+		local pos = posicaoBola(pv, if visto < t then Config.simularX(mudancas, visto) else x, dados.forca)
 		for i, m in aneis do
+			m:PivotTo(m:GetPivot() * CFrame.Angles(0, 0, dt * 1.6))
 			if antes < Config.PosicaoAneis[i] and p >= Config.PosicaoAneis[i] then
 				if math.abs(Config.simularX(mudancas, Config.PosicaoAneis[i] * duracao) - dados.aneis[i]) <= Config.RaioAnel then
 					tocar("anel", 1 + i * 0.2)
@@ -350,12 +525,19 @@ local function voar(dados)
 		end
 		-- o goleiro estica os bracos quando a bola chega perto
 		local falta = (1 - p) * duracao
-		if fim == 1 and falta < 0.4 and math.abs(x - Config.goleiroX(dados.inicio + duracao)) < 9 then
-			goleiroAlvo = Config.posicaoBola(1, x, dados.forca)
+		if fim == 1 and falta < 0.4 and math.abs(x - goleiroX(dados.inicio + duracao)) < 9 then
+			goleiroAlvo = posicaoBola(1, x, dados.forca)
 		end
 		tremor = math.max(tremor - dt * 1.8, 0)
-		bola:PivotTo(CFrame.new(pos) * CFrame.Angles(-p * 30, 0, enviado * -0.4))
+		-- amassa no contato, estica na saida e volta ao normal
+		local achata = if t < solta then -0.34 else 0.4 * math.exp(-(t - solta) * 9)
+		inclina += (enviado - inclina) * (1 - math.exp(-7 * dt))
+		AberturaOvo.posar(bola, CFrame.new(pos) * CFrame.Angles(-pv * 30, 0, inclina * -0.4), Vector3.new(1 - achata * 0.4, 1 - achata * 0.4, 1 + achata))
 		posicionar(pos + Vector3.new(-x * 0.12, 4.5, 17), pos + Vector3.new(0, 0, -20), 72 + math.min(t * 8, 14))
+		if not ui.calmo then
+			cam().CFrame *= CFrame.Angles(0, 0, inclina * -0.045) -- a camera deita na curva
+		end
+		misturar(camDe, fovDe, math.max(t - solta, 0) / 0.38)
 	end
 	for _, m in aneis do
 		m:Destroy()
@@ -364,10 +546,10 @@ local function voar(dados)
 	ctxVoo.Enabled = false
 	-- mostra na hora o que aconteceu; o servidor confirma com a mesma conta
 	local chegada = dados.inicio + duracao
-	local desfecho = Config.julgar(dados.forca, x, chegada)
-	local final = Config.posicaoBola(fim, x, dados.forca)
+	local desfecho = julgar(dados.forca, x, chegada)
+	local final = posicaoBola(fim, x, dados.forca)
 	if desfecho == "DEFENDEU" then
-		goleiroPreso = Config.goleiroX(chegada)
+		goleiroPreso = goleiroX(chegada)
 		apagarRastro()
 		Efeitos.estrela(final, Color3.fromRGB(255, 170, 60), 9, 0.18)
 		onda(final, Vector3.zAxis, Color3.fromRGB(255, 200, 90), 14)
@@ -375,16 +557,34 @@ local function voar(dados)
 		tocar("racha", 0.8)
 		particulas(final, Color3.fromRGB(255, 170, 60), 18, 0.8, 22)
 	end
+	local cena -- a festa comeca na hora; o servidor confirma logo depois
+	local function comecarFesta()
+		goleiroAlvo = nil
+		apagarRastro()
+		cena = FestaGol.nova({
+			rede = rede, bola = bola, gol = gol, cor = cor, x = x, perfeito = dados.perfeito, dourada = dados.dourada, ui = ui, pasta = efeitos,
+			base = (localChute() - Vector3.new(0, 0, Config.Comprimento)) * Vector3.new(1, 0, 1),
+			velocidade = Vector3.new(enviado * 9, 4, -(62 + dados.forca * 26)),
+			tocar = tocar, posicionar = posicionar, tremer = function(v) tremor = math.max(tremor, v) end,
+		})
+	end
+	if desfecho == "GOL" and rede then
+		comecarFesta()
+	end
 	local espera = os.clock()
 	while (not resultado and os.clock() - espera < 2) or os.clock() - espera < 0.25 do
 		local dt = RunService.RenderStepped:Wait()
 		tremor = math.max(tremor - dt * 2, 0)
+		if cena then
+			cena:quadro(dt)
+			continue
+		end
 		local s = os.clock() - espera
 		local pos = final
 		if desfecho == "DEFENDEU" then
 			-- agarra: a bola vai para as luvas e o goleiro puxa para o peito
 			local k = math.min(s / 0.12, 1)
-			goleiroAlvo = final:Lerp(Config.LocalChute + Vector3.new(goleiroPreso, 5.6, 3 - Config.Comprimento), math.clamp((s - 0.1) * 4, 0, 1))
+			goleiroAlvo = final:Lerp(localChute() + Vector3.new(goleiroPreso, 5.6, 3 - Config.Comprimento), math.clamp((s - 0.1) * 4, 0, 1))
 			pos = final:Lerp(goleiro.maos + Vector3.new(0, 0, 0.7), k)
 		elseif desfecho == "GOL" then
 			pos = final - Vector3.new(0, math.min(s * 6, 3), math.min(s * 40, 6.5)) -- para na rede
@@ -395,6 +595,11 @@ local function voar(dados)
 		posicionar(final + Vector3.new(-x * 0.12, 4.5, 17), final + Vector3.new(0, 0, -20), 86)
 	end
 	local r = resultado
+	if cena and not (r and r.gol) then -- o servidor nao confirmou
+		cena:acabar()
+		cena = nil
+		ui.cinema(false)
+	end
 	if r and r.motivo == "DEFENDEU" and goleiroPreso then
 		-- o goleiro segura a bola para todo mundo ver
 		local con
@@ -406,23 +611,31 @@ local function voar(dados)
 				bola:Destroy()
 			end
 		end)
-	else
+	elseif not (r and r.gol) then
 		bola:Destroy()
 	end
 	if not r then
 		return
 	end
 	if r.gol then
-		tremor = 0.8
-		tocar("explode", 1.3)
-		goleiroAlvo = nil
-		Efeitos.gol(Config.posicaoBola(1, x, dados.forca), cor)
-		local arq = mapa:FindFirstChild("Arquibancada")
+		if not cena and rede then
+			comecarFesta()
+		end
+		local arq = if campo == 1 then mapa:FindFirstChild("Arquibancada") else mapaAreas:FindFirstChild("Campo" .. campo)
 		if arq and arq:FindFirstChild("Torcida") then
 			Efeitos.torcidaPula(arq.Torcida, final, 3.2)
 		end
-		task.wait(0.35)
-		ui.mostrarTitulo("GOOOL!", if r.sequencia > 1 then `{r.sequencia} gols seguidos!` else nil, Color3.fromRGB(255, 225, 70), 1.2)
+		if cena then
+			cena:confirmar(r)
+			local acabou = false
+			while not acabou do
+				local dt = RunService.RenderStepped:Wait()
+				tremor = math.max(tremor - dt * 1.6, 0)
+				acabou = cena:quadro(dt)
+			end
+			cena:acabar()
+		end
+		bola:Destroy()
 		revelar(r)
 	else
 		tremor = 0
@@ -434,23 +647,19 @@ end
 local function atualizar()
 	local moedas, aura = jogador:GetAttribute("Moedas") or 0, jogador:GetAttribute("Aura") or 0
 	local sorte, seq = jogador:GetAttribute("Sorte") or 0, jogador:GetAttribute("Sequencia") or 0
-	ui.moedas.Text = `{moedas} moedas`
 	local n = Config.nivelAura(aura)
+	ui.atualizarPlacar(moedas, n, seq)
 	local atual, proxima = Config.Auras[n], Config.Auras[n + 1]
-	ui.aura.Text = `{atual.nome}`
-	ui.aura.TextColor3 = atual.cor
-	ui.sequencia.Text = `Sequência {seq}`
 	local parte = if proxima then (aura - atual.minimo) / (proxima.minimo - atual.minimo) else 1
 	TweenService:Create(ui.auraBarra, TweenInfo.new(0.4), { Size = UDim2.fromScale(parte, 1) }):Play()
 	ui.auraMeta.Text = if proxima then `Faltam {proxima.minimo - aura} de aura para {proxima.nome}` else `{aura} de aura • nível máximo!`
-	ui.sorte.Text = if sorte >= Config.SorteMaxima then "SORTE MÁXIMA" else `SORTE nível {sorte}\n+1: {Config.custoSorte(sorte)} moedas`
-	local tem = 0
+	local maxima = sorte >= Config.SorteMaxima
+	ui.sorte.Text = if maxima then "🍀 SORTE MÁXIMA" else `🍀 SORTE Nv {sorte}\n💰 {TelaExtra.curto(Config.custoSorte(sorte))}`
+	ui.podeMelhorar(not maxima and moedas >= Config.custoSorte(sorte))
+	local tem, equipado = 0, jogador:GetAttribute("Craque")
 	for _, c in Config.Craques do
 		local q = jogador:GetAttribute("Tem_" .. c.id) or 0
-		local carta = ui.cartas[c.id]
-		carta.numero.Text = if q > 0 then c.numero else "?"
-		carta.nome.Text = if q > 0 then `{c.nome} x{q}` else "???"
-		carta.carta.BackgroundTransparency = if q > 0 then 0 else 0.5
+		ui.cartas[c.id].mostrar(q, equipado == c.id)
 		tem += if q > 0 then 1 else 0
 	end
 	ui.painelTitulo.Text = `ÁLBUM DE CRAQUES  {tem}/{#Config.Craques}`
@@ -466,9 +675,12 @@ jogador.AttributeChanged:Connect(atualizar)
 atualizar()
 
 ui.sorte.Activated:Connect(function() remotos.Melhorar:FireServer() end)
-ui.album.Activated:Connect(function() ui.painel.Visible = not ui.painel.Visible end)
-ui.fechar.Activated:Connect(function() ui.painel.Visible = false end)
-
+ui.album.Activated:Connect(function() ui.abrirPainel(not ui.painel.Visible) end)
+ui.fechar.Activated:Connect(function() ui.abrirPainel(false) end)
+function ui.aoEquipar(id)
+	remotos.Equipar:FireServer(id) -- poe este craque para te seguir
+	tocar("anel", 1.2)
+end
 remotos.Evento.OnClientEvent:Connect(function(tipo, dados)
 	if tipo == "Chute" then
 		if estado ~= "esperando" then
@@ -542,7 +754,31 @@ local function removerPet(p)
 	end
 end
 Players.PlayerRemoving:Connect(removerPet)
-goleiro = Goleiro.novo(pasta:WaitForChild("Ativos"):WaitForChild("Goleiro"), efeitos, 0.42, Config.LocalChute.Z - Config.Comprimento - 0.8, Config.LocalChute.X)
+-- um goleiro por campo, com o uniforme da cor da area
+local goleiros = {}
+do
+	local modelo = pasta:WaitForChild("Ativos"):WaitForChild("Goleiro")
+	local camisa, manga = Color3.fromRGB(255, 120, 25), Color3.fromRGB(255, 190, 40)
+	for i, area in Areas.Areas do
+		local centro = Areas.localChute(i)
+		local g = Goleiro.novo(modelo, efeitos, 0.42, centro.Z - Config.Comprimento - 0.8, centro.X)
+		if i > 1 then
+			g.modelo.Name = "GoleiroLocal" .. i
+			for _, p in g.modelo:GetDescendants() do
+				if p:IsA("BasePart") then
+					if p.Color == camisa then
+						p.Color = area.cor
+					elseif p.Color == manga then
+						p.Color = area.cor:Lerp(Color3.new(1, 1, 1), 0.45)
+					end
+				end
+			end
+		end
+		g:atualizar(0.016, 0, 0, nil)
+		goleiros[i] = g
+	end
+end
+goleiro = goleiros[1]
 local goleiroXAntes = 0
 
 -- aura de cada jogador (todos veem); cresce enquanto voce carrega o chute
@@ -591,8 +827,54 @@ local function atualizarAura(p, dt)
 	end
 end
 
+-- a bola-ovo espera no meio do circulo e treme enquanto voce carrega
+local bolaParada = Modelos.bola(1.6, false)
+bolaParada.Parent = efeitos
+
+-- nome e raridade em cima do craque
+local function etiqueta(modelo, id)
+	local c = Config.craque(id)
+	local r = Config.Raridades[c.raridade]
+	local g = Instance.new("BillboardGui")
+	g.Size, g.StudsOffsetWorldSpace = UDim2.fromScale(5.5, 1.5), Vector3.new(0, 4.5, 0)
+	g.MaxDistance, g.LightInfluence = 70, 0
+	for i, info in { { c.nome, Color3.new(1, 1, 1), 0.58 }, { r.nome, r.cor, 0.42 } } do
+		local t = Instance.new("TextLabel")
+		t.BackgroundTransparency, t.TextScaled = 1, true
+		t.Position, t.Size = UDim2.fromScale(0, if i == 1 then 0 else 0.58), UDim2.fromScale(1, info[3])
+		t.FontFace = Font.fromEnum(Enum.Font.FredokaOne)
+		t.Text, t.TextColor3 = info[1], info[2]
+		local traco = Instance.new("UIStroke")
+		traco.Thickness, traco.Color = 2, Color3.fromRGB(20, 16, 44)
+		traco.Parent = t
+		t.Parent = g
+	end
+	g.Parent = modelo.PrimaryPart
+end
+
 RunService.RenderStepped:Connect(function(dt)
-	local x = goleiroPreso or Config.goleiroX(workspace:GetServerTimeNow())
+	if estado == "livre" or estado == "carregando" then
+		local agora = os.clock()
+		local carga = if estado == "carregando" then Config.forca(agora - inicioCarga) else 0
+		local treme = math.sin(agora * 55) * 0.1 * carga
+		local estica = if estado == "carregando" then -0.16 * carga + math.sin(agora * 38) * 0.03 * carga else math.sin(agora * 4.4) * 0.025
+		if estado == "carregando" and not ui.calmo then
+			cam().FieldOfView = 70 - 9 * carga -- aperta a camera junto com a barra
+		end
+		AberturaOvo.posar(bolaParada, CFrame.new(localChute() + Vector3.new(0, 2 + math.sin(agora * 2.2) * 0.18, 0)) * CFrame.Angles(treme, agora * 0.7, treme), Vector3.new(1 - estica * 0.6, 1 + estica, 1 - estica * 0.6))
+	else
+		bolaParada:PivotTo(CFrame.new(0, -200, 0))
+	end
+	if estado == "livre" then
+		local raiz = jogador.Character and jogador.Character:FindFirstChild("HumanoidRootPart")
+		local aqui = if raiz then Areas.areaEm(raiz.Position) else campo
+		if aqui ~= campo then
+			campo = aqui
+			goleiro = goleiros[campo]
+			goleiroXAntes = goleiroX(workspace:GetServerTimeNow())
+		end
+	end
+	local x = goleiroPreso or goleiroX(workspace:GetServerTimeNow())
 	goleiro:atualizar(dt, x, (x - goleiroXAntes) / math.max(dt, 0.001), goleiroAlvo)
 	goleiroXAntes = x
 
@@ -621,21 +903,48 @@ RunService.RenderStepped:Connect(function(dt)
 			pet = nil
 		end
 		if id and raiz then
-			local alvo = raiz.CFrame * CFrame.new(3.2, -2.9, 3)
+			local _, giroDono = raiz.CFrame:ToEulerAnglesYXZ()
+			local alvo = CFrame.new(raiz.Position) * CFrame.Angles(0, giroDono, 0) * CFrame.new(3.2, -2.9, 3)
 			if not pet then
 				local m = Modelos.craque(id, 0.75)
 				if m then
+					etiqueta(m, id)
 					m.Parent = efeitos
-					pet = { id = id, modelo = m, cf = alvo, t = 0 }
+					pet = { id = id, modelo = m, cf = alvo, t = 0, giro = giroDono, andando = false, quieto = 0, proxima = math.random(8, 15), festa = AnimaCraque.festa(id) }
 					pets[p] = pet
 				end
 			end
 			if pet then
 				local antes = pet.cf.Position
-				pet.cf = pet.cf:Lerp(alvo, 1 - math.exp(-8 * dt))
-				local andando = (pet.cf.Position - antes).Magnitude / math.max(dt, 0.001) > 2
-				pet.t += dt * (if andando then 14 else 3)
-				pet.modelo:PivotTo(pet.cf * CFrame.new(0, math.abs(math.sin(pet.t)) * (if andando then 0.7 else 0.12), 0))
+				local pos = if (alvo.Position - antes).Magnitude > 60 then alvo.Position else antes:Lerp(alvo.Position, 1 - math.exp(-8 * dt))
+				local desloca = (pos - antes) * Vector3.new(1, 0, 1)
+				local vel = desloca.Magnitude / math.max(dt, 0.001)
+				pet.andando = vel > (if pet.andando then 1.2 else 2.5)
+				-- corre olhando para onde vai; parado, olha para o mesmo lado que o dono
+				local rumo = if pet.andando and vel > 4 then math.atan2(-desloca.X, -desloca.Z) else giroDono
+				local dif = (rumo - pet.giro + math.pi) % (math.pi * 2) - math.pi
+				pet.giro += dif * (1 - math.exp(-10 * dt))
+				pet.cf = CFrame.new(pos) * CFrame.Angles(0, pet.giro, 0)
+				pet.t += dt
+				local ate = pos - cam().CFrame.Position
+				local distancia = if ate:Dot(cam().CFrame.LookVector) < -6 then 999 else ate.Magnitude -- atras da camera conta como longe
+				if pet.andando then
+					pet.quieto = 0
+					AnimaCraque.andar(pet.modelo, pet.cf, pet.t, dt, distancia)
+				else
+					-- comemora junto com o gol do dono e, de vez em quando, sozinho
+					pet.quieto += dt
+					if pet.quieto > pet.proxima then
+						pet.quieto, pet.proxima = 0, math.random(9, 18)
+						festaPet[p] = os.clock()
+					end
+					local desde = os.clock() - (festaPet[p] or -99)
+					if desde < AnimaCraque.Duracao then
+						AnimaCraque.comemorar(pet.modelo, pet.cf, pet.festa, desde, distancia)
+					else
+						AnimaCraque.parado(pet.modelo, pet.cf, pet.t, dt, distancia)
+					end
+				end
 			end
 		end
 	end
