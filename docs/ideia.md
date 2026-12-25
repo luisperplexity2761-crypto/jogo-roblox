@@ -3,6 +3,8 @@
 ## Pedido do Luis
 - Jogo no estilo do vídeo de exemplo: ação simples, muitas animações, efeitos e revelação de pet.
 - Ação escolhida: chutar um ovo.
+- O ovo vai **para a frente**, não para cima. O resultado é a **distância em metros**.
+- Muitas animações.
 
 ## Proposta do Claude (ainda NÃO confirmada pelo Luis)
 - O ovo está vivo, tem perninhas e não quer ser chutado.
@@ -16,4 +18,19 @@ Um ovo, barra de força, chute em câmera lenta, 3 cenários com quique e 5 pets
 ## Cuidados
 - O voo precisa depender do jogador, não ser só assistir.
 - Não copiar nomes, modelos, ícones ou mapa do jogo de exemplo.
-- Conferir no Roblox se já existe jogo parecido.
+- Já existem jogos parecidos: precisamos de um diferencial claro (ver abaixo).
+
+## Jogos parecidos (busca no Roblox em 25/12/2026)
+| Jogo | Jogando na hora | Visitas | Direção |
+|---|---|---|---|
+| Throw An Egg Into Space (parece ser o do vídeo de exemplo) | 60 mil | 154 milhões | Para cima |
+| Kick a Lucky Block | 4 mil | 2 bilhões | Distância |
+| Kick an Egg to Space | 650 | 666 mil | Para cima |
+| Fly Kick an Egg | 258 | 15 mil | Distância |
+| Kick An Egg For Animals | 90 | 77 mil | Distância |
+| Kick An Egg | 23 | 1,4 milhão | Distância |
+
+## Falta decidir
+- O que o jogador faz enquanto o ovo voa.
+- Ovo vivo ou ovo normal.
+- Nome do jogo.
