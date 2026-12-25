@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 01-interface-futebol
-ETAPA: ajustes v1
-ATUALIZADO: 2026-12-25 por Claude (trabalhando)
+ETAPA: entrega v2
+ATUALIZADO: 2026-12-25 por Claude
