@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 02-cadeira-extensora
-ETAPA: tarefa
-ATUALIZADO: 2026-12-25 por Claude (trabalhando)
+ETAPA: entrega v1
+ATUALIZADO: 2026-12-25 por Claude

@@ -5,6 +5,7 @@
 - O Luis cuida da **interface (UI)**.
 - Estilo da interface: ícones coloridos com contorno grosso, como nos kits da UIverse (créditos em `docs/ferramentas.md`).
 - Por enquanto é só um esboço.
+- Treino da força do chute: **cadeira extensora**, com faixas e pesos que aumentam aos poucos e multiplicadores baixos (x1 até x2). Números em `ConfigCadeiras`. Por enquanto só no Campinho.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")
 - Protótipo **Chute de Aura**: barra de força, voo com anéis, goleiro, gol e craques inventados por raridade. Cópia do código em `src/ChuteDeAura/`.

@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local pasta = script.Parent
 local C = require(pasta:WaitForChild("ConfigAreas"))
+local Cadeiras = require(pasta:WaitForChild("ConfigCadeiras"))
 local remotos = pasta:WaitForChild("Remotos")
 local contexto = pasta:WaitForChild("ContextoAreas")
 local acaoTreinar = contexto:WaitForChild("Treinar")
@@ -329,11 +330,17 @@ for i, a in C.Areas do
 	local function linha(g, y, h, txt, cor)
 		return texto(g, { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, h), Text = txt, TextColor3 = cor, TextScaled = true, FontFace = IMPACTO }, 2.5)
 	end
-	local treino = placa(C.treino(i) + Vector3.new(0, 9, 0), 14, 4.4, 110)
-	linha(treino, 0, 0.36, "TREINO DE PODER", a.cor)
-	linha(treino, 0.36, 0.38, `+{C.curto(a.ganho * C.VezesBase)} PODER`, BRANCO)
-	linha(treino, 0.76, 0.24, "FIQUE AQUI PARA TREINAR", OURO)
-	local gol = placa(C.localChute(i) + Vector3.new(0, 18.6, -160), 30, 4.6, 260)
+	local treino = placa(C.treino(i) + (if Cadeiras.Campos[i] then Vector3.new(-8, 13, -7) else Vector3.new(0, 9, 0)), 14, 4.4, 110)
+	if Cadeiras.Campos[i] then
+		linha(treino, 0, 0.42, "CADEIRA EXTENSORA", a.cor)
+		linha(treino, 0.44, 0.28, "TREINE A FORÇA DO CHUTE", BRANCO)
+		linha(treino, 0.76, 0.24, "SENTE E ESTIQUE A PERNA", OURO)
+	else
+		linha(treino, 0, 0.36, "TREINO DE PODER", a.cor)
+		linha(treino, 0.36, 0.38, `+{C.curto(a.ganho * C.VezesBase)} PODER`, BRANCO)
+		linha(treino, 0.76, 0.24, "FIQUE AQUI PARA TREINAR", OURO)
+	end
+	local gol = placa(C.localChute(i) + Vector3.new(35, 12, -158), 22, 4, 260) -- ao lado do gol, para nao cobrir o placar
 	linha(gol, 0, 0.55, `🧤 GOLEIRO: {C.curto(a.goleiro)}`, BRANCO)
 	placas[i] = linha(gol, 0.57, 0.43, "", OURO)
 end
@@ -451,7 +458,9 @@ RunService.RenderStepped:Connect(function()
 	local modo = UserInputService.PreferredInput
 	local area = if raiz then math.min(C.areaEm(raiz.Position), jogador:GetAttribute("AreaMax") or 1) else 1
 	local tecla = if modo == Enum.PreferredInput.Touch then "" elseif modo == Enum.PreferredInput.Gamepad then "  [Y]" else "  [Q]"
-	botaoTreinar.Text = `💪 TREINAR{tecla}\n+{C.curto(C.Areas[area].ganho)} por toque`
+	-- onde tem cadeira, o botao leva ate ela (ClienteCadeiras cuida do resto)
+	botaoTreinar.Text = `💪 TREINAR{tecla}\n{if Cadeiras.Campos[area] then "ir para a cadeira" else `+{C.curto(C.Areas[area].ganho)} por toque`}`
+	botaoTreinar.Visible = not jogador:GetAttribute("NaCadeira")
 end)
 
 task.delay(6, function()
