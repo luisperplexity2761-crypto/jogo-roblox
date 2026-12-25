@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 01-interface-futebol
-ETAPA: entrega v2
-ATUALIZADO: 2026-12-25 por Claude
+VEZ: CLAUDE
+TAREFA: 02-cadeira-extensora
+ETAPA: tarefa
+ATUALIZADO: 2026-12-25 por Claude (trabalhando)
