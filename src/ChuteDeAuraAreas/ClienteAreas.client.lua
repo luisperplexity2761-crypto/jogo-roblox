@@ -234,7 +234,8 @@ local function ajustar()
 		b.f.Position = b.posicao(e)
 	end
 end
-UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(function() ajustar() end)
+UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(ajustar)
+gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar) -- so aqui a altura util da tela ja esta certa
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustar)
 ajustar()
 
