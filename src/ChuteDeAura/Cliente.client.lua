@@ -15,6 +15,8 @@ local Poses = require(pasta:WaitForChild("Poses"))
 local TelaExtra = require(pasta:WaitForChild("TelaExtra"))
 local RedeViva = require(pasta:WaitForChild("RedeViva"))
 local FestaGol = require(pasta:WaitForChild("FestaGol"))
+local VooEspacial = pasta:FindFirstChild("VooEspacial") and require(pasta.VooEspacial)
+local PlacarSorte = pasta:FindFirstChild("PlacarSorte") and require(pasta.PlacarSorte)
 local AnimaCraque = require(pasta:WaitForChild("AnimaCraque"))
 local remotos = pasta:WaitForChild("Remotos")
 local ctxChute = pasta:WaitForChild("ContextoChute")
@@ -563,6 +565,7 @@ local function voar(dados)
 		apagarRastro()
 		cena = FestaGol.nova({
 			rede = rede, bola = bola, gol = gol, cor = cor, x = x, perfeito = dados.perfeito, dourada = dados.dourada, ui = ui, pasta = efeitos,
+			furo = Config.nivelFuro(dados.forca, dados.perfeito),
 			base = (localChute() - Vector3.new(0, 0, Config.Comprimento)) * Vector3.new(1, 0, 1),
 			velocidade = Vector3.new(enviado * 9, 4, -(62 + dados.forca * 26)),
 			tocar = tocar, posicionar = posicionar, tremer = function(v) tremor = math.max(tremor, v) end,
@@ -635,8 +638,40 @@ local function voar(dados)
 			end
 			cena:acabar()
 		end
+		-- a rede furou: a bola sobe, a distancia decide a sorte e ela despenca na frente do gol
+		local placar
+		if (r.furo or 0) > 0 and VooEspacial then
+			placar = PlacarSorte and PlacarSorte.nova(ui)
+			local destino = localChute() + Vector3.new(0, 6.5, -136)
+			local voo = VooEspacial.nova({
+				bola = bola, furo = r.furo, metros = r.metros, mult = r.mult, recorde = r.recorde, cor = cor, ui = ui, pasta = efeitos, placar = placar,
+				destino = destino, camFinal = destino + Vector3.new(0, 1.5, 15),
+				tocar = tocar, posicionar = posicionar, tremer = function(v) tremor = math.max(tremor, v) end,
+			})
+			local desde = os.clock()
+			local toque = UserInputService.InputBegan:Connect(function(i)
+				local apertou = i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 or i.KeyCode == Enum.KeyCode.E or i.KeyCode == Enum.KeyCode.ButtonX
+				if apertou and os.clock() - desde > 1 then
+					voo:pular()
+				end
+			end)
+			-- mesmo com erro no voo, a cena e desfeita e o ovo abre
+			local ok, erro = xpcall(function()
+				local acabou = false
+				while not acabou do
+					local dt = RunService.RenderStepped:Wait()
+					tremor = math.max(tremor - dt * 1.8, 0)
+					acabou = voo:quadro(dt)
+				end
+			end, debug.traceback)
+			toque:Disconnect()
+			voo:acabar()
+			if not ok then
+				warn("[ChuteDeAura] voo: " .. tostring(erro))
+			end
+		end
 		bola:Destroy()
-		revelar(r)
+		revelar(r, placar)
 	else
 		tremor = 0
 		ui.mostrarTitulo("QUASE!", MOTIVOS[r.motivo] .. `\n+{r.moedas} moedas`, Color3.fromRGB(255, 130, 100), 1.6)
@@ -663,7 +698,11 @@ local function atualizar()
 		tem += if q > 0 then 1 else 0
 	end
 	ui.painelTitulo.Text = `ÁLBUM DE CRAQUES  {tem}/{#Config.Craques}`
-	local chances = Config.chances(1 + sorte * 0.1 + (n - 1) * 0.1)
+	local chances = {}
+	for id, p in Config.chancesCampo(campo or 1, 1 + sorte * 0.1 + (n - 1) * 0.1) do
+		local raridade = Config.craque(id).raridade
+		chances[raridade] = (chances[raridade] or 0) + p
+	end
 	local partes = {}
 	for _, id in Config.OrdemRaridades do
 		local r = Config.Raridades[id]
@@ -754,25 +793,15 @@ local function removerPet(p)
 	end
 end
 Players.PlayerRemoving:Connect(removerPet)
--- um goleiro por campo, com o uniforme da cor da area
+-- um goleiro por campo, do mais fraco ao melhor (modelos prontos em Ativos.Goleiros)
 local goleiros = {}
 do
-	local modelo = pasta:WaitForChild("Ativos"):WaitForChild("Goleiro")
-	local camisa, manga = Color3.fromRGB(255, 120, 25), Color3.fromRGB(255, 190, 40)
-	for i, area in Areas.Areas do
+	local modelos = pasta:WaitForChild("Ativos"):WaitForChild("Goleiros")
+	for i in Areas.Areas do
 		local centro = Areas.localChute(i)
-		local g = Goleiro.novo(modelo, efeitos, 0.42, centro.Z - Config.Comprimento - 0.8, centro.X)
+		local g = Goleiro.novo(modelos:WaitForChild("Goleiro" .. i), efeitos, 0.42, centro.Z - Config.Comprimento - 0.8, centro.X)
 		if i > 1 then
 			g.modelo.Name = "GoleiroLocal" .. i
-			for _, p in g.modelo:GetDescendants() do
-				if p:IsA("BasePart") then
-					if p.Color == camisa then
-						p.Color = area.cor
-					elseif p.Color == manga then
-						p.Color = area.cor:Lerp(Color3.new(1, 1, 1), 0.45)
-					end
-				end
-			end
 		end
 		g:atualizar(0.016, 0, 0, nil)
 		goleiros[i] = g

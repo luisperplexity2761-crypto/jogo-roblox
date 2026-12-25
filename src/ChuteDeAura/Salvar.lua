@@ -1,6 +1,7 @@
 -- Guarda o progresso de cada jogador no DataStore. Os outros scripts usam so isto:
 --   Salvar.carregar(player)            espera e devolve o progresso salvo (nil = saiu ou foi desconectado)
 --   Salvar.registrar(player, funcao)   funcao devolve a parte que aquele script quer salvar
+--   Salvar.guardarFoto, foto e soltarFoto(player)   modo teste do Painel: congela o que sera salvo
 -- Uma chave por jogador, com trava: so uma sessao mexe no progresso de cada vez, para nada duplicar nem sumir.
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
@@ -56,6 +57,7 @@ local function limpar(bruto)
 		moedas = math.floor(numero(bruto.moedas, 0)),
 		aura = math.floor(numero(bruto.aura, 0)),
 		gols = math.floor(numero(bruto.gols, 0)),
+		recorde = numero(bruto.recorde, 0), -- maior distancia, em metros
 		sorte = math.floor(numero(bruto.sorte, 0)),
 		semEpico = math.floor(numero(bruto.semEpico, 0)),
 		colecao = colecao,
@@ -127,6 +129,9 @@ end
 
 -- junta a parte de cada script; se uma falhar, nao grava nada pela metade
 local function juntar(s)
+	if s.foto then -- modo teste do painel do dono: o que vale e o progresso guardado
+		return limpar(s.foto)
+	end
 	local tudo = table.clone(s.dados)
 	for _, fonte in s.fontes do
 		for k, v in fonte() do
@@ -213,6 +218,26 @@ function Salvar.registrar(player, fonte)
 	local s = sessoes[player]
 	if s then
 		table.insert(s.fontes, fonte)
+	end
+end
+
+-- Modo teste do painel do dono: enquanto existe uma foto do progresso, e ela que vai para o DataStore.
+function Salvar.guardarFoto(player)
+	local s = sessoes[player]
+	if not s or not s.pronto or s.fim then
+		return false
+	end
+	s.foto = s.foto or juntar(s)
+	return true
+end
+function Salvar.foto(player)
+	local s = sessoes[player]
+	return s and s.foto
+end
+function Salvar.soltarFoto(player)
+	local s = sessoes[player]
+	if s then
+		s.foto = nil
 	end
 end
 

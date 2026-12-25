@@ -6,10 +6,11 @@
 - Estilo da interface: ícones coloridos com contorno grosso, como nos kits da UIverse (créditos em `docs/ferramentas.md`).
 - Por enquanto é só um esboço.
 - Treino da força do chute: **cadeira extensora**, com faixas e pesos que aumentam aos poucos e multiplicadores baixos (x1 até x2). Números em `ConfigCadeiras`. Por enquanto só no Campinho.
+- **Painel do dono:** só quem criou o jogo muda os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")
 - Protótipo **Chute de Aura**: barra de força, voo com anéis, goleiro, gol e craques inventados por raridade. Cópia do código em `src/ChuteDeAura/`.
-- O progresso ainda não é salvo quando o jogador sai.
+- O progresso é salvo pelo módulo `Salvar`.
 - **Conflito a resolver:** o pedido original era distância em metros; o protótipo é gol com goleiro.
 
 O que está abaixo é anterior a essa decisão.

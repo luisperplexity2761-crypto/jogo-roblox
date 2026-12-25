@@ -115,6 +115,20 @@ pontePoder.OnInvoke = function(player: Player, vezes: number, area: number): num
 end
 pontePoder.Parent = script.Parent
 
+-- Ponte do Painel do dono (ServerScriptService.ChuteDeAura.Painel), que ja conferiu quem pediu e os limites.
+local pontePainel = Instance.new("BindableFunction")
+pontePainel.Name = "PontePainel"
+pontePainel.OnInvoke = function(player: Player, v: { [string]: any }): boolean
+	local d = jogadores[player]
+	if not d then
+		return false
+	end
+	d.poder, d.area = v.poder or d.poder, v.area or d.area
+	publicar(player, d)
+	return true
+end
+pontePainel.Parent = script.Parent
+
 remotos.Treinar.OnServerEvent:Connect(function(player)
 	local d, raiz = jogadores[player], raizDe(player)
 	if not d or not raiz or os.clock() - d.treinou < C.IntervaloClique * 0.85 then

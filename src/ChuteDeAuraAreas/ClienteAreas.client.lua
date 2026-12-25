@@ -340,9 +340,11 @@ for i, a in C.Areas do
 		linha(treino, 0.36, 0.38, `+{C.curto(a.ganho * C.VezesBase)} PODER`, BRANCO)
 		linha(treino, 0.76, 0.24, "FIQUE AQUI PARA TREINAR", OURO)
 	end
-	local gol = placa(C.localChute(i) + Vector3.new(35, 12, -158), 22, 4, 260) -- ao lado do gol, para nao cobrir o placar
-	linha(gol, 0, 0.55, `🧤 GOLEIRO: {C.curto(a.goleiro)}`, BRANCO)
-	placas[i] = linha(gol, 0.57, 0.43, "", OURO)
+	local gol = placa(C.localChute(i) + Vector3.new(35, 12.5, -158), 22, 6, 260) -- ao lado do gol, para nao cobrir o placar
+	linha(gol, 0, 0.36, `🧤 {a.craque}`, BRANCO)
+	linha(gol, 0.36, 0.2, `{string.rep("★", a.estrelas)} {a.raridade}`, a.cor)
+	linha(gol, 0.56, 0.2, `FORÇA {C.curto(a.goleiro)}`, BRANCO)
+	placas[i] = linha(gol, 0.77, 0.23, "", OURO)
 end
 
 -- portoes: cada jogador ve abertos so os que comprou ---------------

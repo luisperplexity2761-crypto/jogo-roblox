@@ -289,7 +289,7 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		end
 		fichaInfo.Text = table.concat(partes, "  •  ")
 		fichaFrase.Text = if tem then `"{item.c.bordao}"` else "Faça gols para descobrir quem é!"
-		fichaDados.Text = `Você tem: <b>{item.q}</b>\n<font color="#ffd746">+{math.floor(item.r.bonus * 100 + 0.5)}% de moedas em campo</font>`
+		fichaDados.Text = `Você tem: <b>{item.q}</b>\n<font color="#ffd746">+{math.floor(Config.bonusCraque(item.c) * 100 + 0.5)}% de moedas em campo</font>`
 		usar.Text = if item.equipado then "EM CAMPO" elseif tem then "COLOCAR EM CAMPO" else "AINDA NÃO TEM"
 		usar.BackgroundColor3 = if tem and not item.equipado then VERDE else CINZA
 	end

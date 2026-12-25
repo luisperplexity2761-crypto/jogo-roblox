@@ -40,11 +40,122 @@ Config.Raridades = {
 Config.OrdemRaridades = { "Comum", "Raro", "Epico", "Lendario", "Mitico", "Secreto" }
 
 -- Parodias: apelidos e bichos inventados. Nao use nome real, escudo ou foto de jogador.
-export type Craque = { id: string, nome: string, raridade: string, camisa: Color3, detalhe: Color3, numero: string, bordao: string, posicao: string?, selo: string?, festa: string?, visual: any? }
+export type Craque = { id: string, nome: string, raridade: string, camisa: Color3, detalhe: Color3, numero: string, bordao: string, posicao: string?, selo: string?, festa: string?, visual: any?, campo: number, umEm: number }
 Config.Craques = require(script.Parent.Elenco) :: { Craque } -- os 120 craques ficam no Elenco
+
+-- Cada area tem 20 craques, do mais facil ao mais raro, e cada area pega craques melhores que a anterior.
+-- O lugar na lista decide a chance (Escada) e a raridade (Faixas). A raridade do Elenco nao vale mais.
+Config.Campos = {
+	{ "militudo", "martinelio", "guimarra", "ueverton", "pedrocas", "genius", "marquinhas", "paquetaco", "arrascaeita", "cassiao", "pombarlison", "joaofeliz", "gaveta", "morada", "dejogo", "gakpoco", "nicouilhas", "isaqueca", "guioqueres", "teioso" },
+	{ "firmao", "selva", "odegarden", "rubennoites", "pepeleza", "selfie", "rodraio", "fernandao", "mahreis", "kvaraque", "checado", "raphiraio", "pedrinha", "leopardo", "osimascara", "dibrou", "raquimi", "dimariola", "manezao", "dimbale" },
+	{ "rachaforte", "davicachos", "estrelim", "giru", "musical", "dibala", "virtuoso", "folego", "gabigolaco", "rulqui", "casemuro", "sacarrolha", "martelotaro", "molar", "pogbacana", "sonhoheung", "kantodo", "grizemao", "marcelocura", "endricaco" },
+	{ "lampada", "gerador", "seniorceni", "croassante", "gaviaoreal", "ronca", "davisao", "iguanita", "valderrajuba", "alibloqueia", "curtoalto", "rodriro", "harryquem", "vandique", "casinhas", "socratico", "baile", "dragao", "etooutro", "zicoria" },
+	{ "pirulito", "badjo", "gulitao", "robem", "moldurini", "enricado", "taffarelo", "naoer", "ramalho", "belingue", "debrunch", "mordidita", "levandobola", "bufao", "salao", "cafune", "bequem", "ibraincrivel", "martarela", "lamineanimal" },
+	{ "xavisa", "modritico", "iniestante", "robertocarros", "rivalto", "kakau", "romarmota", "garrancha", "vinisapeca", "raaalando", "embape", "neymaravilha", "cruyfao", "zizouca", "baiucho", "fenomenaldo", "maradonut", "mexe", "reinaldo", "peleco" },
+}
+-- "1 em N" com sorte 1x. A soma da 100%, entao o numero que aparece na tela e a chance de verdade.
+Config.Escada = { 4, 5, 6, 8, 12, 15, 30, 40, 50, 75, 100, 250, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000 }
+Config.Faixas = { { ate = 6, raridade = "Comum" }, { ate = 11, raridade = "Raro" }, { ate = 15, raridade = "Epico" }, { ate = 17, raridade = "Lendario" }, { ate = 19, raridade = "Mitico" }, { ate = 20, raridade = "Secreto" } }
 local porId: { [string]: Craque } = {}
 for _, c in Config.Craques do
 	porId[c.id] = c
+end
+for campo, ids in Config.Campos do
+	for i, id in ids do
+		local c = porId[id]
+		c.campo, c.umEm = campo, Config.Escada[i]
+		for _, f in Config.Faixas do
+			if i <= f.ate then
+				c.raridade = f.raridade
+				break
+			end
+		end
+	end
+end
+
+-- Quanto o craque em campo aumenta as moedas: 1 = +100%. Craques das areas de cima valem mais.
+function Config.bonusCraque(c: Craque): number
+	return Config.Raridades[c.raridade].bonus * 1.6 ^ (c.campo - 1)
+end
+
+-- CHUTE AO ESPACO ----------------------------------------------------
+-- 0 = a rede segura; 1 = a rede rasga e a bola sobe pelo ceu; 2 = chute perfeito: fura e vai ao espaco
+Config.ForcaFura = 0.65
+function Config.nivelFuro(forca: number, perfeito: boolean): number
+	return if perfeito then 2 elseif forca >= Config.ForcaFura then 1 else 0
+end
+
+-- lugares por onde a bola passa; quanto mais longe, maior a sorte
+export type Zona = { nome: string, metros: number, sorte: number, cor: Color3 }
+Config.Zonas = {
+	{ nome = "CÉU DO ESTÁDIO", metros = 0, sorte = 1, cor = Color3.fromRGB(110, 200, 255) },
+	{ nome = "NUVENS", metros = 500, sorte = 1.2, cor = Color3.fromRGB(60, 150, 255) },
+	{ nome = "ESTRATOSFERA", metros = 8e3, sorte = 1.5, cor = Color3.fromRGB(45, 60, 190) },
+	{ nome = "ESPAÇO", metros = 3e4, sorte = 2, cor = Color3.fromRGB(18, 16, 60) },
+	{ nome = "LUA", metros = 1e6, sorte = 3, cor = Color3.fromRGB(14, 14, 24) },
+	{ nome = "MARTE", metros = 2.5e7, sorte = 4, cor = Color3.fromRGB(90, 30, 18) },
+	{ nome = "SATURNO", metros = 5e8, sorte = 6, cor = Color3.fromRGB(85, 60, 25) },
+	{ nome = "GALÁXIA", metros = 3e9, sorte = 9, cor = Color3.fromRGB(60, 15, 110) },
+	{ nome = "BURACO NEGRO", metros = 5e10, sorte = 14, cor = Color3.fromRGB(35, 0, 40) },
+	{ nome = "REINO DA AURA", metros = 1e12, sorte = 25, cor = Color3.fromRGB(150, 100, 15) },
+} :: { Zona }
+function Config.zonaEm(metros: number): number
+	local z = 1
+	for i, q in Config.Zonas do
+		if metros >= q.metros then
+			z = i
+		end
+	end
+	return z
+end
+
+-- acaso: 0.9 a 1.1, sorteado no servidor
+function Config.metros(forca: number, furo: number, poder: number, aneis: number, acaso: number): number
+	if furo == 0 then
+		return 0
+	end
+	return 40 * forca ^ 2 * (if furo == 2 then 1000 else 20) * (1 + poder) ^ 0.9 * (1 + aneis * 0.25) * acaso
+end
+
+-- sorte da bola: a zona da o piso e o dado (0 a 1) pode multiplicar muito. So o servidor joga o dado.
+Config.SorteBolaMaxima = 10000
+function Config.sorteBola(furo: number, metros: number, dado: number): number
+	if furo == 0 then
+		return 1
+	end
+	local s = math.min(Config.Zonas[Config.zonaEm(metros)].sorte * math.max(dado, 1e-6) ^ -0.6, Config.SorteBolaMaxima)
+	local casas = if s < 10 then 100 elseif s < 100 then 10 else 1
+	return math.floor(s * casas + 0.5) / casas
+end
+function Config.corSorte(s: number): Color3
+	return if s >= 1000 then Color3.fromRGB(255, 65, 85) elseif s >= 200 then Color3.fromRGB(255, 195, 45) elseif s >= 30 then Color3.fromRGB(185, 95, 255) elseif s >= 8 then Color3.fromRGB(80, 170, 255) elseif s >= 2 then Color3.fromRGB(95, 230, 110) else Color3.new(1, 1, 1)
+end
+
+-- "1 em 100.000"
+function Config.textoUmEm(n: number): string
+	local s = tostring(math.floor(n + 0.5))
+	local r = s:reverse():gsub("(%d%d%d)", "%1."):reverse()
+	return "1 em " .. (r:gsub("^%.", ""))
+end
+
+-- Chance final (0 a 1) de cada craque da area. Do mais raro ao mais facil, cada um leva sorte/N
+-- e os faceis dividem o que sobrar: com 10x de sorte, "1 em 100.000" vira 1 em 10.000.
+function Config.chancesCampo(campo: number, sorte: number, soEpico: boolean?): { [string]: number }
+	local r, sobra, total = {}, 1, 0
+	for i = #Config.Escada, 1, -1 do
+		local c = porId[Config.Campos[campo][i]]
+		local p = if i == 1 then sobra else math.min(sorte / Config.Escada[i], sobra)
+		sobra -= p
+		if soEpico and Config.Raridades[c.raridade].ordem < 3 then
+			p = 0
+		end
+		r[c.id] = p
+		total += p
+	end
+	for id, p in r do
+		r[id] = p / total
+	end
+	return r
 end
 
 Config.Auras = {
@@ -61,7 +172,15 @@ function Config.tempoOvo(ordem: number): number
 	return ({ 1.6, 1.7, 2.2, 2.7, 3.2, 3.8 })[ordem] or 1.7
 end
 
-Config.FestaGol = 2.6 -- segundos da cena do gol, antes de o ovo rachar
+Config.FestaGol = 2.6 -- segundos da cena do gol quando a rede segura
+-- do gol ate a bola-ovo parar na frente da camera para rachar
+function Config.tempoGol(furo: number): number
+	return if furo == 2 then 7.6 elseif furo == 1 then 5.2 else Config.FestaGol
+end
+-- depois que o ovo abre: silhueta preta com o "1 em X" subindo, antes de mostrar o craque
+function Config.tempoSilhueta(ordem: number): number
+	return 0.8 + 0.28 * ordem
+end
 
 function Config.craque(id: string): Craque?
 	return porId[id]
@@ -79,20 +198,6 @@ end
 
 function Config.custoSorte(nivel: number): number
 	return math.floor(50 * 1.6 ^ nivel)
-end
-
--- Chances finais (0 a 1) de cada raridade para uma sorte.
-function Config.chances(sorte: number): { [string]: number }
-	local total, r = 0, {}
-	for id, raridade in Config.Raridades do
-		local peso = if id == "Comum" then raridade.peso else raridade.peso * sorte
-		r[id] = peso
-		total += peso
-	end
-	for id, peso in r do
-		r[id] = peso / total
-	end
-	return r
 end
 
 -- A barra sobe e desce enquanto o jogador segura.

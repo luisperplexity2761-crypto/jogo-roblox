@@ -20,8 +20,10 @@ type Chute = {
 	area: number, alcance: number,
 }
 type Dados = {
-	moedas: number, aura: number, gols: number, sequencia: number, sorte: number, semEpico: number,
+	moedas: number, aura: number, gols: number, sequencia: number, sorte: number, semEpico: number, recorde: number,
 	colecao: { [string]: number }, equipado: string?, carregando: number?, ocupadoAte: number, chute: Chute?, ultimoGigante: number,
+	revelando: number?, -- quantos gols ainda nao mostraram o premio (da para chutar antes de um acabar)
+	proximo: string?, -- painel do dono: craque ou raridade que sai em todo gol
 }
 local jogadores: { [Player]: Dados } = {} -- so entra aqui depois que o progresso carregou
 local entrou: { [Player]: boolean } = {}
@@ -47,6 +49,7 @@ local function publicar(player: Player)
 	player:SetAttribute("Sequencia", d.sequencia)
 	player:SetAttribute("Sorte", d.sorte)
 	player:SetAttribute("SemEpico", d.semEpico)
+	player:SetAttribute("Recorde", d.recorde)
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
 		for nome, valor in { Gols = d.gols, Aura = d.aura } do
@@ -85,13 +88,13 @@ local function entrar(player: Player)
 		return
 	end
 	local d: Dados = {
-		moedas = salvo.moedas, aura = salvo.aura, gols = salvo.gols, sequencia = 0, sorte = math.min(salvo.sorte, Config.SorteMaxima), semEpico = salvo.semEpico,
+		moedas = salvo.moedas, aura = salvo.aura, gols = salvo.gols, sequencia = 0, sorte = math.min(salvo.sorte, Config.SorteMaxima), semEpico = salvo.semEpico, recorde = salvo.recorde,
 		colecao = table.clone(salvo.colecao), equipado = salvo.equipado, ocupadoAte = 0, ultimoGigante = 0,
 	}
 	jogadores[player] = d
 	Salvar.registrar(player, function()
 		return {
-			moedas = d.moedas, aura = d.aura, gols = d.gols, sorte = d.sorte, semEpico = d.semEpico,
+			moedas = d.moedas, aura = d.aura, gols = d.gols, sorte = d.sorte, semEpico = d.semEpico, recorde = d.recorde,
 			colecao = d.colecao, equipado = d.equipado,
 		}
 	end)
@@ -210,6 +213,38 @@ ponte.OnInvoke = function(player: Player, quanto: number): boolean
 end
 ponte.Parent = script.Parent
 
+-- Ponte do Painel do dono, que ja conferiu quem pediu e os limites. Devolve false se nao der para mudar agora.
+local pontePainel = Instance.new("BindableFunction")
+pontePainel.Name = "PontePainel"
+pontePainel.OnInvoke = function(player: Player, v: { [string]: any }): boolean
+	local d = jogadores[player]
+	if not d or d.chute or (d.revelando or 0) > 0 then -- com a bola no ar o premio cairia no progresso errado
+		return false
+	end
+	d.moedas, d.aura, d.gols = v.moedas or d.moedas, v.aura or d.aura, v.gols or d.gols
+	d.sequencia, d.sorte, d.semEpico = v.sequencia or d.sequencia, v.sorte or d.sorte, v.semEpico or d.semEpico
+	d.recorde = v.recorde or d.recorde
+	if v.proximo ~= nil then
+		d.proximo = v.proximo or nil
+	end
+	if v.equipado ~= nil then
+		d.equipado = v.equipado or nil
+	end
+	for id, quantos in v.craques or {} do
+		d.colecao[id] = if quantos > 0 then quantos else nil
+		if Config.craque(id) then
+			player:SetAttribute("Tem_" .. id, d.colecao[id])
+		end
+	end
+	if d.equipado and not d.colecao[d.equipado] then
+		d.equipado = nil
+	end
+	player:SetAttribute("Craque", d.equipado)
+	publicar(player)
+	return true
+end
+pontePainel.Parent = script.Parent
+
 remotos.Melhorar.OnServerEvent:Connect(function(player)
 	local d = jogadores[player]
 	if not d or d.sorte >= Config.SorteMaxima then
@@ -238,34 +273,37 @@ remotos.Equipar.OnServerEvent:Connect(function(player, id: unknown)
 	end
 end)
 
-local function sortear(d: Dados, sorte: number): Config.Craque
-	local chances = Config.chances(sorte)
+-- Sorteia um craque da area. A conta das chances e a mesma que o album mostra.
+local function sortear(d: Dados, area: number, sorte: number): Config.Craque
 	local garantido = d.semEpico + 1 >= Config.GarantiaEpico
-	local total = 0
-	for id, chance in chances do
-		if garantido and Config.Raridades[id].ordem < 3 then
-			chances[id] = 0
-		else
-			total += chance
+	local lista = Config.Campos[area] or Config.Campos[1]
+	local escolhido: Config.Craque? = nil
+	if d.proximo then -- painel do dono
+		escolhido = Config.craque(d.proximo)
+		if not escolhido then
+			for _, id in lista do
+				local c = Config.craque(id) :: Config.Craque
+				if c.raridade == d.proximo then
+					escolhido = c
+				end
+			end
 		end
 	end
-	local n = rng:NextNumber() * total
-	local escolhida = if garantido then "Epico" else "Comum"
-	for _, id in Config.OrdemRaridades do
-		n -= chances[id]
-		if n < 0 then
-			escolhida = id
-			break
+	if not escolhido then
+		local n = rng:NextNumber()
+		for id, chance in Config.chancesCampo(area, sorte, garantido) do
+			n -= chance
+			if chance > 0 then
+				escolhido = Config.craque(id)
+				if n < 0 then
+					break
+				end
+			end
 		end
 	end
-	local opcoes = {}
-	for _, c in Config.Craques do
-		if c.raridade == escolhida then
-			table.insert(opcoes, c)
-		end
-	end
-	d.semEpico = if Config.Raridades[escolhida].ordem >= 3 then 0 else d.semEpico + 1
-	return opcoes[rng:NextInteger(1, #opcoes)]
+	local craque = escolhido :: Config.Craque
+	d.semEpico = if Config.Raridades[craque.raridade].ordem >= 3 then 0 else d.semEpico + 1
+	return craque
 end
 
 local function terminar(player: Player, d: Dados, c: Chute)
@@ -286,16 +324,23 @@ local function terminar(player: Player, d: Dados, c: Chute)
 		remotos.Evento:FireClient(player, "Resultado", { gol = false, motivo = motivo, moedas = 3 })
 		return
 	end
+	d.revelando = (d.revelando or 0) + 1
 	d.gols += 1
 	d.sequencia += 1
 	local nivel = Config.nivelAura(d.aura)
 	local sorte = 1 + (if c.perfeito then 0.5 else 0) + aneis * 0.25 + d.sorte * 0.1 + (nivel - 1) * 0.1
-	local craque = sortear(d, sorte)
+	-- a rede fura conforme a forca; a distancia e a sorte da bola saem daqui, nunca do cliente
+	local furo = Config.nivelFuro(c.forca, c.perfeito)
+	local metros = Config.metros(c.forca, furo, player:GetAttribute("Poder") or 1, aneis, rng:NextNumber(0.9, 1.1))
+	local mult = Config.sorteBola(furo, metros, rng:NextNumber())
+	local recorde = metros > d.recorde
+	d.recorde = math.max(d.recorde, metros)
+	local craque = sortear(d, c.area, sorte * mult)
 	local bonus = 1 + math.min(d.sequencia - 1, 10) * 0.1 + aneis * 0.25
 	if d.equipado then
 		local atual = Config.craque(d.equipado)
 		if atual then
-			bonus += Config.Raridades[atual.raridade].bonus
+			bonus += Config.bonusCraque(atual)
 		end
 	end
 	local moedas = math.floor(15 * bonus * (if c.perfeito then 2 else 1) * (if c.dourada then 3 else 1) * Areas.multGol(c.area, player:GetAttribute("Poder") or 1))
@@ -305,19 +350,21 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	local novo = d.colecao[craque.id] == nil
 	d.colecao[craque.id] = (d.colecao[craque.id] or 0) + 1
 	local tempoOvo = Config.tempoOvo(Config.Raridades[craque.raridade].ordem)
-	d.ocupadoAte = os.clock() + Config.FestaGol + tempoOvo + 0.9
+	d.ocupadoAte = os.clock() + Config.FestaGol + tempoOvo -- quem adianta as cenas pode chutar antes
 	remotos.Evento:FireClient(player, "Resultado", {
 		gol = true, moedas = moedas, aura = aura, craque = craque.id, novo = novo,
 		quantidade = d.colecao[craque.id], sequencia = d.sequencia, aneis = aneis,
 		subiuAura = Config.nivelAura(d.aura) > nivel,
+		furo = furo, metros = metros, mult = mult, recorde = recorde, umEm = craque.umEm,
 	})
 	-- so mostra o premio depois da revelacao, para nao estragar a surpresa
-	task.delay(Config.FestaGol + tempoOvo + 1.1, function()
+	task.delay(Config.tempoGol(furo) + tempoOvo + Config.tempoSilhueta(Config.Raridades[craque.raridade].ordem) + 1.1, function()
 		if jogadores[player] ~= d then
 			return
 		end
+		d.revelando = (d.revelando or 1) - 1
 		local atual = d.equipado and Config.craque(d.equipado)
-		if not atual or Config.Raridades[craque.raridade].ordem > Config.Raridades[atual.raridade].ordem then
+		if not atual or Config.bonusCraque(craque) > Config.bonusCraque(atual) then
 			d.equipado = craque.id
 			player:SetAttribute("Craque", craque.id)
 		end

@@ -8,15 +8,16 @@ C.Espaco = 200 -- distancia entre um campo e o proximo
 C.InicioX = Config.LocalChute.X
 C.RuaZ = 38 -- meio da avenida que liga os campos
 
+-- craque, raridade e estrelas = quem defende o gol, do mais fraco ao melhor (visual em ServerStorage.ConstrutorGoleiros)
 -- goleiro = poder dele; velocidade = quao rapido ele anda; ganho = poder por treino; premio = vezes nas moedas do gol
-export type Area = { nome: string, icone: string, preco: number, cor: Color3, ganho: number, premio: number, goleiro: number, velocidade: number }
+export type Area = { nome: string, icone: string, preco: number, cor: Color3, ganho: number, premio: number, goleiro: number, velocidade: number, craque: string, raridade: string, estrelas: number }
 C.Areas = {
-	{ nome = "Campinho", icone = "⚽", preco = 0, cor = Color3.fromRGB(90, 220, 110), ganho = 1, premio = 1, goleiro = 20, velocidade = 1.3 },
-	{ nome = "Praia do Gol", icone = "🏖️", preco = 400, cor = Color3.fromRGB(255, 205, 90), ganho = 4, premio = 5, goleiro = 600, velocidade = 1.45 },
-	{ nome = "Neve Gelada", icone = "❄️", preco = 3000, cor = Color3.fromRGB(130, 225, 255), ganho = 16, premio = 25, goleiro = 4000, velocidade = 1.6 },
-	{ nome = "Vulcão Furioso", icone = "🌋", preco = 18000, cor = Color3.fromRGB(255, 100, 45), ganho = 64, premio = 125, goleiro = 25000, velocidade = 1.75 },
-	{ nome = "Galáxia da Bola", icone = "🪐", preco = 110000, cor = Color3.fromRGB(175, 95, 255), ganho = 256, premio = 625, goleiro = 150000, velocidade = 1.9 },
-	{ nome = "Reino da Aura", icone = "👑", preco = 650000, cor = Color3.fromRGB(255, 215, 80), ganho = 1024, premio = 3125, goleiro = 900000, velocidade = 2.1 },
+	{ nome = "Campinho", icone = "⚽", preco = 0, cor = Color3.fromRGB(90, 220, 110), ganho = 1, premio = 1, goleiro = 20, velocidade = 1.3, craque = "Cassião", raridade = "COMUM", estrelas = 1 },
+	{ nome = "Praia do Gol", icone = "🏖️", preco = 400, cor = Color3.fromRGB(255, 205, 90), ganho = 4, premio = 5, goleiro = 600, velocidade = 1.45, craque = "Rogério Sênior", raridade = "RARO", estrelas = 2 },
+	{ nome = "Neve Gelada", icone = "❄️", preco = 3000, cor = Color3.fromRGB(130, 225, 255), ganho = 16, premio = 25, goleiro = 4000, velocidade = 1.6, craque = "Manuel Nãoer", raridade = "ÉPICO", estrelas = 3 },
+	{ nome = "Vulcão Furioso", icone = "🌋", preco = 18000, cor = Color3.fromRGB(255, 100, 45), ganho = 64, premio = 125, goleiro = 25000, velocidade = 1.75, craque = "Taffarelo", raridade = "LENDÁRIO", estrelas = 4 },
+	{ nome = "Galáxia da Bola", icone = "🪐", preco = 110000, cor = Color3.fromRGB(175, 95, 255), ganho = 256, premio = 625, goleiro = 150000, velocidade = 1.9, craque = "Gigi Bufão", raridade = "LENDÁRIO", estrelas = 5 },
+	{ nome = "Reino da Aura", icone = "👑", preco = 650000, cor = Color3.fromRGB(255, 215, 80), ganho = 1024, premio = 3125, goleiro = 900000, velocidade = 2.1, craque = "Lev Yashow", raridade = "SECRETO", estrelas = 6 },
 } :: { Area }
 
 -- Treino: ficar na base treina sozinho; o botao TREINAR soma mais.
