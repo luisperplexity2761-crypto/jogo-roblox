@@ -15,3 +15,12 @@
 ## Antigravity
 - Trabalha nesta pasta em revezamento com o Claude. Regras em `GEMINI.md` e `ponte/COMO-FUNCIONA.md`.
 - O conector do Roblox Studio está configurado nele, mas ainda não foi testado neste projeto.
+
+## Kits de interface (UIverse, conferidos em 25/12/2026)
+- **HUD Kit**: base do visual da nossa tela. Interface por **UIverse**, ícones por **@gvesster**. Uso livre em jogos; não revender nem extrair os ícones para outro pacote.
+- **Steal Egg UI Kit** e **Nametag Kit**: guardados, ainda sem uso.
+- **Admin V1**: não instalar por enquanto. É enorme (mais de mil scripts) e tem código que acessa a internet; não foi revisado por inteiro.
+- Não coloque os arquivos `.rbxm` dos kits neste repositório: ele é público e os autores não permitem reenvio.
+
+## Agente de teste
+- `testador-de-telas` (`.claude/agents/`): confere celular, PC e console no simulador do Studio. Só relata.
