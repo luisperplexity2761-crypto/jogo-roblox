@@ -167,7 +167,7 @@ remotos.Chutar.OnServerEvent:Connect(function(player, segurou: unknown)
 		aneis[i] = rng:NextNumber(-1, 1) * (6 + i * 3)
 	end
 	local dourada = rng:NextNumber() < Config.ChanceDourada
-	local bola = Modelos.bola(1.6, dourada)
+	local bola = Modelos.bola(1.6, dourada, area)
 	bola:SetAttribute("Dono", player.UserId)
 	bola:PivotTo(CFrame.new(Areas.posicaoBola(0, 0, forca, area)))
 	bola.Parent = mapa.Bolas
@@ -280,12 +280,16 @@ local function sortear(d: Dados, area: number, sorte: number): Config.Craque
 	local escolhido: Config.Craque? = nil
 	if d.proximo then -- painel do dono
 		escolhido = Config.craque(d.proximo)
-		if not escolhido then
+		if not escolhido then -- pediu uma raridade: qualquer um dela, com a mesma chance
+			local opcoes = {}
 			for _, id in lista do
 				local c = Config.craque(id) :: Config.Craque
 				if c.raridade == d.proximo then
-					escolhido = c
+					table.insert(opcoes, c)
 				end
+			end
+			if #opcoes > 0 then
+				escolhido = opcoes[rng:NextInteger(1, #opcoes)]
 			end
 		end
 	end
