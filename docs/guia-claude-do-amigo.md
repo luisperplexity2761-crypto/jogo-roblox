@@ -6,7 +6,7 @@
 
 ## 1. O projeto
 
-- Jogo de Roblox do Luis, em equipe. Repositório privado: `https://github.com/luisperplexity2761-crypto/jogo-roblox`
+- Jogo de Roblox do Luis, em equipe. Repositório público (qualquer pessoa pode ver): `https://github.com/luisperplexity2761-crypto/jogo-roblox`
 - Estilo: ação simples, muitas animações, suspense e revelação de pet.
 - Ideia mais recente: **chutar um ovo**. O tema ainda **não está fechado**. Leia `docs/ideia.md`.
 - O protótipo ainda não começou. Não programe o jogo antes de o Luis confirmar a ideia.
@@ -37,7 +37,7 @@ Se o `gh` não estiver conectado, peça para a pessoa rodar `gh auth login`. Nun
 gh repo clone luisperplexity2761-crypto/jogo-roblox
 ```
 
-Abra a pasta `jogo-roblox` no Claude Code. Se o clone der "not found", o convite ainda não foi enviado ou aceito: fale com o Luis.
+Abra a pasta `jogo-roblox` no Claude Code. Se o `git push` for recusado por falta de permissão, o convite ainda não foi enviado ou aceito: fale com o Luis.
 
 ## 4. Ferramentas
 
@@ -160,8 +160,8 @@ Regras:
 - **O arquivo do jogo (`.rbxl`) não pode ser editado pelos dois ao mesmo tempo:** o Git não consegue juntar as duas versões, e o trabalho de um se perde. Combinem quem está com o arquivo.
 - Para os dois mexerem juntos no mapa, o Luis pode publicar o jogo e convidar o amigo no **Team Create** do Studio. O Git continua como cópia de segurança.
 - O que fica só no Studio não vai para o GitHub. Salve com **File > Save to File As…** dentro da pasta, sempre com o nome `jogo.rbxl`.
-- Não publique o jogo, não deixe o repositório público e não gaste Robux ou créditos sem autorização.
-- Nunca coloque senhas, chaves ou tokens nos arquivos.
+- Não publique o jogo nem gaste Robux ou créditos sem autorização.
+- O repositório é público: nunca coloque senhas, chaves, tokens ou dados pessoais nos arquivos nem nos commits. Antes do primeiro commit, use o e-mail anônimo do GitHub (`git config user.email`).
 
 ## 7. Regras do código
 
