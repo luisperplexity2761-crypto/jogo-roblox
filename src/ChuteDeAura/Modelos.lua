@@ -68,8 +68,18 @@ end
 -- posar: pes em cf, esticando ou achatando. mexer: gira bracos, pernas, cabeca e tronco.
 Modelos.posar, Modelos.mexer = Boneco.posar, Boneco.mexer
 
--- Ovo com gomos de bola de futebol. raio em studs.
-function Modelos.bola(raio: number, dourada: boolean): Model
+-- Ovo-bola de cada area (esculpidos em Arte.Ovos pelo ServerStorage.ConstrutorOvos). raio em studs.
+function Modelos.bola(raio: number, dourada: boolean, area: number?): Model
+	local arte = script.Parent:FindFirstChild("Arte")
+	local ovos = arte and arte:FindFirstChild("Ovos")
+	local ovo = ovos and ovos:FindFirstChild(if dourada then "OvoDourado" else "Ovo" .. (area or 1))
+	if ovo and ovo:IsA("Model") and ovo.PrimaryPart then
+		local novo = ovo:Clone()
+		novo.Name = "BolaOvo"
+		novo:ScaleTo(2.5 * raio / (novo.PrimaryPart :: BasePart).Size.Y)
+		novo:PivotTo(CFrame.identity)
+		return novo
+	end
 	local m = Instance.new("Model")
 	local pronta = malha(if dourada then "bolaDourada" else "bola")
 	if pronta then

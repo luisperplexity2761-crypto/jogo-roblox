@@ -73,7 +73,7 @@ function Efeitos.posar(ovo: Model, cf: CFrame, escala: Vector3)
 				d = { lugar = pivo:ToObjectSpace(p.CFrame), tamanho = p.Size }
 				f[p] = d
 			end
-			if p == ovo.PrimaryPart then
+			if p == ovo.PrimaryPart or p.Name == "Nucleo" then
 				local tamanho = d.tamanho * escala
 				if (p.Size - tamanho).Magnitude > 0.004 then
 					p.Size = tamanho

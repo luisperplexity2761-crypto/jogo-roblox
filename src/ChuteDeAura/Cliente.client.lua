@@ -268,7 +268,7 @@ local function revelar(r)
 	local intervalo = total / (batidas + 0.7)
 	ui.cinema(true)
 	AberturaOvo.suspense(true)
-	local ovo = Modelos.bola(2.6, false)
+	local ovo = Modelos.bola(2.6, false, campo)
 	ovo.Parent = efeitos
 	local luz = Instance.new("PointLight")
 	luz.Range, luz.Brightness = 22, 0
@@ -429,7 +429,7 @@ local function voar(dados)
 	ui.setas.Visible = true
 	ctxVoo.Enabled = true
 	travar(true)
-	local bola = Modelos.bola(1.6, dados.dourada)
+	local bola = Modelos.bola(1.6, dados.dourada, dados.area)
 	bola.Parent = efeitos
 	local cor = if dados.dourada then Color3.fromRGB(255, 200, 50) elseif dados.perfeito then Color3.fromRGB(80, 255, 150) else Config.Auras[math.max(Config.nivelAura(jogador:GetAttribute("Aura") or 0), 1)].cor
 	local aneis = {}
@@ -857,8 +857,16 @@ local function atualizarAura(p, dt)
 end
 
 -- a bola-ovo espera no meio do circulo e treme enquanto voce carrega
-local bolaParada = Modelos.bola(1.6, false)
-bolaParada.Parent = efeitos
+local bolaParada, paradaDe
+local function trocarParada() -- cada area tem o seu ovo
+	if bolaParada then
+		bolaParada:Destroy()
+	end
+	paradaDe = campo
+	bolaParada = Modelos.bola(1.6, false, campo)
+	bolaParada.Parent = efeitos
+end
+trocarParada()
 
 -- nome e raridade em cima do craque
 local function etiqueta(modelo, id)
@@ -889,6 +897,9 @@ RunService.RenderStepped:Connect(function(dt)
 		local estica = if estado == "carregando" then -0.16 * carga + math.sin(agora * 38) * 0.03 * carga else math.sin(agora * 4.4) * 0.025
 		if estado == "carregando" and not ui.calmo then
 			cam().FieldOfView = 70 - 9 * carga -- aperta a camera junto com a barra
+		end
+		if paradaDe ~= campo then
+			trocarParada()
 		end
 		AberturaOvo.posar(bolaParada, CFrame.new(localChute() + Vector3.new(0, 2 + math.sin(agora * 2.2) * 0.18, 0)) * CFrame.Angles(treme, agora * 0.7, treme), Vector3.new(1 - estica * 0.6, 1 + estica, 1 - estica * 0.6))
 	else
