@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 03-painel-do-dono
-ETAPA: entrega v1
+VEZ: CLAUDE
+TAREFA: 04-treino-automatico
+ETAPA: tarefa
 ATUALIZADO: 2026-12-25 por Claude
