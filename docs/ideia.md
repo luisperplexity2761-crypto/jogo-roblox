@@ -1,5 +1,18 @@
 # Ideia do jogo
 
+## Decidido pelo Luis em 25/12/2026
+- O tema é **futebol**: lançar a bola e revelar **craques de futebol**.
+- O Luis cuida da **interface (UI)**.
+- Estilo da interface: ícones coloridos com contorno grosso, como nos kits da UIverse (créditos em `docs/ferramentas.md`).
+- Por enquanto é só um esboço.
+
+## O que já existe no mapa (Studio, "Chute um ovo")
+- Protótipo **Chute de Aura**: barra de força, voo com anéis, goleiro, gol e craques inventados por raridade. Cópia do código em `src/ChuteDeAura/`.
+- O progresso ainda não é salvo quando o jogador sai.
+- **Conflito a resolver:** o pedido original era distância em metros; o protótipo é gol com goleiro.
+
+O que está abaixo é anterior a essa decisão.
+
 ## Pedido do Luis
 - Jogo no estilo do vídeo de exemplo: ação simples, muitas animações, efeitos e revelação de pet.
 - Ação escolhida: chutar um ovo.
