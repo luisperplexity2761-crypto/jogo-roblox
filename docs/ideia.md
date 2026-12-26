@@ -38,6 +38,10 @@
   - **Guardar para Gold e Diamond** (ligado de fábrica): guarda até 15 cópias de quem falta em Diamond. Desligado, fica 1 cópia de cada.
   - Exclusivo não pode ser vendido, e quem está em campo fica com pelo menos uma cópia. O preço conta só até a melhor ilha do jogador. Números em `Venda`.
 - **Cenário externo e ilhas novas (26/12/2026):** o lado de fora do muro dos mapas é detalhado, sem área lisa. Fica em `workspace.ArredoresMundos`, feito por `ConstrutorArredores`. As ilhas 7 (Terra dos Doces) e 8 (Vale dos Dinossauros) estão montadas, mas **fechadas**: preços, craques e abertura ainda não foram decididos.
+- **Baú do grupo LJN Studio (26/12/2026):** placa com baú ao lado do portão do Campinho. Quem entra no grupo do Roblox abre o baú uma vez e ganha 500 moedas (vezes o prêmio da melhor ilha), 50 cristais e um craque exclusivo, além de **+10% de moedas** em todo gol enquanto estiver no grupo.
+  - O craque é o **Eljay Ennes** (nome e visual são do Claude, à espera do Luis). Vale o mesmo que um Raro da ilha 3: treino x1,6 e +38% de moedas. Não pode ser trocado nem vendido e não conta no Index.
+  - Números em `Grupo`; quem confere e entrega é o `GrupoServidor`. A placa é refeita por `ConstrutorGrupo`.
+  - **Passagem do jogo para o grupo:** o número do grupo e a conta do dono (`Donos.DONO`) são fixos, então o baú e o painel não dependem de quem é o dono do jogo.
 - **Painel do dono:** o dono e as contas liberadas em `Donos.PAINEL` mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")

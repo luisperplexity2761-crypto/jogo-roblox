@@ -11,6 +11,7 @@ local P = require(pasta.Premios)
 local Passes = require(pasta.Passes)
 local Boosts = require(pasta.Boosts)
 local Compras = require(script.Parent.Compras)
+local Donos = require(script.Parent.Donos)
 local Codigos = require(script.Parent.Codigos)
 local Cristais = require(script.Parent.Parent:WaitForChild("SistemaAuras"):WaitForChild("Cristais"))
 
@@ -188,7 +189,7 @@ local function estrearBoost(p, tipo, nivel)
 end
 -- passes antigos dos boosts, vendidos por pouco tempo: do maior nivel para o menor. As compras de agora ficam no modulo Compras
 local function conferirBoosts(p)
-	if game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId then
+	if p.UserId == Donos.DONO then
 		return -- o Roblox da ao dono do jogo todos os passes que ele cria: sem isto ele nunca conseguiria testar a compra
 	end
 	for _, tipo in Boosts.Tipos do

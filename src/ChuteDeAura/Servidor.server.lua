@@ -15,6 +15,8 @@ local Clube = require(pasta.Clube)
 local Festival = require(script.Parent.Festival)
 local Liga = require(script.Parent.Liga)
 local IndexServidor = require(script.Parent.IndexServidor)
+local Grupo = require(pasta.Grupo) -- +10% de moedas para quem esta no grupo do Roblox
+local GrupoServidor = require(script.Parent.GrupoServidor)
 local Extras = require(script.Parent.Extras)
 local Cristais = require(script.Parent.Parent:WaitForChild("SistemaAuras"):WaitForChild("Cristais"))
 local LojaAuras = require(script.Parent.Parent.SistemaAuras:WaitForChild("LojaServidor"))
@@ -80,6 +82,7 @@ local function publicar(player: Player)
 	player:SetAttribute("Sorte", d.sorte)
 	player:SetAttribute("SemEpico", d.semEpico)
 	player:SetAttribute("Recorde", d.recorde)
+	player:SetAttribute("BauGrupo", d.extras.grupo == true)
 	player:SetAttribute("MultSorte", multSorte(d)*(if pasta:GetAttribute("EventoId")==2 then 2 else 1)*Boosts.vezes(player,"Sorte"))
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
@@ -155,6 +158,7 @@ local function entrar(player: Player)
 	Liga.atualizar(player,d)
 	publicar(player)
 	Extras.entrar(player, d)
+	GrupoServidor.entrar(player)
 end
 
 local function sairDoJogo(player: Player)
@@ -463,7 +467,7 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	local moedas = Areas.premioGol(c.area, player:GetAttribute("Poder") or 1, bonus, c.perfeito, c.dourada)
 	if c.evento==6 then moedas+=150 end
 	if Passes.tem(player, "PasseMoedas") then moedas *= 2 end
-	moedas = math.floor(moedas * Passes.ganho(player) * Boosts.vezes(player, "Moedas"))
+	moedas = math.floor(moedas * Passes.ganho(player) * Boosts.vezes(player, "Moedas") * Grupo.vezes(player))
 	local cristais = Cristais.somar(d, Cristais.premioGol(c.perfeito, aneis, d.sequencia))
 	d.moedas += moedas
 	local trio = {}
@@ -602,8 +606,10 @@ pasta:GetAttributeChangedSignal("EventoId"):Connect(function()
 end)
 -- Eventos ao vivo desligados. Para voltar: Festival.iniciar(jogadores,publicar,rodadaGigante) e a tela do ServerStorage.Backup_Eventos_ao_Vivo
 Liga.iniciar(jogadores,publicar)
-IndexServidor.iniciar(jogadores, function(player, d)
+local function premiou(player, d)
 	Liga.atualizar(player, d)
 	publicar(player)
 	Salvar.logo(player)
-end)
+end
+IndexServidor.iniciar(jogadores, premiou)
+GrupoServidor.iniciar(jogadores, premiou)

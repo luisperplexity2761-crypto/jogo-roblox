@@ -1,6 +1,7 @@
 -- Falas dos craques: T(português do Brasil, inglês dos EUA, espanhol, francês [, português de Portugal])
 local D = {}
 local function T(br, en, es, fr, pt) D[br] = { en = en, es = es, fr = fr, ["pt-pt"] = pt } end
+T("Entrei pela torcida!","I'm here for the fans!","¡Estoy aquí por la afición!","Je suis là pour les fans !")
 T("Entende? Mais um!","Got it? One more!","¿Entiendes? ¡Otro más!","Compris ? Encore un !")
 T("Moicano em pé, zagueiro no chão!","Mohawk up, defenders down!","¡Cresta arriba, defensas al suelo!","Crête en l'air, défenseurs par terre !")
 T("De bicudo, do meio da rua!","Toe poke from way downtown!","¡De puntera y desde lejísimos!","Du pointu, et de très loin !")

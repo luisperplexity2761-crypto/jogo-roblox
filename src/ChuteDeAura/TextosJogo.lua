@@ -40,6 +40,14 @@ P("Vender (%d+) repetidos por (.+) moedas%?","Sell %1 spares for %2 coins?","¿V
 P("Vendido: %+(%d+) moedas!","Sold: +%1 coins!","Vendido: ¡+%1 monedas!","Vendu : +%1 pièces !") P("(%d+) repetidos vendidos: %+(%d+) moedas!","%1 spares sold: +%2 coins!","%1 copias vendidas: ¡+%2 monedas!","%1 doubles vendus : +%2 pièces !")
 P("Auto%-venda: (%d+) repetidos, %+(%d+) moedas","Auto-sell: %1 spares, +%2 coins","Autoventa: %1 copias, +%2 monedas","Vente auto : %1 doubles, +%2 pièces")
 
+-- baú do grupo
+T("ENTRE NO GRUPO!","JOIN OUR GROUP!","¡ÚNETE AL GRUPO!","REJOINS LE GROUPE !") T("LJN STUDIO","LJN STUDIO","LJN STUDIO","LJN STUDIO") T("LJN","LJN","LJN","LJN")
+T("CRAQUE GRÁTIS","FREE STAR","CRACK GRATIS","STAR GRATUITE") T("+10% MOEDAS","+10% COINS","+10% MONEDAS","+10% PIÈCES")
+T("ENTRAR NO GRUPO","JOIN GROUP","UNIRSE AL GRUPO","REJOINDRE LE GROUPE") T("ABRIR BAÚ","OPEN CHEST","ABRIR COFRE","OUVRIR LE COFFRE") T("Baú do grupo","Group chest","Cofre del grupo","Coffre du groupe")
+T("PRÊMIO DO GRUPO","GROUP REWARD","PREMIO DEL GRUPO","CADEAU DU GROUPE") T("Entre no grupo LJN Studio e abra o baú para ganhar!","Join the LJN Studio group and open the chest to get this star!","¡Únete al grupo LJN Studio y abre el cofre para ganarlo!","Rejoins le groupe LJN Studio et ouvre le coffre pour l'avoir !")
+T("O Roblox ainda não confirmou sua entrada no grupo. Tente de novo em 1 minuto.","Roblox hasn't confirmed you joined the group yet. Try again in 1 minute.","Roblox aún no confirmó tu entrada al grupo. Prueba en 1 minuto.","Roblox n'a pas encore confirmé ton arrivée. Réessaie dans 1 minute.")
+P("Baú do grupo: %+(%d+) moedas, %+(%d+) cristais e um craque exclusivo!","Group chest: +%1 coins, +%2 crystals and an exclusive star!","Cofre del grupo: ¡+%1 monedas, +%2 cristales y un crack exclusivo!","Coffre du groupe : +%1 pièces, +%2 cristaux et une star exclusive !")
+
 -- index e craques exclusivos
 T("INDEX","INDEX","INDEX","INDEX") T("NORMAL","NORMAL","NORMAL","NORMAL") T("GOLD","GOLD","ORO","OR") T("DIAMOND","DIAMOND","DIAMANTE","DIAMANT") T("SECRET","SECRET","SECRETO","SECRET")
 T("Todos os craques","All stars","Todos los cracks","Toutes les stars") T("IMPOSSÍVEL","IMPOSSIBLE","IMPOSIBLE","IMPOSSIBLE") T("CONTINUAR","CONTINUE","CONTINUAR","CONTINUER")

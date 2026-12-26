@@ -91,7 +91,7 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		nomeIndex[id] = if campo then dadosArea(campo).nome else ESPECIAIS[grupo] or Config.Raridades[grupo].nome
 	end
 	local function raro(item) -- "1 em 40", ou de onde vem o exclusivo
-		return if item.c.exclusivo then "PRÊMIO DO INDEX" else Config.textoUmEm(item.c.umEm)
+		return if item.c.id == Config.CraqueGrupo then "PRÊMIO DO GRUPO" elseif item.c.exclusivo then "PRÊMIO DO INDEX" else Config.textoUmEm(item.c.umEm)
 	end
 	table.sort(itens, function(a, b)
 		if a.c.umEm ~= b.c.umEm then
@@ -363,7 +363,7 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 			end
 		end
 		fichaInfo.Text = table.concat(partes, "  •  ")
-		fichaFrase.Text = if tem then `"{item.c.bordao}"` elseif item.c.exclusivo then `Complete o index {nomeIndex[item.c.id]} para ganhar!` else `Faça gols em {item.area.nome} para descobrir quem é!`
+		fichaFrase.Text = if tem then `"{item.c.bordao}"` elseif item.c.id == Config.CraqueGrupo then "Entre no grupo LJN Studio e abra o baú para ganhar!" elseif item.c.exclusivo then `Complete o index {nomeIndex[item.c.id]} para ganhar!` else `Faça gols em {item.area.nome} para descobrir quem é!`
 		fichaDados.Text = `{item.area.icone} {item.area.nome}  •  Você tem: {item.q}\n<font color="#ffd746">+{math.floor(Config.bonusCraque(item.c) * 100 + 0.5)}% moedas  •  Treino x{string.format("%g", Config.treinoCraque(item.c)):gsub("%.", ",")}</font>`
 		usar.Text = if item.equipado then "EM CAMPO" elseif tem then "COLOCAR EM CAMPO" else "AINDA NÃO TEM"
 		usar.BackgroundColor3 = if tem and not item.equipado then VERDE else CINZA

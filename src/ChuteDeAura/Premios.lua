@@ -108,6 +108,7 @@ function P.limpar(bruto)
 		ajustes = P.limparAjustes(bruto.ajustes),
 		chuteira = inteiro(bruto.chuteira, Config.ChuteiraMaxima),
 		guia = bruto.guia == true,
+		grupo = if bruto.grupo == true then true else nil, -- ja pegou o bau do grupo
 		desligados = desligados, -- passes que o dono desligou por enquanto
 		times = Clube.limparTimes(bruto.times), -- times salvos da aba Time
 		index = Index.limpar(bruto.index), -- descobertas e premios do Index

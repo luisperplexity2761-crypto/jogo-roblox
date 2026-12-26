@@ -98,6 +98,13 @@ for id, e in Config.Exclusivos do
 	c.bonus = (e.treino - 1) ^ 2 -- o inverso de Config.treinoCraque com bonus 1 e curva 0.5
 end
 
+-- CRAQUE DO GRUPO: sai so no bau do grupo (modulo Grupo). Vale o mesmo que um Raro da ilha 3 e, como exclusivo, nao pode ser trocado nem vendido.
+Config.CraqueGrupo = "eljay"
+do
+	local c = porId[Config.CraqueGrupo]
+	c.campo, c.umEm, c.raridade, c.exclusivo = 3, math.huge, "Raro", true
+end
+
 -- Quanto o craque em campo aumenta as moedas: 1 = +100%. Craques das areas de cima valem mais.
 function Config.bonusCraque(c: Craque): number
 	return c.bonus or Config.Raridades[c.raridade].bonus * 1.6 ^ (c.campo - 1)
