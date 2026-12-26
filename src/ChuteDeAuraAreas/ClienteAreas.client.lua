@@ -18,15 +18,11 @@ local mapa = workspace:WaitForChild("ChuteDeAuraAreas")
 local BRANCO, ESCURO = Color3.new(1, 1, 1), Color3.fromRGB(20, 16, 44)
 local OURO, VERDE, CINZA = Color3.fromRGB(255, 215, 70), Color3.fromRGB(50, 200, 95), Color3.fromRGB(95, 100, 125)
 local FONTE, IMPACTO = Interface.FONTE or Font.fromEnum(Enum.Font.FredokaOne), Font.fromEnum(Enum.Font.LuckiestGuy)
-local rng = Random.new()
 
 local locais = Instance.new("Folder")
 locais.Name = "ChuteDeAuraAreasLocal"
 locais.Parent = workspace
 
-local function raizMinha()
-	return jogador.Character and jogador.Character:FindFirstChild("HumanoidRootPart")
-end
 local function animar(o, tempo, alvo, estilo, direcao)
 	local t = TweenService:Create(o, TweenInfo.new(tempo, estilo or Enum.EasingStyle.Quad, direcao or Enum.EasingDirection.Out), alvo)
 	t:Play()
@@ -37,7 +33,7 @@ end
 local saida = Instance.new("AudioDeviceOutput")
 saida.Parent = locais
 local sons = {}
-for nome, s in { treino = { "action_jump_land.mp3", 0.35 }, quebra = { "impact_explosion_03.mp3", 0.45 }, abre = { "action_get_up.mp3", 0.8 } } do
+for nome, s in { quebra = { "impact_explosion_03.mp3", 0.45 }, abre = { "action_get_up.mp3", 0.8 } } do
 	local a = Instance.new("AudioPlayer")
 	a.Asset, a.Volume, a.Parent = "rbxasset://sounds/" .. s[1], s[2], locais
 	local w = Instance.new("Wire")
@@ -118,7 +114,6 @@ local poderQuadro = novo("Frame", { Size = UDim2.fromScale(1, 1), BackgroundColo
 canto(poderQuadro, 20)
 brilho(poderQuadro)
 traco(poderQuadro, Color3.fromRGB(215, 110, 255), 3)
-local poderEscala = novo("UIScale", {}, poderQuadro)
 texto(poderQuadro, { Position = UDim2.fromOffset(0, 5), Size = UDim2.new(1, 0, 0, 22), Text = "💪 PODER", TextSize = 18, TextColor3 = Color3.fromRGB(230, 190, 255) })
 local poderTexto = texto(poderQuadro, { Position = UDim2.fromOffset(0, 26), Size = UDim2.new(1, 0, 0, 50), TextSize = 42, FontFace = IMPACTO, Text = "1" }, 4)
 
@@ -170,7 +165,7 @@ for i, a in C.Areas do
 	canto(f, 16)
 	traco(f, cor, 3)
 	texto(f, { Position = UDim2.fromOffset(16, 6), Size = UDim2.fromOffset(360, 32), Text = `{a.icone} {a.nome}`, TextSize = 25, TextXAlignment = Enum.TextXAlignment.Left })
-	texto(f, { Position = UDim2.fromOffset(16, 38), Size = UDim2.fromOffset(360, 24), Text = `Gol x{C.curto(a.premio)}  •  Treino x{C.curto(a.ganho)}  •  Goleiro {C.curto(a.goleiro)}`, TextSize = 16, TextColor3 = cor:Lerp(BRANCO, 0.5), TextXAlignment = Enum.TextXAlignment.Left })
+	texto(f, { Position = UDim2.fromOffset(16, 38), Size = UDim2.fromOffset(360, 24), Text = `Gol x{C.curto(a.premio)}  •  Treino até x{Cadeiras.numero(select(2, Cadeiras.faixaDoCampo(i)))}  •  Goleiro {C.curto(a.goleiro)}`, TextSize = 16, TextColor3 = cor:Lerp(BRANCO, 0.5), TextXAlignment = Enum.TextXAlignment.Left })
 	local b = botao(f, { Position = UDim2.fromOffset(396, 8), Size = UDim2.fromOffset(166, 48), TextSize = 21 }, VERDE)
 	b.Activated:Connect(function()
 		local max = jogador:GetAttribute("AreaMax") or 1
@@ -240,86 +235,6 @@ gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar) -- so aqui a altur
 workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(ajustar)
 ajustar()
 
--- numeros que sobem ------------------------------------------------
-local numeros = 0
-local function numero(pos, t, cor, tamanho)
-	if numeros >= 14 then
-		return
-	end
-	numeros += 1
-	local p = novo("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one * 0.2, Position = pos }, locais)
-	local g = novo("BillboardGui", { Size = UDim2.fromOffset(240, 60), AlwaysOnTop = true, LightInfluence = 0, MaxDistance = 120 }, p)
-	local l = texto(g, { Size = UDim2.fromScale(1, 1), Text = t, TextColor3 = cor, TextSize = tamanho or 30, FontFace = IMPACTO }, 3.5)
-	animar(g, 0.8, { StudsOffsetWorldSpace = Vector3.new(rng:NextNumber(-1.5, 1.5), 4, 0) })
-	task.delay(0.45, function()
-		animar(l, 0.35, { TextTransparency = 1 })
-		animar(l:FindFirstChildOfClass("UIStroke"), 0.35, { Transparency = 1 })
-	end)
-	task.delay(0.85, function()
-		p:Destroy()
-		numeros -= 1
-	end)
-end
-
--- perna do chute ---------------------------------------------------
-local pernaAte = 0
-local function chutarPerna()
-	local char = jogador.Character
-	local r6 = char and char:FindFirstChild("Right Hip", true)
-	local quadril = r6 or (char and char:FindFirstChild("RightHip", true))
-	if os.clock() < pernaAte or not quadril or not pcall(function() return quadril.Transform end) then
-		return
-	end
-	pernaAte = os.clock() + 0.24
-	local t = 0
-	local con
-	con = RunService.PreSimulation:Connect(function(dt)
-		t += dt
-		if t > 0.24 or not quadril.Parent then
-			con:Disconnect()
-			return
-		end
-		local ang = if t < 0.07 then -0.6 * t / 0.07 elseif t < 0.13 then -0.6 + 2 * (t - 0.07) / 0.06 else 1.4 * (1 - (t - 0.13) / 0.11)
-		quadril.Transform = if r6 then CFrame.Angles(0, 0, ang) else CFrame.Angles(ang, 0, 0)
-	end)
-end
-
--- uma bolinha para cada tipo de treino
-local bola = novo("Part", { Shape = Enum.PartType.Ball, Size = Vector3.one * 1.3, Color = BRANCO, Material = Enum.Material.SmoothPlastic, Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1 }, locais)
-local versaoBola = 0
-local function efeitoTreino(base, area)
-	local raiz = raizMinha()
-	if not raiz then
-		return
-	end
-	chutarPerna()
-	tocar("treino", 1.3 + rng:NextNumber() * 0.3)
-	local cor = C.Areas[area].cor
-	versaoBola += 1
-	local v = versaoBola
-	local pe = raiz.Position + raiz.CFrame.LookVector * 1.8 - Vector3.new(0, 2, 0)
-	local destino = pe + Vector3.new(0, 6, 0)
-	if base then
-		destino = C.treino(area) + Vector3.new(-9.2, rng:NextNumber(3, 6), rng:NextNumber(-3, 3))
-	end
-	bola.Position, bola.Transparency = pe, 0
-	animar(bola, 0.2, { Position = destino })
-	task.delay(0.2, function()
-		if v ~= versaoBola then
-			return
-		end
-		if base then
-			Efeitos.onda(destino, Vector3.xAxis, cor, 6, 0.25, 0.4)
-		end
-		animar(bola, 0.24, { Position = pe }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
-		task.delay(0.45, function()
-			if v == versaoBola then
-				bola.Transparency = 1
-			end
-		end)
-	end)
-end
-
 -- placas: treino e forca do goleiro --------------------------------
 local placas = {}
 for i, a in C.Areas do
@@ -330,16 +245,11 @@ for i, a in C.Areas do
 	local function linha(g, y, h, txt, cor)
 		return texto(g, { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, h), Text = txt, TextColor3 = cor, TextScaled = true, FontFace = IMPACTO }, 2.5)
 	end
-	local treino = placa(C.treino(i) + (if Cadeiras.Campos[i] then Vector3.new(-8, 13, -7) else Vector3.new(0, 9, 0)), 14, 4.4, 110)
-	if Cadeiras.Campos[i] then
-		linha(treino, 0, 0.42, "CADEIRA EXTENSORA", a.cor)
-		linha(treino, 0.44, 0.28, "TREINE A FORÇA DO CHUTE", BRANCO)
-		linha(treino, 0.76, 0.24, "SENTE E ESTIQUE A PERNA", OURO)
-	else
-		linha(treino, 0, 0.36, "TREINO DE PODER", a.cor)
-		linha(treino, 0.36, 0.38, `+{C.curto(a.ganho * C.VezesBase)} PODER`, BRANCO)
-		linha(treino, 0.76, 0.24, "FIQUE AQUI PARA TREINAR", OURO)
-	end
+	local treino = placa(C.treino(i) + Vector3.new(-8, 14, -7), 16, 5, 110)
+	local menor, maior = Cadeiras.faixaDoCampo(i)
+	linha(treino, 0, 0.4, "CADEIRA EXTENSORA", a.cor)
+	linha(treino, 0.42, 0.32, `FORÇA x{Cadeiras.numero(menor)} ATÉ x{Cadeiras.numero(maior)}`, BRANCO)
+	linha(treino, 0.77, 0.23, "SENTE E TREINE SOZINHO", OURO)
 	local gol = placa(C.localChute(i) + Vector3.new(35, 12.5, -158), 22, 6, 260) -- ao lado do gol, para nao cobrir o placar
 	linha(gol, 0, 0.36, `🧤 {a.craque}`, BRANCO)
 	linha(gol, 0.36, 0.2, `{string.rep("★", a.estrelas)} {a.raridade}`, a.cor)
@@ -421,15 +331,7 @@ end)
 
 -- respostas do servidor --------------------------------------------
 remotos.Evento.OnClientEvent:Connect(function(tipo, d)
-	local raiz = raizMinha()
-	if tipo == "Treino" then
-		if raiz then
-			numero(raiz.Position + Vector3.new(rng:NextNumber(-2, 2), 2.5, 0), `+{C.curto(d.ganho)}`, if d.base then C.Areas[d.area].cor else BRANCO, if d.base then 32 else 25)
-			efeitoTreino(d.base, d.area)
-		end
-		poderEscala.Scale = 1.08
-		animar(poderEscala, 0.2, { Scale = 1 })
-	elseif tipo == "Aviso" then
+	if tipo == "Aviso" then
 		avisar(d)
 	elseif tipo == "AreaAberta" then
 		local a = C.Areas[d.area]
@@ -445,23 +347,13 @@ remotos.Evento.OnClientEvent:Connect(function(tipo, d)
 end)
 
 -- a cada quadro ----------------------------------------------------
-local ultimoTreino = 0
 RunService.RenderStepped:Connect(function()
-	local raiz = raizMinha()
 	local cinema = workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable
 	gui.Enabled = not cinema
-	local agora = os.clock()
-
-	-- segurar repete
-	if not cinema and raiz and acaoTreinar:GetState() and agora - ultimoTreino >= C.IntervaloClique then
-		ultimoTreino = agora
-		remotos.Treinar:FireServer()
-	end
 	local modo = UserInputService.PreferredInput
-	local area = if raiz then math.min(C.areaEm(raiz.Position), jogador:GetAttribute("AreaMax") or 1) else 1
 	local tecla = if modo == Enum.PreferredInput.Touch then "" elseif modo == Enum.PreferredInput.Gamepad then "  [Y]" else "  [Q]"
-	-- onde tem cadeira, o botao leva ate ela (ClienteCadeiras cuida do resto)
-	botaoTreinar.Text = `💪 TREINAR{tecla}\n{if Cadeiras.Campos[area] then "ir para a cadeira" else `+{C.curto(C.Areas[area].ganho)} por toque`}`
+	-- o botao leva ate a melhor cadeira (ClienteCadeiras cuida do resto)
+	botaoTreinar.Text = `💪 TREINAR{tecla}\nmelhor cadeira livre`
 	botaoTreinar.Visible = not jogador:GetAttribute("NaCadeira")
 end)
 

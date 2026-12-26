@@ -3,6 +3,7 @@
 local RunService = game:GetService("RunService")
 local Players = game:GetService("Players")
 local C = require(script.Parent.ConfigCadeiras)
+local Areas = require(script.Parent.ConfigAreas)
 
 local Visual = {}
 Visual.__index = Visual
@@ -11,6 +12,7 @@ local ELOS = 7
 local FOLGA = 0.3 -- a faixa estica primeiro; so depois o peso sai do chao
 local SUBIDA = 1.5 -- altura maxima do peso, em studs
 local DISCO = 0.23 -- grossura de cada disco
+local LETRA = Font.fromEnum(Enum.Font.LuckiestGuy)
 local ALCANCE = 1.75 -- ate onde o topo dos pesos pode chegar, para a faixa continuar aparecendo
 
 local function novo(classe, props, pai)
@@ -38,25 +40,19 @@ function Visual.nova(modelo, pai, aoBater)
 	self.inicio, self.noAr = -10, false
 	self.almofada = peca(self.pasta, Vector3.new(1.2, 0.5, 0.5), Color3.fromRGB(30, 30, 42), Enum.Material.Rubber, Enum.PartType.Cylinder)
 	self:montar()
+	self:porPlaca()
 	self.cons = {
-		modelo:GetAttributeChangedSignal("Carga"):Connect(function() self:montar() end),
 		modelo:GetAttributeChangedSignal("Dono"):Connect(function() self:trocarDono() end),
 		modelo:GetAttributeChangedSignal("Rep"):Connect(function()
-			-- quem treina ja comecou a repeticao na propria tela
-			if not self.minha or os.clock() - self.inicio > C.Duracao then
-				self:repetir()
-			end
+			self.inicio = os.clock()
 		end),
 	}
 	self:trocarDono()
 	return self
 end
 
--- faixas (ou correntes) e discos da carga atual
+-- faixas (ou correntes) e discos do peso desta cadeira
 function Visual:montar()
-	if self.carga then
-		self.carga:Destroy()
-	end
 	local c = C.Cargas[self.modelo:GetAttribute("Carga") or 1]
 	self.dados = c
 	self.carga = novo("Folder", { Name = "Carga" }, self.pasta)
@@ -74,14 +70,38 @@ function Visual:montar()
 		local d = peca(self.carga, Vector3.new(DISCO, c.raio * 2, c.raio * 2), if i % 2 == 0 then c.peso:Lerp(Color3.new(), 0.35) else c.peso, if c.brilha and i % 2 == 1 then Enum.Material.Neon else Enum.Material.Metal, Enum.PartType.Cylinder)
 		self.discos[i] = d
 	end
-	if c.discos > 0 then
-		self.gancho = peca(self.carga, Vector3.new(0.3, 0.35, 0.3), Color3.fromRGB(215, 220, 235), Enum.Material.Metal)
-		local g = novo("BillboardGui", { Size = UDim2.fromScale(2.2, 0.8), StudsOffset = Vector3.new(0, 0, c.raio + 0.3), LightInfluence = 0, MaxDistance = 45 }, self.discos[1])
-		local t = novo("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, TextScaled = true, Text = string.match(c.nome, "%d+ KG") or "", TextColor3 = Color3.new(1, 1, 1), FontFace = Font.fromEnum(Enum.Font.LuckiestGuy) }, g)
+	self.gancho = peca(self.carga, Vector3.new(0.3, 0.35, 0.3), Color3.fromRGB(215, 220, 235), Enum.Material.Metal)
+	local g = novo("BillboardGui", { Size = UDim2.fromScale(2.4, 0.8), StudsOffset = Vector3.new(0, 0, c.raio + 0.3), LightInfluence = 0, MaxDistance = 45 }, self.discos[1])
+	local t = novo("TextLabel", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, TextScaled = true, Text = C.numero(c.kg) .. " KG", TextColor3 = Color3.new(1, 1, 1), FontFace = LETRA }, g)
+	novo("UIStroke", { Color = Color3.fromRGB(12, 12, 30), Thickness = 2.5 }, t)
+end
+
+-- placa em cima do encosto: quanto a cadeira multiplica e se este jogador ja aguenta o peso
+function Visual:porPlaca()
+	local p = novo("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one * 0.2, CFrame = self.assento.CFrame * CFrame.new(0, 5.4, 1.9) }, self.pasta)
+	self.placa = novo("BillboardGui", { Size = UDim2.fromScale(5, 2.1), LightInfluence = 0, MaxDistance = 75 }, p)
+	local function linha(y, h, cor)
+		local t = novo("TextLabel", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, h), BackgroundTransparency = 1, TextScaled = true, TextColor3 = cor, FontFace = LETRA }, self.placa)
 		novo("UIStroke", { Color = Color3.fromRGB(12, 12, 30), Thickness = 2.5 }, t)
-	else
-		self.gancho = nil
+		return t
 	end
+	self.vezes = linha(0, 0.6, self.dados.peso:Lerp(Color3.new(1, 1, 1), 0.2))
+	self.vezes.Text = "x" .. C.numero(self.dados.vezes)
+	self.exige = linha(0.62, 0.38, Color3.new(1, 1, 1))
+	self:rotular()
+end
+
+function Visual:rotular()
+	local eu = Players.LocalPlayer
+	self.placa.Enabled = not eu:GetAttribute("NaCadeira") -- de perto as placas tapam a vista de quem treina
+	local poder = eu:GetAttribute("Poder") or 1
+	local livre = C.liberada(self.dados, poder, eu:GetAttribute("AreaMax") or 1)
+	if self.livre == livre then
+		return
+	end
+	self.livre = livre
+	self.exige.Text = if livre then "LIBERADA" elseif poder >= self.dados.poder then "🔒 ABRA O CAMPO" else `🔒 {Areas.curto(self.dados.poder)} DE PODER`
+	self.exige.TextColor3 = if livre then Color3.fromRGB(110, 255, 150) else Color3.fromRGB(255, 200, 90)
 end
 
 function Visual:trocarDono()
@@ -90,10 +110,7 @@ function Visual:trocarDono()
 	self.minha = self.jogador == Players.LocalPlayer
 	self.juntas, self.char = nil, nil
 	self.inicio = -10
-end
-
-function Visual:repetir()
-	self.inicio = os.clock()
+	self.quieta = false
 end
 
 function Visual:tempo()
@@ -161,6 +178,10 @@ function Visual:desenhar(olho)
 	if (s.Position - olho).Magnitude > LONGE then
 		return
 	end
+	if self.quieta then
+		return -- vazia e ja desenhada em repouso
+	end
+	self.quieta = self.jogador == nil
 	local k = C.esticada(self:tempo())
 	local tornozelo
 	local canela = self.jogador and self.char and (self.char:FindFirstChild("RightLowerLeg") or self.char:FindFirstChild("Right Leg"))
@@ -175,7 +196,7 @@ function Visual:desenhar(olho)
 
 	local c = self.dados
 	local maximo = math.clamp(ALCANCE - c.discos * DISCO, 0.4, SUBIDA)
-	local sobe = if c.discos > 0 then math.max((k - FOLGA) / (1 - FOLGA), 0) * maximo else 0
+	local sobe = math.max((k - FOLGA) / (1 - FOLGA), 0) * maximo
 	local chao = self.basePeso.Position + Vector3.new(0, 0.06, 0)
 	local centro = chao + s.LookVector * sobe * 0.35 + Vector3.new(0, sobe, 0)
 	local deitado = s.Rotation * CFrame.Angles(0, 0, math.pi / 2)
@@ -183,11 +204,8 @@ function Visual:desenhar(olho)
 	for i, d in self.discos do
 		d.CFrame = CFrame.new(centro + Vector3.new(0, DISCO / 2 + (i - 1) * (DISCO + 0.01), 0)) * gira * deitado
 	end
-	local preso = chao
-	if self.gancho then
-		preso = centro + Vector3.new(0, c.discos * (DISCO + 0.01) + 0.15, 0)
-		self.gancho.CFrame = s.Rotation + preso
-	end
+	local preso = centro + Vector3.new(0, c.discos * (DISCO + 0.01) + 0.15, 0)
+	self.gancho.CFrame = s.Rotation + preso
 	for i, fio in self.fios do
 		local lado = s.RightVector * (if #self.fios > 1 then (i - 1.5) * 0.42 else 0)
 		local a, b = preso + lado, tornozelo + lado
@@ -236,6 +254,13 @@ function Visual.ligar(pai, aoBater)
 	end)
 	for _, m in CollectionService:GetTagged(C.Etiqueta) do
 		task.spawn(por, m)
+	end
+	for _, nome in { "Poder", "AreaMax", "NaCadeira" } do
+		Players.LocalPlayer:GetAttributeChangedSignal(nome):Connect(function()
+			for _, v in todas do
+				v:rotular()
+			end
+		end)
 	end
 	RunService.PreSimulation:Connect(function()
 		for _, v in todas do

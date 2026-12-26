@@ -1,6 +1,7 @@
 --!strict
 -- Cadeira extensora: quem senta, o ritmo das repeticoes e o poder ganho sao decididos aqui.
--- Cada cadeira conta tudo por atributos (Dono, Carga, Rep) para todos verem a perna e o peso.
+-- Quem esta sentado treina sozinho; o toque no verde (PERFEITO) so dobra a repeticao.
+-- Cada cadeira conta tudo por atributos (Carga fixa, Dono, Rep) para todos verem a perna e o peso.
 local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -11,7 +12,7 @@ local C = require(pasta.ConfigCadeiras)
 local remoto = pasta.Remotos:WaitForChild("Cadeira") :: RemoteEvent
 local ponte = script.Parent:WaitForChild("PontePoder") :: BindableFunction
 
-type Cadeira = { modelo: Model, assento: Seat, campo: number, dono: Player?, inicio: number, perfeito: boolean, prompt: ProximityPrompt? }
+type Cadeira = { modelo: Model, assento: Seat, numero: number, carga: C.Carga, dono: Player?, inicio: number, perfeito: boolean, prompt: ProximityPrompt? }
 local cadeiras: { [Model]: Cadeira } = {}
 local sentado: { [Player]: Cadeira } = {}
 local ultimoPedido: { [Player]: number } = {}
@@ -25,13 +26,21 @@ local function humanoide(player: Player): (Humanoid?, Model?)
 	return nil, nil
 end
 
-local function cargaAtual(player: Player, c: Cadeira): number
-	return C.cargaDe(player:GetAttribute("Poder") or 1, Areas.Areas[c.campo].ganho)
+local function poderDe(player: Player): number
+	return player:GetAttribute("Poder") or 1
+end
+
+local function podeUsar(player: Player, c: Cadeira): boolean
+	return C.liberada(c.carga, poderDe(player), player:GetAttribute("AreaMax") or 1)
 end
 
 local function sentar(player: Player, c: Cadeira)
 	local hum, char = humanoide(player)
-	if not hum or not char or hum.SeatPart or c.assento.Occupant or c.campo > (player:GetAttribute("AreaMax") or 1) then
+	if not hum or not char or hum.SeatPart or c.assento.Occupant then
+		return
+	end
+	if not podeUsar(player, c) then
+		remoto:FireClient(player, "Pesado", c.numero)
 		return
 	end
 	char:PivotTo(c.assento.CFrame * CFrame.new(0, 3, 0))
@@ -46,11 +55,18 @@ local function aoTrocarOcupante(c: Cadeira)
 		sentado[antigo] = nil
 		antigo:SetAttribute("NaCadeira", nil)
 	end
+	if hum and novo and not podeUsar(novo, c) then -- sentou sem passar por sentar()
+		novo = nil
+		task.delay(0.2, function() -- no mesmo instante o assento ainda ignora o pedido
+			if c.assento.Occupant == hum then
+				hum.Sit = false
+			end
+		end)
+	end
 	c.dono = novo
 	if novo then
 		sentado[novo] = c
 		c.inicio, c.perfeito = os.clock(), true
-		c.modelo:SetAttribute("Carga", cargaAtual(novo, c))
 		novo:SetAttribute("NaCadeira", true)
 	end
 	c.modelo:SetAttribute("Dono", if novo then novo.UserId else 0)
@@ -60,21 +76,36 @@ local function aoTrocarOcupante(c: Cadeira)
 end
 
 local function repetir(player: Player, c: Cadeira)
-	local carga = cargaAtual(player, c)
-	local ganho = ponte:Invoke(player, C.Cargas[carga].vezes, c.campo)
+	local antes = poderDe(player)
+	local ganho = if podeUsar(player, c) then ponte:Invoke(player, c.carga.vezes, c.carga.campo) else nil
 	if not ganho then
+		local hum = c.assento.Occupant
+		if hum then
+			hum.Sit = false
+		end
 		return
 	end
-	c.inicio, c.perfeito = os.clock(), false
 	c.modelo:SetAttribute("Rep", (c.modelo:GetAttribute("Rep") or 0) + 1)
 	remoto:FireClient(player, "Rep", ganho)
-	local nova = cargaAtual(player, c)
-	if nova ~= carga then
-		remoto:FireClient(player, "NovaCarga", nova)
+	local melhor = C.melhorCarga(c.carga.campo, poderDe(player))
+	if melhor > C.melhorCarga(c.carga.campo, antes) then
+		remoto:FireClient(player, "NovaCarga", melhor)
 	end
-	if c.modelo:GetAttribute("Carga") ~= nova then
-		c.modelo:SetAttribute("Carga", nova)
+end
+
+-- a cadeira livre mais pesada que o jogador ja aguenta neste campo; empate: a mais perto
+local function melhorLivre(player: Player, aqui: Vector3): Cadeira?
+	local campo = Areas.areaEm(aqui)
+	local melhor: Cadeira?, distancia = nil, math.huge
+	for _, c in cadeiras do
+		if c.carga.campo == campo and not c.assento.Occupant and podeUsar(player, c) then
+			local d = (c.assento.Position - aqui).Magnitude
+			if not melhor or c.numero > melhor.numero or (c.numero == melhor.numero and d < distancia) then
+				melhor, distancia = c, d
+			end
+		end
 	end
+	return melhor
 end
 
 remoto.OnServerEvent:Connect(function(player, acao: unknown)
@@ -90,29 +121,22 @@ remoto.OnServerEvent:Connect(function(player, acao: unknown)
 			return
 		end
 		local aqui = char:GetPivot().Position
-		local campo = Areas.areaEm(aqui)
-		local melhor: Cadeira?, menor = nil, math.huge
-		for _, outra in cadeiras do
-			local d = (outra.assento.Position - aqui).Magnitude
-			if outra.campo == campo and not outra.assento.Occupant and d < menor then
-				melhor, menor = outra, d
-			end
+		if Areas.areaEm(aqui) > (player:GetAttribute("AreaMax") or 1) then
+			return
 		end
-		if melhor then
-			sentar(player, melhor)
+		local livre = melhorLivre(player, aqui)
+		if livre then
+			sentar(player, livre)
 		else
 			remoto:FireClient(player, "Cheio")
-		end
-	elseif acao == "Rep" then
-		if c and agora - c.inicio >= C.Duracao * 0.9 then
-			repetir(player, c)
 		end
 	elseif acao == "Perfeito" then
 		-- uma vez por repeticao e so perto da hora certa (com folga para a internet)
 		local t = if c then agora - c.inicio else 0
-		if c and not c.perfeito and t >= C.PerfeitoDe - 0.2 and t <= C.PerfeitoAte + 0.3 then
+		local atraso = math.clamp(player:GetNetworkPing(), 0, 0.4)
+		if c and not c.perfeito and t >= C.PerfeitoDe - 0.2 and t <= C.PerfeitoAte + 0.25 + atraso then
 			c.perfeito = true
-			local ganho = ponte:Invoke(player, C.Cargas[cargaAtual(player, c)].vezes, c.campo)
+			local ganho = if podeUsar(player, c) then ponte:Invoke(player, c.carga.vezes, c.carga.campo) else nil
 			if ganho then
 				remoto:FireClient(player, "Perfeito", ganho)
 			end
@@ -125,15 +149,17 @@ local function registrar(m: Instance)
 		return
 	end
 	local assento = m:FindFirstChild("Assento")
-	if not assento or not assento:IsA("Seat") then
-		warn("[Cadeiras] sem Assento: " .. m:GetFullName())
+	local numero = m:GetAttribute("Carga")
+	if not assento or not assento:IsA("Seat") or not C.Cargas[numero] then
+		warn("[Cadeiras] sem Assento ou sem Carga: " .. m:GetFullName())
 		return
 	end
 	local prompt = assento:FindFirstChildWhichIsA("ProximityPrompt", true)
-	local c: Cadeira = { modelo = m, assento = assento, campo = m:GetAttribute("Campo") or 1, dono = nil, inicio = 0, perfeito = true, prompt = prompt }
+	local c: Cadeira = { modelo = m, assento = assento, numero = numero, carga = C.Cargas[numero], dono = nil, inicio = 0, perfeito = true, prompt = prompt }
 	cadeiras[m] = c
 	assento:GetPropertyChangedSignal("Occupant"):Connect(function() aoTrocarOcupante(c) end)
 	if prompt then
+		prompt.ObjectText = `{C.numero(c.carga.kg)} kg  •  x{C.numero(c.carga.vezes)}`
 		prompt.Triggered:Connect(function(player) sentar(player, c) end)
 	end
 end
@@ -146,11 +172,15 @@ Players.PlayerRemoving:Connect(function(player)
 	sentado[player], ultimoPedido[player] = nil, nil
 end)
 
--- quem so fica sentado treina devagar
+-- treino automatico
 while true do
-	task.wait(0.2)
-	for player, c in sentado do
-		if os.clock() - c.inicio >= C.Sozinho then
+	task.wait(0.05)
+	local agora = os.clock()
+	for player, c in table.clone(sentado) do
+		if agora - c.inicio >= C.Ritmo then
+			-- desconta o atraso do laco para manter o ritmo, sem acumular se o servidor travar
+			c.inicio = math.max(c.inicio + C.Ritmo, agora - 0.1)
+			c.perfeito = false
 			repetir(player, c)
 		end
 	end

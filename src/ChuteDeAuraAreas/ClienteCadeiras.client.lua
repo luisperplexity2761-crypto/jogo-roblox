@@ -92,17 +92,17 @@ local progresso = novo("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3
 canto(progresso, 10)
 local textoProgresso = texto(trilho, { Size = UDim2.fromScale(1, 1), TextSize = 18, ZIndex = 3 })
 
--- barra do tempo: toque de novo quando o ponteiro passar no verde
+-- barra do tempo: treina sozinho; tocar quando o ponteiro passa no verde dobra a repeticao
 local barra = novo("Frame", { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(400, 26), BackgroundColor3 = Color3.fromRGB(70, 73, 95) }, quadro)
 canto(barra, 10)
 borda(barra, 4)
-local zona = novo("Frame", { Position = UDim2.fromScale(C.PerfeitoDe / C.Duracao, 0), Size = UDim2.fromScale((C.PerfeitoAte - C.PerfeitoDe) / C.Duracao, 1), BackgroundColor3 = VERDE, BorderSizePixel = 0 }, barra)
+local zona = novo("Frame", { Position = UDim2.fromScale(C.PerfeitoDe / C.Ritmo, 0), Size = UDim2.fromScale((C.PerfeitoAte - C.PerfeitoDe) / C.Ritmo, 1), BackgroundColor3 = VERDE, BorderSizePixel = 0 }, barra)
 borda(zona, 2, BRANCO)
 local ponteiro = novo("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 10, 1, 14), BackgroundColor3 = BRANCO, ZIndex = 3 }, barra)
 canto(ponteiro, 5)
 borda(ponteiro, 3)
 
-local esticar = Interface.botao(quadro, { Name = "Esticar", Size = UDim2.fromOffset(330, 88), Selectable = false, Text = "" }, Color3.fromRGB(30, 165, 235), 25)
+local esticar = Interface.botao(quadro, { Name = "Esticar", Size = UDim2.fromOffset(330, 88), Selectable = false, Text = "" }, Color3.fromRGB(30, 165, 235), 22)
 local sair = Interface.botao(quadro, { Name = "Sair", Size = UDim2.fromOffset(126, 88), Text = "SAIR" }, Color3.fromRGB(230, 45, 70), 24)
 local escalas = {}
 for _, f in { info, barra, esticar, sair } do
@@ -164,17 +164,20 @@ local function atualizarCarga()
 		return
 	end
 	local poder = jogador:GetAttribute("Poder") or 1
-	local ganho = Areas.Areas[v.modelo:GetAttribute("Campo") or 1].ganho
-	local n = C.cargaDe(poder, ganho)
-	local carga, proxima = C.Cargas[n], C.Cargas[n + 1]
-	nomeCarga.Text = `{carga.nome}  •  +{C.numero(carga.vezes * ganho)}`
-	nomeCarga.TextColor3 = carga.faixa:Lerp(BRANCO, 0.35)
-	if proxima then
-		local de, ate = carga.poder * ganho, proxima.poder * ganho
-		textoProgresso.Text = `Próxima carga: {Areas.curto(poder)} / {Areas.curto(ate)} de poder`
-		progresso.Size = UDim2.fromScale(math.clamp((poder - de) / (ate - de), 0, 1), 1)
+	local carga = v.dados
+	nomeCarga.Text = `{carga.nome} {C.numero(carga.kg)} KG  •  FORÇA x{C.numero(carga.vezes)}`
+	nomeCarga.TextColor3 = carga.peso:Lerp(BRANCO, 0.35)
+	local melhor = C.melhorCarga(carga.campo, poder)
+	local proxima = C.Cargas[melhor + 1]
+	if C.Cargas[melhor].vezes > carga.vezes then
+		textoProgresso.Text = `Cadeira x{C.numero(C.Cargas[melhor].vezes)} liberada: saia e troque!`
+		progresso.Size = UDim2.fromScale(1, 1)
+	elseif proxima and proxima.campo == carga.campo then
+		local de = C.Cargas[melhor].poder
+		textoProgresso.Text = `Cadeira x{C.numero(proxima.vezes)}: {Areas.curto(poder)} / {Areas.curto(proxima.poder)} de poder`
+		progresso.Size = UDim2.fromScale(math.clamp((poder - de) / (proxima.poder - de), 0, 1), 1)
 	else
-		textoProgresso.Text = "Carga máxima!"
+		textoProgresso.Text = if proxima then `Mais peso em: {Areas.Areas[proxima.campo].nome}` else "Peso máximo do jogo!"
 		progresso.Size = UDim2.fromScale(1, 1)
 	end
 end
@@ -201,19 +204,15 @@ for _, tecla in { Enum.KeyCode.Q, Enum.KeyCode.E, Enum.KeyCode.ButtonX, Enum.Key
 end
 novo("InputBinding", { Name = "Toque", UIButton = esticar }, acaoEsticar)
 
-local tentou = false -- so uma chance de PERFEITO por repeticao
+local tentou = -1 -- repeticao em que ja tocou: so uma chance de PERFEITO em cada
 acaoEsticar.Pressed:Connect(function()
 	local v = minhaCadeira(todas)
 	if not v then
 		return
 	end
 	local t = v:tempo()
-	if t >= C.Duracao then
-		tentou = false
-		v:repetir()
-		remoto:FireServer("Rep")
-	elseif t > 0.2 and not tentou then
-		tentou = true
+	if t > 0.2 and t < C.Duracao and tentou ~= v.inicio then
+		tentou = v.inicio
 		if t >= C.PerfeitoDe and t <= C.PerfeitoAte then
 			remoto:FireServer("Perfeito")
 		else
@@ -236,10 +235,10 @@ local function levantar()
 end
 sair.Activated:Connect(levantar)
 
--- o botao TREINAR leva ate a cadeira livre mais perto
+-- o botao TREINAR leva ate a cadeira livre mais pesada que o jogador aguenta
 acaoTreinar.Pressed:Connect(function()
 	local raiz = jogador.Character and jogador.Character:FindFirstChild("HumanoidRootPart")
-	if raiz and not janelaAberta() and not jogador:GetAttribute("NaCadeira") and C.Campos[Areas.areaEm(raiz.Position)] and workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable then
+	if raiz and not janelaAberta() and not jogador:GetAttribute("NaCadeira") and workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable then
 		remoto:FireServer("Ir")
 	end
 end)
@@ -256,14 +255,15 @@ remoto.OnClientEvent:Connect(function(tipo, valor)
 			Efeitos.particulas(pe.Position, VERDE, 14, 0.6, 14)
 		end
 	elseif tipo == "NovaCarga" then
-		avisar("NOVA CARGA!\n" .. C.Cargas[valor].nome, C.Cargas[valor].faixa:Lerp(BRANCO, 0.25), 2.2)
+		local c = C.Cargas[valor]
+		avisar(`{C.numero(c.kg)} KG LIBERADO!\nTROQUE PARA A CADEIRA x{C.numero(c.vezes)}`, c.peso:Lerp(BRANCO, 0.25), 2.6)
 		tocar("carga", 1.1)
 		atualizarCarga()
-	elseif tipo == "Cheio" then
+	elseif tipo == "Cheio" or tipo == "Pesado" then
 		local antes = gui.Enabled
 		gui.Enabled = true
 		quadro.Visible = antes
-		avisar("TODAS AS CADEIRAS ESTÃO OCUPADAS", OURO, 2)
+		avisar(if tipo == "Cheio" then "AS CADEIRAS LIBERADAS ESTÃO OCUPADAS" else `PESADO DEMAIS! PRECISA DE {Areas.curto(C.Cargas[valor].poder)} DE PODER`, OURO, 2)
 		task.delay(2, function()
 			if not jogador:GetAttribute("NaCadeira") then
 				gui.Enabled = false
@@ -294,7 +294,6 @@ local function trocar()
 	if not sim then
 		return
 	end
-	tentou = false
 	-- o atributo da cadeira pode chegar um pouco depois
 	local v
 	for _ = 1, 40 do
@@ -331,18 +330,14 @@ RunService.PreRender:Connect(function()
 	end
 	quadro.Visible = not janelaAberta()
 	local v = minhaCadeira(todas)
-	local t = if v then v:tempo() else C.Duracao
-	local parado = t >= C.Duracao
-	ponteiro.Position = UDim2.fromScale(if parado then 0 else t / C.Duracao, 0.5)
-	local agora = not parado and t >= C.PerfeitoDe and t <= C.PerfeitoAte
+	local t = if v then v:tempo() else C.Ritmo
+	ponteiro.Position = UDim2.fromScale(math.clamp(t / C.Ritmo, 0, 1), 0.5)
+	local agora = v ~= nil and tentou ~= v.inicio and t >= C.PerfeitoDe and t <= C.PerfeitoAte
 	local modo = UserInputService.PreferredInput
 	local tecla = if modo == Enum.PreferredInput.Touch then "" elseif modo == Enum.PreferredInput.Gamepad then " [X]" else " [Q]"
-	local t2 = (if agora then "AGORA!" elseif parado then "ESTICAR A PERNA" else "ESPERE O VERDE") .. tecla
+	local t2 = if agora then "AGORA! x2" .. tecla else "TREINO AUTOMÁTICO\ntoque no verde: x2" .. tecla
 	if esticar.Text ~= t2 then
 		esticar.Text = t2
 		esticar.BackgroundColor3 = if agora then Color3.fromRGB(40, 185, 75) else Color3.fromRGB(30, 165, 235)
-	end
-	if parado then
-		tentou = false
 	end
 end)

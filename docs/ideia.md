@@ -5,7 +5,8 @@
 - O Luis cuida da **interface (UI)**.
 - Estilo da interface: ícones coloridos com contorno grosso, como nos kits da UIverse (créditos em `docs/ferramentas.md`).
 - Por enquanto é só um esboço.
-- Treino da força do chute: **cadeira extensora**, com faixas e pesos que aumentam aos poucos e multiplicadores baixos (x1 até x2). Números em `ConfigCadeiras`. Por enquanto só no Campinho.
+- Treino da força do chute: **cadeira extensora nos 6 campos**. Sentou, treina sozinho (1 repetição a cada 1,6 s); tocar no verde dobra. Cada cadeira tem peso fixo, 4 pesos por campo e 2 cadeiras de cada. O multiplicador é o ganho real e só cresce de campo em campo: x1,25 a x2 no Campinho até x150 a x320 no Reino. Pesos maiores pedem poder mínimo. Números em `ConfigCadeiras`.
+- Treinar fora do jogo (ganho offline): fica para depois. Não burlar a desconexão de 20 minutos do Roblox.
 - **Painel do dono:** só quem criou o jogo muda os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")

@@ -8,12 +8,11 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local pasta = ReplicatedStorage:WaitForChild("ChuteDeAuraAreas")
 local C = require(pasta.ConfigAreas)
-local Cadeiras = require(pasta.ConfigCadeiras)
 local Salvar = require(ServerScriptService:WaitForChild("ChuteDeAura"):WaitForChild("Salvar"))
 local remotos = pasta.Remotos
 local mapa = workspace:WaitForChild("ChuteDeAuraAreas")
 
-type Dados = { poder: number, area: number, treinou: number, viajou: number }
+type Dados = { poder: number, area: number, viajou: number }
 local jogadores: { [Player]: Dados } = {}
 local entrou: { [Player]: boolean } = {}
 
@@ -62,7 +61,7 @@ local function entrar(player: Player)
 	if not salvo then
 		return
 	end
-	local d: Dados = { poder = salvo.poder, area = math.min(salvo.area, #C.Areas), treinou = 0, viajou = 0 }
+	local d: Dados = { poder = salvo.poder, area = math.min(salvo.area, #C.Areas), viajou = 0 }
 	jogadores[player] = d
 	Salvar.registrar(player, function()
 		return { poder = d.poder, area = d.area }
@@ -85,21 +84,6 @@ local function levar(player: Player, destino: Vector3, olhar: Vector3)
 end
 
 -- treino -----------------------------------------------------------
-local function treinar(player: Player, d: Dados, raiz: BasePart, soNaBase: boolean)
-	local area = C.areaEm(raiz.Position)
-	if area > d.area or Cadeiras.Campos[area] then -- onde tem cadeira extensora, so se treina nela
-		return
-	end
-	local naBase = ((raiz.Position - C.treino(area)) * Vector3.new(1, 0, 1)).Magnitude <= C.RaioBase + 1
-	if soNaBase and not naBase then
-		return
-	end
-	local ganho = C.Areas[area].ganho * (if naBase then C.VezesBase else 1)
-	d.poder += ganho
-	publicar(player, d)
-	remotos.Evento:FireClient(player, "Treino", { ganho = ganho, base = naBase, area = area })
-end
-
 -- A cadeira extensora (ServidorCadeiras) soma poder por aqui. Devolve quanto ganhou.
 local pontePoder = Instance.new("BindableFunction")
 pontePoder.Name = "PontePoder"
@@ -108,10 +92,9 @@ pontePoder.OnInvoke = function(player: Player, vezes: number, area: number): num
 	if not d or area > d.area then
 		return nil
 	end
-	local ganho = C.Areas[area].ganho * vezes
-	d.poder = math.round((d.poder + ganho) * 100) / 100
+	d.poder = math.round((d.poder + vezes) * 100) / 100
 	publicar(player, d)
-	return ganho
+	return vezes
 end
 pontePoder.Parent = script.Parent
 
@@ -128,15 +111,6 @@ pontePainel.OnInvoke = function(player: Player, v: { [string]: any }): boolean
 	return true
 end
 pontePainel.Parent = script.Parent
-
-remotos.Treinar.OnServerEvent:Connect(function(player)
-	local d, raiz = jogadores[player], raizDe(player)
-	if not d or not raiz or os.clock() - d.treinou < C.IntervaloClique * 0.85 then
-		return
-	end
-	d.treinou = os.clock()
-	treinar(player, d, raiz, false)
-end)
 
 -- comprar e viajar -------------------------------------------------
 local function comprar(player: Player)
@@ -190,7 +164,7 @@ for _, player in Players:GetPlayers() do
 end
 
 while true do
-	task.wait(C.IntervaloBase)
+	task.wait(0.5)
 	for player, d in jogadores do
 		local raiz = raizDe(player)
 		if raiz then
@@ -198,8 +172,6 @@ while true do
 				-- passou por um portao fechado: volta para a ultima area dele
 				levar(player, Vector3.new(C.localChute(d.area).X + C.Espaco / 2 - 16, 0, C.RuaZ), Vector3.xAxis)
 				remotos.Evento:FireClient(player, "Aviso", "Essa área ainda está fechada!")
-			else
-				treinar(player, d, raiz, true)
 			end
 		end
 	end
