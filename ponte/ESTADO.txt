@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 12-menu-de-emotes
-ETAPA: entrega v1
+VEZ: CLAUDE
+TAREFA: 13-roleta-de-craques
+ETAPA: tarefa
 ATUALIZADO: 2026-12-26 por Claude
