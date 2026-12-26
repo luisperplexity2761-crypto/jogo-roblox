@@ -9,6 +9,7 @@
 - **Sorte da bola sem sorteio:** a altura dá de 1X a 10X, e a Sorte do jogador (loja, aura, craques e renascimentos) multiplica isso até 100X. Só chega a 100X com altura e Sorte no máximo. Números em `PatamaresSorte` (`ZonasVoo`), `SorteCheia` e `CurvaSorte` (`Config`).
 - **Superchute:** com poder de 10 vezes a resistência da rede do campo, a bola vai reta, sem anéis e sem goleiro, fura a rede e segue rápido para o espaço. Vale como se tivesse passado pelos 3 anéis. Números em `SuperVezes` e `DuracaoSuper`.
 - **Distância proporcional à força:** com 500 de força, que fura a rede do Campinho, o melhor chute chega a 100 m. O dobro de força dá o dobro de metros. Número em `MetrosNaRede` (`ZonasVoo`).
+- **Risco arco-íris:** no meio da faixa verde, bem fino. Quem acerta tem 90% de chance de o goleiro não alcançar a bola e 30% mais sorte no craque. Goleiro mais forte que o jogador continua pegando.
 - **Voo:** subida um pouco mais rápida e queda bem mais rápida, com efeito de meteoro. Tempos em `ZonasVoo.planejar`.
 - **Força dos craques:** o craque em campo (o capitão) multiplica a força ganha no treino, na cadeira e nas ilhas. Não aumenta o chute. De x1,2 (Comum do Campinho) a x6,6 (Secreto do Reino). Reservas e edições não contam. Número em `Config.TreinoCraque`.
 - **Boost de velocidade de correr**, comprado com moedas na Loja: 10 níveis, de 16 até o limite de 100. Números em `ConfigVelocidade` (preços são proposta do Claude).
