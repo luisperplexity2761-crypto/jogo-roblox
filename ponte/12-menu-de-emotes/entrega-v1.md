@@ -18,3 +18,7 @@
 
 **Voltar atrás:** apagar os dois itens de `StarterGui` e restaurar o `ClienteAreas` de `ServerStorage.Backup_Antes_do_Menu_de_Emotes`. O kit original também está nessa pasta.
 O `ClienteAreas` do backup é de 25/12; se ele mudar depois, tire só o trecho dos emotes.
+
+**Testado no Studio (PC):** abrir pelo botão e pela tecla B, tocar emote, buscar sem acento ("danca", "HEROI"), chutar com emote tocando, B durante o voo, cadeira, lista de Áreas, Loja e Painel do dono. E e B digitados na busca não chutam nem fecham o menu. Sem erros no console.
+
+**Não testado:** celular, tablet, console e controle; dois jogadores se vendo dançar; ligar o VIP pago; jogo publicado.
