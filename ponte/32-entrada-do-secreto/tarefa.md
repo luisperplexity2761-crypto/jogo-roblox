@@ -9,10 +9,11 @@ Vale para todo gol que dá Secreto, tenha a bola ido ao espaço ou não. O ovo r
 | Tempo | O que aparece | Som |
 |---|---|---|
 | 0,0 a 1,0 | A roleta de silhuetas começa a piscar rápido, como nos outros craques, e trava | cliques acelerando |
-| 1,0 a 2,4 | Uma **interrogação** surge no meio e cresce até tomar a tela inteira. O miolo dela vira a passagem para a próxima imagem | subida grave e batida |
-| 2,4 a 3,8 | **Entrada do estádio** do campo atual, vista de baixo, com a câmera avançando para o portão. As luzes se apagam em sequência | torcida some, disjuntor |
-| 3,8 a 4,8 | **Breu.** O craque já está andando, mas não se vê nem a silhueta | só passos |
-| 4,8 a 7,4 | **4 lâmpadas acendem, uma a uma**, enquanto ele anda até a câmera: 1ª chuteiras, 2ª pernas, 3ª corpo e número, 4ª quase o rosto | estalo por lâmpada, cada vez mais forte |
+| 1,0 a 2,2 | Corta para o **personagem do próprio jogador**, no círculo de chute, de frente e da cintura para cima. Ele olha para os lados, coça a cabeça, e 3 ou 4 **interrogações pequenas** pulam em volta da cabeça dele, como quem pergunta "o que está acontecendo?" | um "hã?" curto e um pop por interrogação |
+| 2,2 a 3,0 | As interrogações se juntam em **uma só, que cresce até tomar a tela inteira**. O miolo dela vira a passagem para a próxima imagem | subida grave e batida |
+| 3,0 a 4,2 | **Entrada do estádio** do campo atual, vista de baixo, com a câmera avançando para o portão. As luzes se apagam em sequência | torcida some, disjuntor |
+| 4,2 a 5,0 | **Breu.** O craque já está andando, mas não se vê nem a silhueta | só passos |
+| 5,0 a 7,4 | **4 lâmpadas acendem, uma a uma**, enquanto ele anda até a câmera: 1ª chuteiras, 2ª pernas, 3ª corpo e número, 4ª quase o rosto | estalo por lâmpada, cada vez mais forte |
 | 7,4 a 8,0 | Uma pausa curta. Depois todos os refletores acendem e ele aparece **por completo** | silêncio, explosão, torcida |
 | 8,0 a 12,2 | **Animação própria do craque.** O cartão (nome, SECRETO, NOVO!, ganhos) entra logo no começo | som de gol |
 
@@ -44,6 +45,13 @@ Hoje três deles repetem `robo` e dois repetem `soco`. As ideias abaixo são sug
 - **O jogo é de dia** (ClockTime 12,9). Só escurecer o `Lighting` pode não dar breu. Pode usar um corredor fechado montado localmente, igual nos 6 campos, com lâmpadas próprias. Confira que o craque some mesmo.
 - Tudo só na tela de quem ganhou. Os outros jogadores não veem luz apagada nem o craque.
 
+## O personagem do jogador
+
+- É o avatar de verdade de quem ganhou, com as roupas e acessórios dele. Precisa funcionar em R6 e R15 e com avatares de tamanhos diferentes: enquadre pela cabeça.
+- Pode usar o próprio personagem ou uma cópia local. Se usar o próprio, a pose e as interrogações não devem aparecer para os outros jogadores, e ele volta à pose e ao lugar normais no fim.
+- Se o personagem não existir na hora (morreu ou está renascendo), pule este trecho e comece direto na interrogação gigante, mantendo o tempo total.
+- `Poses` já anima o personagem do jogador: veja se dá para aproveitar.
+
 ## Regra do servidor (cuidado principal)
 
 - O servidor solta o prêmio e **anuncia o craque para todos** em `tempoOvo + Config.tempoSilhueta(6) + 1,1` segundos. Se a cena demorar mais que isso, o nome vaza antes da revelação.
@@ -62,7 +70,7 @@ Hoje três deles repetem `robo` e dois repetem `soco`. As ideias abaixo são sug
 - **Textos:** todo texto novo que o jogador vê precisa de linha em `TextosJogo` (o jogo abre em inglês). A interrogação não precisa.
 
 ## Pode mexer em
-`EntradaSecreto` (novo), `revelar` no `Cliente`, o sexto número de `Config.tempoSilhueta` e, só se precisar, `RoletaCraque` e `TextosJogo`.
+`EntradaSecreto` (novo), `revelar` no `Cliente`, o sexto número de `Config.tempoSilhueta` e, só se precisar, `RoletaCraque`, `TextosJogo` e `Poses`.
 
 ## Não mexer em
 `Servidor`, sorteio e chances, dados salvos, as outras 5 raridades, a interface fora da cena e o mapa salvo. Não gastar créditos nem Robux.
@@ -86,6 +94,7 @@ Celular e console só se o Luis pedir. No painel do dono, escolha o craque como 
 7. Depois da cena: câmera, luz, som e interface normais, chute seguinte funcionando e nenhum erro no Output.
 
 ## Fica pronto quando
+- O personagem do jogador aparece confuso, com as interrogações, antes da interrogação gigante.
 - No breu não dá para ver nem o contorno, e cada lâmpada mostra um pouco mais.
 - As seis animações são diferentes entre si.
 - O nome nunca aparece antes do craque.
