@@ -18,6 +18,7 @@
 
 ## Kits de interface (UIverse, conferidos em 25/12/2026)
 - **HUD Kit**: base do visual da nossa tela. Interface por **UIverse**, ícones por **@gvesster**. Uso livre em jogos; não revender nem extrair os ícones para outro pacote.
+- **Emote Menu (Free)**: menu de comemorações do jogo, por **UIverse**. Uso livre em jogos; não reenviar nem revender. Instalado só no Studio.
 - **Steal Egg UI Kit** e **Nametag Kit**: guardados, ainda sem uso.
 - **Admin V1**: não instalar por enquanto. É enorme (mais de mil scripts) e tem código que acessa a internet; não foi revisado por inteiro.
 - Não coloque os arquivos `.rbxm` dos kits neste repositório: ele é público e os autores não permitem reenvio.

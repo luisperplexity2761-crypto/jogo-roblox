@@ -13,6 +13,7 @@
 - **Força dos craques:** o craque em campo (o capitão) multiplica a força ganha no treino, na cadeira e nas ilhas. Não aumenta o chute. De x1,2 (Comum do Campinho) a x6,6 (Secreto do Reino). Reservas e edições não contam. Número em `Config.TreinoCraque`.
 - **Boost de velocidade de correr**, comprado com moedas na Loja: 10 níveis, de 16 até o limite de 100. Números em `ConfigVelocidade` (preços são proposta do Claude).
 - Treinar fora do jogo (ganho offline): fica para depois. Não burlar a desconexão de 20 minutos do Roblox.
+- **Menu de comemorações (emotes):** kit da UIverse adaptado, no botão do topo ou na tecla B. Os 17 emotes estão grátis; vender VIP ainda não foi decidido.
 - **Painel do dono:** o dono e as contas liberadas em `ADMINS` (script `Painel`) mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")

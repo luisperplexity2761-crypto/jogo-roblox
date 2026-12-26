@@ -187,12 +187,20 @@ task.spawn(function()
 		local janela, listaAberta = tela:GetAttribute("JanelaAberta") == true, painelBloco.Visible
 		tela:SetAttribute("ListaAreas", listaAberta)
 		avisoBloco.Visible = not janela
-		direita.Visible = not janela and not listaAberta
+		local emotes = jogador.PlayerGui:FindFirstChild("EmoteMenu")
+		direita.Visible = not janela and not listaAberta and not (emotes and emotes:GetAttribute("Ocupado"))
 	end
 	avisoBloco.ZIndex = 20
 	tela:GetAttributeChangedSignal("JanelaAberta"):Connect(organizar)
 	painelBloco:GetPropertyChangedSignal("Visible"):Connect(organizar)
 	organizar()
+	task.spawn(function() -- o menu de emotes abre em cima do botao de treinar
+		local emotes = jogador.PlayerGui:WaitForChild("EmoteMenu", 30)
+		if emotes then
+			emotes:GetAttributeChangedSignal("Ocupado"):Connect(organizar)
+			organizar()
+		end
+	end)
 	abrir.Event:Connect(function() painelBloco.Visible = not painelBloco.Visible end)
 	campo.Event:Connect(function()
 		if workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable then
