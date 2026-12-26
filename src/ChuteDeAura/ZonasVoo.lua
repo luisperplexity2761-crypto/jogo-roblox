@@ -9,19 +9,19 @@ Z.Zonas = {
 	{ metros=0, nome="ILHAS FLUTUANTES", arte="ilhas", icone="☁️", gravidade=1,
 		cor=rgb(98,204,255), topo=rgb(33,112,229), luz=rgb(255,253,250), ambiente=rgb(157,185,222),
 		densidade=0.22, nevoa=1.1, contraste=0.03, saturacao=0.06, vento=0.65, rastro=rgb(140,240,255) },
-	{ metros=1500, nome="ESTRATOSFERA", arte="estratosfera", icone="🚀", gravidade=0.65,
+	{ metros=200, nome="ESTRATOSFERA", arte="estratosfera", icone="🚀", gravidade=0.65,
 		cor=rgb(49,93,181), topo=rgb(8,16,59), luz=rgb(221,234,255), ambiente=rgb(125,147,202),
 		densidade=0.10, nevoa=0.4, contraste=0.06, saturacao=-0.06, vento=0.17, rastro=rgb(155,190,255) },
-	{ metros=4000, nome="ÓRBITA BAIXA", arte="orbita", icone="🌎", gravidade=0.17,
+	{ metros=1000, nome="ÓRBITA BAIXA", arte="orbita", icone="🌎", gravidade=0.17,
 		cor=rgb(11,16,40), topo=rgb(1,2,9), luz=rgb(222,240,255), ambiente=rgb(94,120,181),
 		densidade=0.02, nevoa=0, contraste=0.07, saturacao=0.08, vento=0.012, rastro=rgb(66,216,255) },
-	{ metros=8000, nome="CINTURÃO DE ASTEROIDES", arte="rochas", icone="☄️", gravidade=0.27,
+	{ metros=5000, nome="CINTURÃO DE ASTEROIDES", arte="rochas", icone="☄️", gravidade=0.27,
 		cor=rgb(68,31,63), topo=rgb(7,8,24), luz=rgb(255,228,205), ambiente=rgb(180,137,131),
 		densidade=0.035, nevoa=0.1, contraste=0.08, saturacao=0.1, vento=0.055, rastro=rgb(255,158,71) },
-	{ metros=15000, nome="NEBULOSA PROFUNDA", arte="nebulosa", icone="🌌", gravidade=0.14,
+	{ metros=25000, nome="NEBULOSA PROFUNDA", arte="nebulosa", icone="🌌", gravidade=0.14,
 		cor=rgb(180,41,155), topo=rgb(31,12,94), luz=rgb(246,195,255), ambiente=rgb(150,95,239),
 		densidade=0.17, nevoa=1.6, contraste=0.11, saturacao=0.24, vento=0.035, rastro=rgb(49,255,249) },
-	{ metros=25000, nome="VAZIO CÓSMICO", arte="vazio", icone="🌀", gravidade=0.085,
+	{ metros=125000, nome="VAZIO CÓSMICO", arte="vazio", icone="🌀", gravidade=0.085,
 		cor=rgb(29,12,77), topo=rgb(2,1,13), luz=rgb(214,244,255), ambiente=rgb(111,83,221),
 		densidade=0.045, nevoa=0.1, contraste=0.11, saturacao=0.19, vento=0.025, rastro=rgb(174,118,255) },
 }
@@ -30,13 +30,15 @@ Z.Pausa, Z.Pouso, Z.CorteRede = 0.85, 1.85, 1.5
 Z.CorteSuper, Z.SubidaSuper = 0.8, 0.7 -- superchute: cena da rede mais curta e subida com 70% do tempo
 Z.Reentrada = Z.Zonas[3].metros -- abaixo desta altitude, só na descida
 Z.Fogo, Z.Faisca = rgb(255,86,15), rgb(255,222,73)
--- Distância: a resistência da rede de cada campo continua em Config.
--- No limiar são 10 mil metros. Dobrar o impacto multiplica a altura por 32.
-Z.MetrosNaRuptura, Z.CurvaDistancia, Z.DistanciaArea = 10000,5,3
+-- >>> AJUSTE AQUI A DISTÂNCIA <<<
+-- Metros do melhor chute possível (verde, todos os anéis e sorte no acaso) com a força que fura a rede do campo 1 (500).
+-- Daí em diante é proporcional à força: o dobro de força, o dobro de metros. A conta está em Config.metros.
+-- As zonas acima seguem esta escala: quem fura a rede do campo N chega na zona N.
+Z.MetrosNaRede = 100
 Z.Teto = 1e15
 -- sorte da bola em cada altura; entre uma linha e outra ela cresce sem parar
 -- o maximo so pela altura e 10; a Sorte do jogador multiplica o resto (Config.sorteBola)
-Z.PatamaresSorte = { {0,1}, {500,1.3}, {8000,1.8}, {30000,2.2}, {1e6,3}, {2.5e7,4}, {5e8,5}, {3e9,6}, {5e10,7}, {1e12,8.5}, {1e15,10} }
+Z.PatamaresSorte = { {0,1}, {40,1.5}, {100,1.8}, {500,2.2}, {2500,2.7}, {12000,3.3}, {60000,4}, {300000,5}, {1.5e6,6.5}, {1e7,10} }
 Z.EscalaFinal = 0.33 -- largura de cada unidade de logaritmo natural em unidades de cenário
 Z.Centro = Vector3.new(0,20000,0) -- estúdio local, sem mover o personagem nem perder precisão
 Z.BolaY = 1.7
@@ -98,7 +100,7 @@ function Z.planejar(altura: number, super: boolean?)
 		subida=subida, inicioQueda=subida+Z.Pausa, chao=subida+Z.Pausa+queda,
 		total=subida+Z.Pausa+queda+Z.Pouso }
 end
-export type Plano = typeof(Z.planejar(Z.MetrosNaRuptura))
+export type Plano = typeof(Z.planejar(Z.MetrosNaRede))
 
 -- Subida: velocidade maxima desde o chute e freio so perto do topo.
 Z.Freio = 0.75 -- parte do tempo da subida em que a bola comeca a frear (0 a 1)

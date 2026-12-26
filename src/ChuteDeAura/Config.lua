@@ -172,8 +172,8 @@ function Config.sorteAltura(metros: number): number
 	for i = 1, #patamares - 1 do
 		local a, b = patamares[i], patamares[i + 1]
 		if metros < b[1] then
-			local de = math.log(math.max(a[1], 50))
-			local k = math.clamp((math.log(math.max(metros, 50)) - de) / (math.log(b[1]) - de), 0, 1)
+			local de = math.log(math.max(a[1], 10))
+			local k = math.clamp((math.log(math.max(metros, 10)) - de) / (math.log(b[1]) - de), 0, 1)
 			s = a[2] * (b[2] / a[2]) ^ k
 			break
 		end
@@ -189,14 +189,15 @@ function Config.fatorSorte(multSorte: number): number
 	return 1 + 9 * math.clamp((multSorte - 1) / (Config.SorteCheia - 1), 0, 1) ^ Config.CurvaSorte
 end
 
--- Ajuste a curva e a altura inicial em ZonasVoo.
+-- Distancia proporcional a forca do chute. Ajuste em ZonasVoo.MetrosNaRede.
 -- acaso: 0.9 a 1.1, sorteado no servidor
+Config.BonusAnel = 0.25 -- cada anel aumenta a distancia
+local melhorChute = Config.ResistenciaRede[1] * Config.BarraPerfeita * (1 + #Config.PosicaoAneis * Config.BonusAnel) * 1.1
 function Config.metros(forcaEfetiva: number, area: number, aneis: number, acaso: number): number
-	local parte = forcaEfetiva / Config.resistencia(area)
-	if parte < Config.LimiteRuptura then
+	if forcaEfetiva / Config.resistencia(area) < Config.LimiteRuptura then
 		return 0
 	end
-	return math.min(Voo.MetrosNaRuptura * parte ^ Voo.CurvaDistancia * Voo.DistanciaArea ^ (area - 1) * (1 + aneis * 0.25) * acaso, Voo.Teto)
+	return math.min(Voo.MetrosNaRede * forcaEfetiva * (1 + aneis * Config.BonusAnel) * acaso / melhorChute, Voo.Teto)
 end
 
 -- sorte da bola: a altura da ate 10X; o fator do jogador pesa cada vez mais conforme ela sobe.

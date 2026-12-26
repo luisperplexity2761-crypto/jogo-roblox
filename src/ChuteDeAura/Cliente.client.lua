@@ -510,7 +510,7 @@ local function voar(dados)
 	if dados.super then
 		tremor = 1.3
 		clarao(cor, if ui.calmo then 0.08 else 0.22)
-		ui.mostrarTitulo("SUPERCHUTE!", "Direto para o espaço", Color3.fromRGB(255, 120, 60), 0.9)
+		ui.mostrarTitulo("SUPERCHUTE!", "Ninguém segura essa bola!", Color3.fromRGB(255, 120, 60), 0.9)
 	elseif dados.perfeito then
 		clarao(Color3.fromRGB(120, 255, 170), if ui.calmo then 0.06 else 0.14)
 		ui.mostrarTitulo("PERFEITO!", if dados.dourada then "BOLA DOURADA! Moedas x3" else "Mais sorte e moedas em dobro", Color3.fromRGB(80, 255, 140), 1)
