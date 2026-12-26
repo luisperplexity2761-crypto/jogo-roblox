@@ -860,6 +860,12 @@ function Interface.criar()
 		local traco = novo("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(9+lado*3.3,6),Size=UDim2.fromOffset(11,3),BorderSizePixel=0,BackgroundColor3=BRANCO,Rotation=lado*42},chevron)
 		canto(traco,2)
 	end
+	-- no celular a seta vira um X vermelho (fechar) e tres riscos (abrir de novo)
+	local fecharHUD = icone(disco,"fechar",{Name="Fechar",AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),Size=UDim2.fromOffset(20,20),Visible=false})
+	local abrirHUD = novo("Frame",{Name="Abrir",Size=UDim2.fromOffset(18,16),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),BackgroundTransparency=1,Visible=false},disco)
+	for i = 0, 2 do
+		canto(novo("Frame",{Position=UDim2.fromOffset(0,i*6.5),Size=UDim2.fromOffset(18,3),BorderSizePixel=0,BackgroundColor3=BRANCO},abrirHUD),2)
+	end
 	local dicaHUD = texto(seta,{Position=UDim2.new(0,0,1,-2),Size=UDim2.fromOffset(44,17),Text="R3",TextSize=15})
 	local function alternar()
 		if not seta.Visible or UserInputService:GetFocusedTextBox() then return end
@@ -879,7 +885,10 @@ function Interface.criar()
 		local emJogo = ui.chutar.Visible and not ui.barra.Visible and livre and not gui:GetAttribute("Cinema")
 		seta.Visible = emJogo and not oferta
 		ctxHUD.Enabled = seta.Visible
+		local toque = modoToque(gui.AbsoluteSize.Y)
 		chevron.Rotation = if oculto then 180 else 0
+		chevron.Visible, fecharHUD.Visible, abrirHUD.Visible = not toque, toque and not oculto, toque and oculto
+		disco.BackgroundColor3 = if toque and not oculto then Color3.fromRGB(225,25,60) else Color3.fromRGB(19,28,58)
 		dicaHUD.Visible = noControle()
 		menu.Visible = emJogo and not oculto and not oferta
 		placar.Visible = not oculto and not oferta and livre and not gui:GetAttribute("Cinema")
@@ -887,7 +896,7 @@ function Interface.criar()
 		faixaArea.Visible = not oculto and not oferta
 		abas.Visible, atalhos.Visible = menu.Visible, menu.Visible and not atalhosFora
 		Kit.desfocar("janela", aberta ~= nil)
-		baixo.Visible = livre and not gui:GetAttribute("NasAreas") and not oferta and (not oculto or ui.barra.Visible)
+		baixo.Visible = livre and not gui:GetAttribute("NasAreas") and not oferta and (not oculto or toque or ui.barra.Visible) -- sem teclado, o botao e o unico jeito de chutar
 		gui:SetAttribute("JanelaAberta", aberta ~= nil or lojaAuras)
 		dicaMenu.Visible = menu.Visible and noControle()
 		gui:SetAttribute("EmChute", not ui.chutar.Visible or ui.barra.Visible)
@@ -973,19 +982,34 @@ function Interface.criar()
 		local abaixo = yPlacar + 64*pontos + 5
 		abas.Position = UDim2.new(0.5, if toque and not retrato then -14 else 0, 0, topo)
 		placar.AnchorPoint, placar.Position, placar.Size = Vector2.new(0.5,0), UDim2.new(0.5,0,0,yPlacar), UDim2.fromOffset(880,66)
-		-- Uma faixa de sete blocos deixa o analógico e o pulo livres no celular.
-		local colunas = if not toque then 2 elseif retrato then 4 else 7
+		-- Os mesmos blocos em duas colunas do PC; no celular o X fica em cima deles.
+		local colunas = 2
 		local larguraMenu = 110*colunas-8
 		local alturaMenu = 110*math.ceil(#MENU/colunas)-8
-		local sm = if toque then math.min(math.clamp(base*0.92,0.44,0.76),(tela.X*(if retrato then 0.61 else 0.66)-mx)/larguraMenu) else s
+		local yMenu, sm = math.max(66*s,(tela.Y-alturaMenu*s)/2-8), s
+		local ySeta = if retrato then abaixo else 0
+		if toque then
+			local maior = math.clamp(base*1.3,0.56,0.85)
+			yMenu = ySeta + 46
+			sm = math.min(maior,(tela.Y-yMenu-8)/alturaMenu)
+			if not retrato then -- deitado: ao lado das abas; se nao couber, embaixo do placar
+				local aoLado = math.min(sm,(tela.X/2-14-458*cabecalho-mx-6)/larguraMenu)
+				if aoLado >= 0.5 then
+					sm = aoLado
+				else
+					yMenu = abaixo
+					sm = math.min(maior,(tela.Y-yMenu-8)/alturaMenu)
+				end
+			end
+			sm = math.max(sm,0.4)
+		end
 		menu.UIScale.Scale = sm
 		menu.UIGridLayout.FillDirectionMaxCells = colunas
-		local yMenu = if toque then abaixo else math.max(66*s,(tela.Y-alturaMenu*s)/2-8)
 		menu.Size, menu.Position = UDim2.fromOffset(larguraMenu,alturaMenu), UDim2.fromOffset(mx,yMenu)
 		dicaMenu.Position = UDim2.fromOffset(mx, yMenu+(alturaMenu+8)*sm)
 		seta.AnchorPoint = Vector2.new(if toque then 0 else 1,0)
-		seta.Position = if toque then UDim2.fromOffset(0,if retrato then abaixo+alturaMenu*sm+4 else 0) else UDim2.new(1,-mx,0,topo)
-		local diametro = if toque then 32 elseif tv then 30 else 24
+		seta.Position = if toque then UDim2.fromOffset(4,ySeta) else UDim2.new(1,-mx,0,topo)
+		local diametro = if toque then 38 elseif tv then 30 else 24
 		disco.Size = UDim2.fromOffset(diametro,diametro)
 		if toque then
 			baixo.UIScale.Scale = math.min(math.clamp(base,0.60,1.14),tela.X/(if retrato then 660 else 610))
@@ -1002,7 +1026,7 @@ function Interface.criar()
 		caixa.Position, atalhos.Position = UDim2.new(0, mx, 1, -my), UDim2.new(1, -mx, 1, -my)
 		baixo.Position = UDim2.new(0.5, 0, 1, -my)
 		ui.setas.Position = UDim2.new(0.5, 0, 1, -my)
-		faixaArea.Position = UDim2.new(0.5,0,0,if toque then abaixo+alturaMenu*sm+4 else abaixo)
+		faixaArea.Position = UDim2.new(0.5,0,0,abaixo)
 
 		-- a janela usa toda a altura que tiver e rola o que nao couber
 		local sj = math.min(if toque then math.clamp(s,0.68,1) elseif tv then s else base*0.9, (tela.X-2*mx)/ESTILO.janela.X)
