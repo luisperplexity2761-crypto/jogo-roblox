@@ -1,4 +1,4 @@
-VEZ: CLAUDE
-TAREFA: 26-boosts-como-produtos
-ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude (nao publicar o jogo ate a entrega; 17 a 25 com o Luis)
+VEZ: LUIS
+TAREFA: 23-linguas
+ETAPA: entrega v1
+ATUALIZADO: 2026-12-26 por Claude (linguas testadas no Play; vez livre: tarefa 25 confere os precos, depois a 26; 17 a 25 esperam o Luis)
