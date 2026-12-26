@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 25-venda-dos-boosts
-ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude (23 falta testar chute, cadeira e troca de lingua; 17 a 22 e 24 com o Luis)
+ETAPA: entrega v1
+ATUALIZADO: 2026-12-26 por Claude (falta ver num Play novo e o Luis publicar; 17 a 24 tambem com ele)

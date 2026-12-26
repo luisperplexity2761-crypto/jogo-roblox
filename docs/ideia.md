@@ -14,8 +14,8 @@
 - **Força dos craques:** o craque em campo (o capitão) multiplica a força ganha no treino, na cadeira e nas ilhas. Não aumenta o chute. De x1,2 (Comum do Campinho) a x6,6 (Secreto do Reino). Reservas e edições não contam. Número em `Config.TreinoCraque`.
 - **Boost de velocidade de correr**, comprado com moedas na Loja: 10 níveis, de 16 até o limite de 100. Números em `ConfigVelocidade` (preços são proposta do Claude).
 - **Boosts de Robux (26/12/2026):** o Luis quer o jogo bem pay to win. 5 tipos (Chute, Treino, Dinheiro, Sorte e Tudo), de x2 a x5, em ordem e para sempre. O nível maior substitui o menor e o resultado multiplica o passe da loja (x3 com o dobro = x6).
-  - **Preços em Robux:** avulsos 3, 5, 7 e 9; Tudo 9, 15, 21 e 27. O x5 direto custa 18 (Tudo: 54). Desconto de 25% em tudo. Números e ids em `Boosts`.
-  - **Passes:** os 25 já existem no Roblox, em inglês e **fora de venda**. Para vender: pôr à venda, mudar `Boosts.AVenda` para `true` e publicar, só com o ok do Luis. Imagens em `assets/passes`.
+  - **Preços em Robux (26/12/2026):** por nível, porque o Roblox não deixa esconder passes. Avulsos 3, 8, 13 e 18; Tudo 9, 24, 39 e 54 (25% menos que os quatro avulsos). Números e ids em `Boosts`.
+  - **Passes:** 20 à venda desde 26/12/2026, com `Boosts.AVenda = true`; só aparecem no jogo depois que o Luis publicar. Os 5 passes MAX não são usados e ficam fora de venda. Imagens em `assets/passes`.
   - **Onde aparecem:** na cadeira, só força (Treino e Chute). Chute também ao lado da barra. Sorte em pop-up no espaço e Dinheiro em pop-up depois do gol, no alto da tela e sem insistir. Quem minimiza ou recusa vê só uma caixinha no alto, que reabre com um toque. Tudo, Dinheiro e Sorte na aba PASSES. Tempos dos pop-ups em `OfertasUI`.
 - Treinar fora do jogo (ganho offline): fica para depois. Não burlar a desconexão de 20 minutos do Roblox.
 - **Menu de comemorações (emotes):** kit da UIverse adaptado, no botão do topo ou na tecla B. Os 17 emotes estão grátis; vender VIP ainda não foi decidido.

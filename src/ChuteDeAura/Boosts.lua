@@ -1,34 +1,34 @@
 -- Boosts de Robux da tela de treino: 5 tipos, de x2 a x5, para sempre. Servidor e cliente usam este mesmo modulo.
--- PARA VENDER: ponha os 25 passes a venda no Creator Hub, mude Boosts.AVenda para true e publique o jogo.
+-- PARA VENDER: ponha os 20 passes a venda no Creator Hub, mude Boosts.AVenda para true e publique o jogo.
 -- Com AVenda = false (ou id = 0) nada aparece para os jogadores; no Studio aparece o botao TESTAR, de graca e so naquele teste.
 -- >>> AJUSTE AQUI <<<
 --   vezes = o multiplicador do nivel      preco = sugestao; a tela mostra sempre o preco real que vem do Roblox
 --   sorte = mexe na chance de craque raro (chute mais forte vai mais alto). Some onde a lei nao permite (PolicyService)
---   direto = passe a parte que pula para o x5 com desconto; so aparece se sair mais barato que os niveis que faltam
--- Crie todos como NAO LISTADOS (Unlisted): senao da para comprar so o ultimo nivel pela pagina do jogo.
--- Desconto: 25% em tudo. "Tudo" = 3/4 dos quatro avulsos do mesmo nivel (12 -> 9); direto = 3/4 da soma dos niveis (24 -> 18).
+-- O Roblox nao deixa esconder passes: qualquer nivel pode ser comprado direto pela pagina do jogo.
+-- Por isso cada passe custa o que ele entrega, sem depender dos anteriores.
+-- Desconto: "Tudo" custa 3/4 dos quatro avulsos do mesmo nivel (12 -> 9).
+-- Os 5 passes "MAX" (2133936292, 2133728640, 2133204192, 2133794529 e 2133758511) nao sao usados: deixe fora de venda.
 -- Regras: o nivel maior substitui o menor (x3 nao soma com x2); entre o tipo e o "Tudo" vale o maior;
 -- e o resultado multiplica os passes da loja (x3 com o dobro da loja da x6).
 -- Sorte: multiplica exatamente a chance de cada gol (x5 = 5 vezes). Nao entra na sorte da altura, senao x5 viraria ate x50.
 local Boosts = {}
-Boosts.AVenda = false -- chave geral da venda
+Boosts.AVenda = true -- chave geral da venda
 
 Boosts.Tipos = {
 	{ id = "Tudo", icone = "estrela", cor = "dourado", sorte = true, nome = "TUDO", texto = "Chute, treino, dinheiro e sorte de uma vez!",
-		niveis = { { vezes = 2, preco = 9, id = 2132908185 }, { vezes = 3, preco = 15, id = 2133238103 }, { vezes = 4, preco = 21, id = 2133118242 }, { vezes = 5, preco = 27, id = 2133070148 } }, direto = { vezes = 5, preco = 54, id = 2133936292 } },
+		niveis = { { vezes = 2, preco = 9, id = 2132908185 }, { vezes = 3, preco = 24, id = 2133238103 }, { vezes = 4, preco = 39, id = 2133118242 }, { vezes = 5, preco = 54, id = 2133070148 } } },
 	{ id = "Chute", icone = "fogo", cor = "vermelho", sorte = true, nome = "CHUTE", texto = "Chute mais forte, bola mais longe.",
-		niveis = { { vezes = 2, preco = 3, id = 2133525340 }, { vezes = 3, preco = 5, id = 2133545624 }, { vezes = 4, preco = 7, id = 2133582795 }, { vezes = 5, preco = 9, id = 2133788454 } }, direto = { vezes = 5, preco = 18, id = 2133728640 } },
+		niveis = { { vezes = 2, preco = 3, id = 2133525340 }, { vezes = 3, preco = 8, id = 2133545624 }, { vezes = 4, preco = 13, id = 2133582795 }, { vezes = 5, preco = 18, id = 2133788454 } } },
 	{ id = "Treino", icone = "espada", cor = "laranja", nome = "TREINO", texto = "Mais poder em cada repetição.",
-		niveis = { { vezes = 2, preco = 3, id = 2133876451 }, { vezes = 3, preco = 5, id = 2133140245 }, { vezes = 4, preco = 7, id = 2133246010 }, { vezes = 5, preco = 9, id = 2133152213 } }, direto = { vezes = 5, preco = 18, id = 2133204192 } },
+		niveis = { { vezes = 2, preco = 3, id = 2133876451 }, { vezes = 3, preco = 8, id = 2133140245 }, { vezes = 4, preco = 13, id = 2133246010 }, { vezes = 5, preco = 18, id = 2133152213 } } },
 	{ id = "Moedas", icone = "ouro", cor = "verde", nome = "DINHEIRO", texto = "Mais moedas em cada gol.",
-		niveis = { { vezes = 2, preco = 3, id = 2133924262 }, { vezes = 3, preco = 5, id = 2133724443 }, { vezes = 4, preco = 7, id = 2133232190 }, { vezes = 5, preco = 9, id = 2133234184 } }, direto = { vezes = 5, preco = 18, id = 2133794529 } },
+		niveis = { { vezes = 2, preco = 3, id = 2133924262 }, { vezes = 3, preco = 8, id = 2133724443 }, { vezes = 4, preco = 13, id = 2133232190 }, { vezes = 5, preco = 18, id = 2133234184 } } },
 	{ id = "Sorte", icone = "trevo", cor = "limao", sorte = true, nome = "SORTE", texto = "Mais chance de craque raro em cada gol.",
-		niveis = { { vezes = 2, preco = 3, id = 2133236199 }, { vezes = 3, preco = 5, id = 2133904566 }, { vezes = 4, preco = 7, id = 2133234185 }, { vezes = 5, preco = 9, id = 2133610632 } }, direto = { vezes = 5, preco = 18, id = 2133758511 } },
+		niveis = { { vezes = 2, preco = 3, id = 2133236199 }, { vezes = 3, preco = 8, id = 2133904566 }, { vezes = 4, preco = 13, id = 2133234185 }, { vezes = 5, preco = 18, id = 2133610632 } } },
 }
 
 if not Boosts.AVenda then
 	for _, tipo in Boosts.Tipos do
-		tipo.direto.id = 0
 		for _, nivel in tipo.niveis do
 			nivel.id = 0
 		end
@@ -39,6 +39,7 @@ end
 Boosts.Atributos = {}
 for _, tipo in Boosts.Tipos do
 	tipo.atributo = "Boost" .. tipo.id
+	tipo.direto = tipo.niveis[#tipo.niveis] -- o maior nivel, oferecido ao lado do proximo
 	table.insert(Boosts.Atributos, tipo.atributo)
 end
 local EFEITOS = { "Chute", "Treino", "Moedas", "Sorte" } -- o que o "Tudo" multiplica
@@ -79,30 +80,19 @@ function Boosts.proximo(p, tipo)
 	return nil
 end
 
--- x5 de uma vez: devolve o passe e quanto custariam os niveis que faltam; nil se nao sair mais barato.
--- precoDe(passe) = preco real em Robux, ou nil se nao da para comprar ou ainda nao chegou
+-- o x5 direto, para mostrar ao lado do proximo nivel; nil se o proximo ja e ele ou se o preco nao chegou.
+-- precoDe(passe) = preco real em Robux, ou nil se nao da para comprar
 function Boosts.oferta(p, tipo, precoDe)
-	local agora, soma, faltam = Boosts.vezes(p, tipo.id), 0, 0
-	for _, nivel in tipo.niveis do
-		if nivel.vezes > agora then
-			local preco = precoDe(nivel)
-			if not preco then
-				return nil
-			end
-			soma += preco
-			faltam += 1
-		end
-	end
-	local preco = precoDe(tipo.direto)
-	if faltam < 2 or not preco or preco >= soma then
+	local nivel = Boosts.proximo(p, tipo)
+	if not nivel or nivel == tipo.direto or not precoDe(tipo.direto) then
 		return nil
 	end
-	return tipo.direto, soma
+	return tipo.direto
 end
 
 -- todos os passes de um tipo, do que da mais para o que da menos
 function Boosts.passesDe(tipo)
-	local lista = { tipo.direto }
+	local lista = {}
 	for i = #tipo.niveis, 1, -1 do
 		table.insert(lista, tipo.niveis[i])
 	end

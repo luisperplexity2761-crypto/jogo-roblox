@@ -35,6 +35,29 @@ local caixinhas = Kit.novo("Frame", { Name = "Caixinhas", BackgroundTransparency
 local listaCaixinhas = Kit.novo("UIListLayout", { Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, caixinhas)
 local escalaCaixinhas = Kit.novo("UIScale", {}, caixinhas)
 
+local function compacto()
+	return Interface.modoToque(gui.AbsoluteSize.Y) or gui.AbsoluteSize.X<850
+end
+local contextoVoltar = Kit.novo("InputContext",{Priority=2300,Enabled=false,Sink=true},gui)
+local voltar = Kit.novo("InputAction",{Type=Enum.InputActionType.Bool},contextoVoltar)
+Kit.novo("InputBinding",{KeyCode=Enum.KeyCode.ButtonB},voltar)
+local function sincronizar()
+	gui.Enabled = not telaGui:GetAttribute("HUDOculto")
+	local aberto
+	for _,c in cartoes do
+		if c.f.Visible and gui.Enabled and (c.grande or compacto()) then aberto=c break end
+	end
+	telaGui:SetAttribute("OfertaAberta",aberto~=nil)
+	contextoVoltar.Enabled=aberto~=nil
+	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+		if aberto then
+			GuiService.SelectedObject=aberto.f.Corpo.Minimizar
+		elseif GuiService.SelectedObject and GuiService.SelectedObject:IsDescendantOf(gui) then
+			GuiService.SelectedObject=nil
+		end
+	end
+end
+telaGui:GetAttributeChangedSignal("HUDOculto"):Connect(sincronizar)
 local function ajustar()
 	local tela = gui.AbsoluteSize
 	if tela.Y < 1 then
@@ -42,26 +65,33 @@ local function ajustar()
 	end
 	local toque = Interface.modoToque(tela.Y)
 	local base = math.min(tela.X / 1280, tela.Y / 720)
-	local s = if toque then math.max(base, 0.68) else math.max(base * Interface.fator(tela.Y), 0.5)
-	local tv = GuiService:IsTenFootInterface()
-	local mx, topo = if tv then tela.X * 0.04 else 14, if tv then tela.Y * 0.04 else 2
-	for id, c in cartoes do
-		if c.grande then
-			c.escala.Scale = math.max(base * TAMANHO, 0.42)
-			-- no espaco, logo abaixo da faixa preta; no campo, abaixo das abas e do placar
-			c.f.Position = UDim2.new(0.5, 0, 0, if id == "Sorte" then topo + 14 else topo + 136 * s + 12)
+	local tv=GuiService:IsTenFootInterface() or UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	local s=math.clamp(base*(if tv then 0.82 else 0.72),0.50,1.6)
+	for _,c in cartoes do
+		if c.grande or compacto() then
+			local w,h=if c.grande then 780 else 286,if c.grande then 400 else 262
+			c.escala.Scale=math.min((tela.X-30)/w,(tela.Y-32)/h,if c.grande then math.max(0.56,base*TAMANHO) else 1)
+			c.f.AnchorPoint=MEIO
+			c.f.Position=UDim2.fromScale(0.5,0.5)
 		else
-			c.escala.Scale = s
-			-- ao lado da barra; no celular fica acima do botao de pulo
-			c.f.Position = UDim2.new(0.5, 236 * s, 1, if toque then -190 * s else -14)
+			c.f.AnchorPoint=Vector2.new(0,1)
+			c.escala.Scale=math.clamp((tela.X*(if tv then 0.46 else 0.5)-528*s-22)/296,0.42,s)
+			c.f.Position=UDim2.new(0.5,212*s,1,if tv then -tela.Y*0.04 else -14)
 		end
 	end
-	-- caixinhas: no alto a esquerda, em cima do menu; no celular, em pe no alto a direita
-	escalaCaixinhas.Scale = s
-	listaCaixinhas.FillDirection = if toque then Enum.FillDirection.Vertical else Enum.FillDirection.Horizontal
-	listaCaixinhas.HorizontalAlignment = if toque then Enum.HorizontalAlignment.Right else Enum.HorizontalAlignment.Left
-	caixinhas.AnchorPoint = Vector2.new(if toque then 1 else 0, 0)
-	caixinhas.Position = UDim2.new(if toque then 1 else 0, if toque then -mx else mx, 0, topo + (if toque then 144 else 76) * s)
+	local estreito=compacto() or tv
+	escalaCaixinhas.Scale = if estreito then math.min(tela.X/780,math.clamp(base,0.52,1)) else s
+	listaCaixinhas.FillDirection = Enum.FillDirection.Horizontal
+	listaCaixinhas.HorizontalAlignment = if estreito then Enum.HorizontalAlignment.Center else Enum.HorizontalAlignment.Left
+	if estreito then
+		local chute=if toque then math.min(math.clamp(base,0.60,1.14),tela.X/(if tela.X<tela.Y then 660 else 610)) else s
+		caixinhas.AnchorPoint=Vector2.new(0.5,1)
+		caixinhas.Position=UDim2.new(0.5,0,1,-math.ceil(80*chute+13+(if tv then tela.Y*0.04 else 8)))
+	else
+		caixinhas.AnchorPoint=Vector2.zero
+		caixinhas.Position=UDim2.fromOffset(14,2+76*s)
+	end
+	sincronizar()
 end
 gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(ajustar)
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(ajustar)
@@ -70,9 +100,10 @@ UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(ajustar)
 task.spawn(function()
 	local tela = telaGui:WaitForChild("ChuteDeAura")
 	local function conferir()
-		caixinhas.Visible = not tela:GetAttribute("JanelaAberta") and not tela:GetAttribute("ListaAreas")
+		caixinhas.Visible = not tela:GetAttribute("JanelaAberta") and not tela:GetAttribute("ListaAreas") and not telaGui:GetAttribute("OfertaAberta") and not tela:GetAttribute("EmChute")
 	end
-	for _, nome in { "JanelaAberta", "ListaAreas" } do
+	telaGui:GetAttributeChangedSignal("OfertaAberta"):Connect(conferir)
+	for _, nome in { "JanelaAberta", "ListaAreas", "EmChute" } do
 		tela:GetAttributeChangedSignal(nome):Connect(conferir)
 	end
 	conferir()
@@ -90,14 +121,14 @@ local function pintar(id)
 		c.f.Visible, c.caixinha.Visible = false, false
 		return false
 	end
-	local direto, soma = BoostsUI.oferta(tipo)
+	local direto = BoostsUI.oferta(tipo)
 	local preco = BoostsUI.preco(nivel)
 	c.titulo.Text = `{tipo.nome} x{(direto or nivel).vezes}!`
 	c.resumo.Text = `{tipo.nome} x{nivel.vezes}\n` .. (if preco then `{preco} Robux` else "VER")
 	c.nivel.Text = `x{nivel.vezes}\n` .. (if preco then `{preco} Robux` else "COMPRAR")
 	c.direto.Visible = direto ~= nil
 	if direto then
-		c.direto.Text = `x{direto.vezes} DIRETO\nde {soma} por {BoostsUI.preco(direto)} Robux`
+		c.direto.Text = `x{direto.vezes} DIRETO\n{BoostsUI.preco(direto)} Robux`
 	end
 	if c.grande then
 		c.nivel.Size = UDim2.fromOffset(if direto then 164 else 452, 96)
@@ -117,6 +148,9 @@ local function minimizar(id, recusou)
 	livreEm[id] = os.clock() + (if recusou then RECUSOU else DESCANSO)
 	cartoes[id].caixinha.Visible = pintar(id)
 end
+voltar.Pressed:Connect(function()
+	for id,c in cartoes do if c.f.Visible then minimizar(id) end end
+end)
 local function mostrar(id)
 	local c = cartoes[id]
 	if not pintar(id) then
@@ -124,7 +158,7 @@ local function mostrar(id)
 	end
 	c.versao += 1
 	c.caixinha.Visible = false
-	if c.grande then
+	if c.grande or compacto() then
 		for outro, d in cartoes do -- um de cada vez
 			if outro ~= id and d.f.Visible then
 				if d.grande or naMao[outro] then
@@ -207,6 +241,7 @@ local function criar(ordem, id, grande)
 	end)
 	c.caixinha = caixa
 	cartoes[id] = c
+	c.f:GetPropertyChangedSignal("Visible"):Connect(sincronizar)
 end
 criar(1, "Chute", false)
 criar(2, "Sorte", true)
@@ -279,7 +314,10 @@ function Ofertas.naBarra(perto, carregando)
 		end
 	end
 	local c = cartoes.Chute
-	local quer = naMao.Chute or (perto and not grandeAberto() and os.clock() >= (livreEm.Chute or 0))
+	if compacto() and perto and not carregando and not naMao.Chute and not c.f.Visible and not c.caixinha.Visible then
+		c.caixinha.Visible=pintar("Chute")
+	end
+	local quer = naMao.Chute or (not compacto() and perto and not grandeAberto() and os.clock() >= (livreEm.Chute or 0))
 	if quer and not c.f.Visible then
 		if not mostrar("Chute") then
 			livreEm.Chute = os.clock() + 3 -- nada para vender agora: confere de novo daqui a pouco

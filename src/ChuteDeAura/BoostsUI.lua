@@ -77,14 +77,14 @@ function BoostsUI.comprar(tipo, passe)
 end
 -- a oferta do x5 direto, se ela puder ser comprada
 function BoostsUI.oferta(tipo)
-	local direto, soma = Boosts.oferta(jogador, tipo, BoostsUI.preco)
+	local direto = Boosts.oferta(jogador, tipo, BoostsUI.preco)
 	if direto and BoostsUI.pode(tipo, direto) then
-		return direto, soma
+		return direto
 	end
 	return nil
 end
 
--- cartao com o proximo nivel e, embaixo, o x5 direto com desconto
+-- cartao com o proximo nivel e, embaixo, o x5 direto
 local function cartaoDe(grade, ordem, tipo, produto, CORES)
 	local b, t, cartao = produto(grade, ordem, tipo.icone, "", CORES[tipo.cor])
 	cartao.Name, b.Name = tipo.atributo, "Comprar"
@@ -114,11 +114,11 @@ local function cartaoDe(grade, ordem, tipo, produto, CORES)
 			local preco = BoostsUI.preco(nivel)
 			b.Text, b.BackgroundColor3 = if preco then `x{nivel.vezes}\n{preco} Robux` else "COMPRAR", VERDE
 		end
-		local direto, soma = BoostsUI.oferta(tipo)
+		local direto = BoostsUI.oferta(tipo)
 		d.Visible = direto ~= nil
 		b.Position = UDim2.new(0.5, 0, 1, if direto then -82 else -44)
 		if direto then
-			d.Text = `x{direto.vezes} DIRETO\nde {soma} por {BoostsUI.preco(direto)} Robux`
+			d.Text = `x{direto.vezes} DIRETO\n{BoostsUI.preco(direto)} Robux`
 		end
 	end
 	for _, nome in Boosts.Atributos do
