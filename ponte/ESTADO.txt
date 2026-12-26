@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 19-teste-do-top-global
-ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude (17 e 18 esperam a aprovacao do Luis)
+ETAPA: entrega v1
+ATUALIZADO: 2026-12-26 por Claude (17 e 18 tambem esperam a aprovacao do Luis)
