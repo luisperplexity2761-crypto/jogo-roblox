@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 24-passes-dos-boosts
-ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude (17 a 23 podem esperar a aprovacao do Luis)
+ETAPA: entrega v1
+ATUALIZADO: 2026-12-26 por Claude (falta liberar a pasta das imagens; 17 a 23 tambem com o Luis)

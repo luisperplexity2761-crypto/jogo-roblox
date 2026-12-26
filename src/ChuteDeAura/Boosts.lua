@@ -1,6 +1,6 @@
 -- Boosts de Robux da tela de treino: 5 tipos, de x2 a x5, para sempre. Servidor e cliente usam este mesmo modulo.
--- PARA VENDER: crie um game pass para cada nivel no Creator Hub, copie o numero dele para "id" e publique o jogo.
--- Com id = 0 o nivel nao aparece para os jogadores; no Studio ele aparece com o botao TESTAR, de graca e so naquele teste.
+-- PARA VENDER: ponha os 25 passes a venda no Creator Hub, mude Boosts.AVenda para true e publique o jogo.
+-- Com AVenda = false (ou id = 0) nada aparece para os jogadores; no Studio aparece o botao TESTAR, de graca e so naquele teste.
 -- >>> AJUSTE AQUI <<<
 --   vezes = o multiplicador do nivel      preco = sugestao; a tela mostra sempre o preco real que vem do Roblox
 --   sorte = mexe na chance de craque raro (chute mais forte vai mais alto). Some onde a lei nao permite (PolicyService)
@@ -11,19 +11,29 @@
 -- e o resultado multiplica os passes da loja (x3 com o dobro da loja da x6).
 -- Sorte: multiplica exatamente a chance de cada gol (x5 = 5 vezes). Nao entra na sorte da altura, senao x5 viraria ate x50.
 local Boosts = {}
+Boosts.AVenda = false -- chave geral da venda
 
 Boosts.Tipos = {
 	{ id = "Tudo", icone = "estrela", cor = "dourado", sorte = true, nome = "TUDO", texto = "Chute, treino, dinheiro e sorte de uma vez!",
-		niveis = { { vezes = 2, preco = 9, id = 0 }, { vezes = 3, preco = 15, id = 0 }, { vezes = 4, preco = 21, id = 0 }, { vezes = 5, preco = 27, id = 0 } }, direto = { vezes = 5, preco = 54, id = 0 } },
+		niveis = { { vezes = 2, preco = 9, id = 2132908185 }, { vezes = 3, preco = 15, id = 2133238103 }, { vezes = 4, preco = 21, id = 2133118242 }, { vezes = 5, preco = 27, id = 2133070148 } }, direto = { vezes = 5, preco = 54, id = 2133936292 } },
 	{ id = "Chute", icone = "fogo", cor = "vermelho", sorte = true, nome = "CHUTE", texto = "Chute mais forte, bola mais longe.",
-		niveis = { { vezes = 2, preco = 3, id = 0 }, { vezes = 3, preco = 5, id = 0 }, { vezes = 4, preco = 7, id = 0 }, { vezes = 5, preco = 9, id = 0 } }, direto = { vezes = 5, preco = 18, id = 0 } },
+		niveis = { { vezes = 2, preco = 3, id = 2133525340 }, { vezes = 3, preco = 5, id = 2133545624 }, { vezes = 4, preco = 7, id = 2133582795 }, { vezes = 5, preco = 9, id = 2133788454 } }, direto = { vezes = 5, preco = 18, id = 2133728640 } },
 	{ id = "Treino", icone = "espada", cor = "laranja", nome = "TREINO", texto = "Mais poder em cada repetição.",
-		niveis = { { vezes = 2, preco = 3, id = 0 }, { vezes = 3, preco = 5, id = 0 }, { vezes = 4, preco = 7, id = 0 }, { vezes = 5, preco = 9, id = 0 } }, direto = { vezes = 5, preco = 18, id = 0 } },
+		niveis = { { vezes = 2, preco = 3, id = 2133876451 }, { vezes = 3, preco = 5, id = 2133140245 }, { vezes = 4, preco = 7, id = 2133246010 }, { vezes = 5, preco = 9, id = 2133152213 } }, direto = { vezes = 5, preco = 18, id = 2133204192 } },
 	{ id = "Moedas", icone = "ouro", cor = "verde", nome = "DINHEIRO", texto = "Mais moedas em cada gol.",
-		niveis = { { vezes = 2, preco = 3, id = 0 }, { vezes = 3, preco = 5, id = 0 }, { vezes = 4, preco = 7, id = 0 }, { vezes = 5, preco = 9, id = 0 } }, direto = { vezes = 5, preco = 18, id = 0 } },
+		niveis = { { vezes = 2, preco = 3, id = 2133924262 }, { vezes = 3, preco = 5, id = 2133724443 }, { vezes = 4, preco = 7, id = 2133232190 }, { vezes = 5, preco = 9, id = 2133234184 } }, direto = { vezes = 5, preco = 18, id = 2133794529 } },
 	{ id = "Sorte", icone = "trevo", cor = "limao", sorte = true, nome = "SORTE", texto = "Mais chance de craque raro em cada gol.",
-		niveis = { { vezes = 2, preco = 3, id = 0 }, { vezes = 3, preco = 5, id = 0 }, { vezes = 4, preco = 7, id = 0 }, { vezes = 5, preco = 9, id = 0 } }, direto = { vezes = 5, preco = 18, id = 0 } },
+		niveis = { { vezes = 2, preco = 3, id = 2133236199 }, { vezes = 3, preco = 5, id = 2133904566 }, { vezes = 4, preco = 7, id = 2133234185 }, { vezes = 5, preco = 9, id = 2133610632 } }, direto = { vezes = 5, preco = 18, id = 2133758511 } },
 }
+
+if not Boosts.AVenda then
+	for _, tipo in Boosts.Tipos do
+		tipo.direto.id = 0
+		for _, nivel in tipo.niveis do
+			nivel.id = 0
+		end
+	end
+end
 
 -- atributos do jogador (BoostTudo, BoostChute...) com o maior nivel comprado; so o servidor escreve
 Boosts.Atributos = {}
