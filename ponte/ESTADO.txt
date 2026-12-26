@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 20-ofertas-por-momento
-ETAPA: entrega v1
-ATUALIZADO: 2026-12-26 por Claude (17, 18 e 19 tambem esperam a aprovacao do Luis)
+VEZ: CLAUDE
+TAREFA: 21-donos-fora-do-top
+ETAPA: tarefa
+ATUALIZADO: 2026-12-26 por Claude (17 a 20 esperam a aprovacao do Luis)
