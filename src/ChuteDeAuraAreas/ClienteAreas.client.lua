@@ -185,7 +185,7 @@ task.spawn(function()
 	-- uma coisa de cada vez: com uma janela aberta, some o que ficaria por cima ou por baixo dela
 	local function organizar()
 		local janela, listaAberta = tela:GetAttribute("JanelaAberta") == true, painelBloco.Visible
-		tela:SetAttribute("ListaAreas", listaAberta)
+		tela:SetAttribute("ListaAreas", listaAberta or jogador:GetAttribute("NaCadeira") == true) -- treinando, o menu fica escondido
 		avisoBloco.Visible = not janela
 		local emotes = jogador.PlayerGui:FindFirstChild("EmoteMenu")
 		direita.Visible = not janela and not listaAberta and not (emotes and emotes:GetAttribute("Ocupado"))
@@ -303,8 +303,8 @@ local function atualizarTela()
 		end
 	end
 	for i, l in placas do
-		local mais = poder >= C.Areas[i].goleiro
-		l.Text = if mais then "VOCÊ É MAIS FORTE!" else "ELE É MAIS FORTE: TREINE!"
+		local mais = not C.goleiroMaisForte(i, poder)
+		l.Text = if mais then "VOCÊ É MAIS FORTE!" else `VOCÊ TEM {C.curto(poder)}: TREINE!`
 		l.TextColor3 = if mais then Color3.fromRGB(110, 255, 150) else Color3.fromRGB(255, 125, 115)
 	end
 end
@@ -330,6 +330,13 @@ end)
 
 -- respostas do servidor --------------------------------------------
 local emCena = false
+-- cobre a tela por um instante com a cor do mundo e some aos poucos
+local function clarao(cor)
+	local g = novo("ScreenGui", { Name = "ClaraoPortal", IgnoreGuiInset = true, DisplayOrder = 60, ResetOnSpawn = false }, jogador.PlayerGui)
+	local f = novo("Frame", { Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, BackgroundColor3 = cor:Lerp(BRANCO, 0.35) }, g)
+	animar(f, 0.55, { BackgroundTransparency = 1 })
+	task.delay(0.6, g.Destroy, g)
+end
 local function revelar(id)
 	if emCena then return end
 	emCena = true
@@ -339,7 +346,7 @@ local function revelar(id)
 	local tipo, fov, inicio, foco = cam.CameraType, cam.FieldOfView, cam.CFrame, cam.Focus
 	local campo = C.localChute(id)
 	local centro = campo + Vector3.new(0, 0, -40)
-	local portao = Vector3.new(campo.X - C.Espaco/2, 10, C.RuaZ)
+	local portao = C.portal(id - 1, 1) + Vector3.new(0, 10, 0)
 	local a = C.Areas[id]
 	local dono = tipo ~= Enum.CameraType.Scriptable
 	local originais = {}
@@ -418,10 +425,18 @@ local function revelar(id)
 			task.spawn(function() pcall(function() jogador:RequestStreamAroundAsync(centro, 3) end) end)
 		end
 		local aspecto = math.clamp(cam.ViewportSize.X / math.max(cam.ViewportSize.Y, 1), 0.42, 1)
-		if not mover(portao + Vector3.new(-24/aspecto, 3, 2), portao + Vector3.yAxis, 0.95, 53) then return end
+		-- cada campo e um mundo: de longe a camera corta com um clarao, nunca atravessa o vazio voando
+		if (cam.CFrame.Position - portao).Magnitude > 700 then
+			clarao(a.cor)
+			cam.CFrame = CFrame.lookAt(portao + Vector3.new(-60, 14, 8), portao)
+		end
+		if not mover(portao + Vector3.new(-32/aspecto, 4, 2), portao + Vector3.yAxis, 0.95, 53) then return end
 		task.wait(0.18)
 		if not raiz() or not abrir() then return end
-		if not mover(centro + Vector3.new(-25, 225/aspecto, 72), centro, 1.35, 68) then return end
+		clarao(a.cor)
+		cam.CFrame = CFrame.lookAt(centro + Vector3.new(-150, 260/aspecto, 330), centro)
+		cam.Focus = CFrame.new(centro)
+		if not mover(centro + Vector3.new(-25, 225/aspecto, 150), centro, 1.35, 68) then return end
 		task.wait(0.8)
 		descer()
 	end)
@@ -457,7 +472,7 @@ RunService.RenderStepped:Connect(function()
 end)
 
 task.delay(6, function()
-	if (jogador:GetAttribute("AreaMax") or 1) == 1 then
+	if (jogador:GetAttribute("AreaMax") or 1) == 1 and jogador:GetAttribute("GuiaFeito") then -- quem e novo ja tem o guia
 		avisar("Treine seu poder, faça gols e junte moedas para abrir o próximo campo!", 7)
 	end
 end)

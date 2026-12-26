@@ -11,6 +11,7 @@ local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteD
 
 local M = require(game.ReplicatedStorage.ChuteDeAura.Clube)
 local Acordo = require(script.Parent.Acordo)
+local Premios = require(game.ReplicatedStorage.ChuteDeAura.Premios)
 local VERSAO = 2
 local INTERVALO = 120 -- segundos entre salvamentos automaticos
 local TRAVA_VELHA = 300 -- trava parada ha tanto tempo e de um servidor que caiu
@@ -85,6 +86,7 @@ local function limpar(bruto)
 		poder = math.max(numero(bruto.poder, Config.ForcaInicial), Config.ForcaInicial),
 		area = math.max(math.floor(numero(bruto.area, 1)), 1),
 		velocidade = math.floor(numero(bruto.velocidade, 0)), -- nivel do boost de correr
+		extras = Premios.limpar(bruto.extras), -- premio diario, missoes, codigos, chuteira e ajustes
 	}
 end
 

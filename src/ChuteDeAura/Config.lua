@@ -7,7 +7,7 @@ Config.DistanciaMaxima = 12 -- ate onde o jogador pode estar do circulo
 Config.Comprimento = 160 -- do circulo ate o gol
 Config.MeiaLarguraGol = 17.5
 Config.LimiteLateral = 27
-Config.VelocidadeLateral = 26
+Config.VelocidadeLateral = 32
 Config.LarguraGoleiro = 4.2
 Config.RaioAnel = 5
 Config.PosicaoAneis = { 0.3, 0.55, 0.78 }
@@ -27,6 +27,7 @@ Config.ForcaMinima = 0.35 -- abaixo disso a bola nao chega
 
 Config.ChanceDourada = 0.1
 Config.GarantiaEpico = 20 -- gols seguidos sem Epico ou melhor
+Config.ChanceEclipse = 1000 -- no Eclipse, cada gol tem 1 chance em tantas de revelar o Secreto do campo
 Config.SorteMaxima = 20
 Config.TempoRevelacao = 4.2
 
@@ -290,6 +291,17 @@ end
 
 function Config.custoSorte(nivel: number): number
 	return math.floor(50 * 1.6 ^ nivel)
+end
+
+-- CHUTEIRA: melhoria que quase nao acaba, para as moedas sempre terem uso. Cada nivel aumenta o poder ganho no treino.
+-- >>> AJUSTE AQUI <<<
+Config.ChuteiraMaxima = 100
+Config.ChuteiraBonus = 0.1 -- +10% de poder no treino por nivel
+function Config.custoChuteira(nivel: number): number
+	return math.floor(200 * 1.32 ^ nivel)
+end
+function Config.treinoChuteira(nivel: number): number
+	return 1 + Config.ChuteiraBonus * nivel
 end
 
 -- A barra sobe e desce enquanto o jogador segura.

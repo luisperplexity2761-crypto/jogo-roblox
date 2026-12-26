@@ -37,7 +37,7 @@ local ESTILO = {
 }
 -- posicao na folha de icones, contando a partir de 0
 local ICONES = {
-	presente = 0, engrenagem = 6, mapa = 7, casa = 31, estrela = 11, coroa = 12, moeda = 15, interrogacao = 19, trevo = 20,
+	presente = 0, engrenagem = 6, mapa = 7, casa = 31, estrela = 11, coroa = 12, interrogacao = 19, trevo = 20,
 	fogo = 23, sacola = 30, trofeu = 33, fechar = 56,
 }
 local CORES = {
@@ -56,18 +56,19 @@ local MENU = {
 	{ id = "album", nome = "Craques", craque = "neymaravilha" },
 	{ id = "areas", nome = "Áreas", icone = "mapa" },
 	{ id = "campo", nome = "Campo", icone = "casa" },
-	{ id = "ajustes", nome = "Ajustes", icone = "engrenagem" },
-	{ id = "ajuda", nome = "Ajuda", icone = "interrogacao" },
-	{ id = "renascer", nome = "Renascer", icone = "coroa" },
+	{ id = "premios", nome = "Prêmios", icone = "trofeu" },
 	{ id = "time", nome = "Time", icone = "estrela" },
+	{ id = "renascer", nome = "Renascer", icone = "coroa" },
 	{ id = "eventos", nome = "Eventos", icone = "presente" },
+	{ id = "ajustes", nome = "Ajustes", icone = "engrenagem" }, -- a ajuda abre por aqui
 }
 local COMO_JOGAR = {
 	"1. Vá até o círculo no campo.",
 	"2. Segure o botão de chute e solte na zona verde. No risco colorido, o gol é quase certo!",
 	"3. No voo, guie a bola pelos anéis e desvie do goleiro.",
 	"4. Cada gol revela um craque. Quanto mais sorte, mais raro!",
-	"5. Treine seu poder e junte moedas para abrir novas áreas.",
+	"5. Goleiro mais forte que você sempre defende. Treine para passar dele!",
+	"6. Junte moedas para abrir novas áreas.",
 }
 
 -- pecas basicas -----------------------------------------------------
@@ -106,6 +107,7 @@ local function texto(pai, props)
 end
 
 local function icone(pai, nome, props)
+	if nome == "moeda" then return TelaExtra.cedula(pai, props) end
 	local i = ICONES[nome]
 	local im = novo("ImageLabel", {
 		Name = "Icone", BackgroundTransparency = 1, Image = ESTILO.folhaIcones, ScaleType = Enum.ScaleType.Fit,
@@ -230,7 +232,7 @@ function Interface.criar()
 	novo("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center }, placar)
 	local function linha(ordem, nomeIcone, largura, cores)
 		local f = novo("Frame", { LayoutOrder = ordem, Size = UDim2.fromOffset(largura, 50), BackgroundTransparency = 1 }, placar)
-		if ICONES[nomeIcone] then
+		if nomeIcone == "moeda" or ICONES[nomeIcone] then
 			icone(f, nomeIcone, { Size = UDim2.fromOffset(50, 50) })
 		else
 			novo("ImageLabel", { Name = "Icone", BackgroundTransparency = 1, Image = nomeIcone, ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromOffset(50, 50) }, f)
@@ -242,7 +244,7 @@ function Interface.criar()
 		return t, f
 	end
 	local linhaMoedas
-	ui.moedas, linhaMoedas = linha(4, "moeda", 170, { Color3.fromRGB(255, 245, 170), Color3.fromRGB(255, 190, 40) })
+	ui.moedas, linhaMoedas = linha(4, "moeda", 170, CORES.verde)
 	ui.sequencia = linha(1, "fogo", 130)
 	local textoPoder, linhaPoder = linha(2, ESTILO.chuteira, 160)
 	local linhaAura
@@ -414,6 +416,15 @@ function Interface.criar()
 			end)
 		end
 	end
+	-- "toque para pular" na revelacao de craque repetido
+	local pularArea = area({ Name = "Pular", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.88), Size = UDim2.fromOffset(400, 40) })
+	local pularTexto = texto(pularArea, { TextSize = 24 })
+	pularArea.Visible = false
+	function ui.dicaPular(sim)
+		local modo = UserInputService.PreferredInput
+		pularTexto.Text = if modo == Enum.PreferredInput.Touch then "Toque para pular" elseif modo == Enum.PreferredInput.Gamepad then "[X] para pular" else "[E] para pular"
+		pularArea.Visible = sim
+	end
 	local faixaArea = area({ Name = "Avisos", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(700, 46), ZIndex = 20 })
 	ui.faixa = novo("TextLabel", {
 		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X,
@@ -450,6 +461,7 @@ function Interface.criar()
 	end
 
 	require(script.Parent.Central).iniciar(janela,ui,botao,FONTE,CORES,botoesMenu)
+	require(script.Parent.PremiosUI).iniciar(janela,botao,FONTE,CORES,alertaEm("premios"))
 	-- craques
 	local conteudo
 	ui.painel, conteudo, ui.painelTitulo, ui.fechar = janela("album", "", "trofeu", CORES.roxo)
@@ -492,6 +504,54 @@ function Interface.criar()
 		abrirAreas:Fire()
 	end)
 
+	-- chuteira: mais poder no treino. Quase nao tem fim, entao as moedas sempre servem para alguma coisa
+	do
+		local jogador = Players.LocalPlayer
+		local botaoChuteira, textoChuteira, cartao = opcao(loja, 4, "estrela", "")
+		cartao.Icone.Image, cartao.Icone.ImageRectSize, cartao.Icone.ImageRectOffset = ESTILO.chuteira, Vector2.zero, Vector2.zero
+		local function atualizarChuteira()
+			local nivel, moedas = jogador:GetAttribute("Chuteira") or 0, jogador:GetAttribute("Moedas") or 0
+			local maxima = nivel >= Config.ChuteiraMaxima
+			local agora = string.format("%.1f", Config.treinoChuteira(nivel))
+			textoChuteira.Text = if maxima then `Chuteira nível máximo!\nTreino x{agora}` else `Chuteira nível {nivel}: mais poder no treino\nTreino x{agora} → x{string.format("%.1f", Config.treinoChuteira(nivel + 1))}`
+			botaoChuteira.Text = if maxima then "NÍVEL MÁXIMO" else `NÍVEL {nivel + 1}\n💵 {TelaExtra.curto(Config.custoChuteira(nivel))}`
+			botaoChuteira.BackgroundColor3 = if not maxima and moedas >= Config.custoChuteira(nivel) then VERDE else CINZA
+		end
+		for _, nome in { "Chuteira", "Moedas" } do
+			jogador:GetAttributeChangedSignal(nome):Connect(atualizarChuteira)
+		end
+		atualizarChuteira()
+		botaoChuteira.Activated:Connect(function()
+			script.Parent.Remotos:WaitForChild("Extras"):FireServer("Chuteira")
+		end)
+		-- game passes: so aparecem quando tiverem id no modulo Passes
+		for i, passe in require(script.Parent.Passes) do
+			if passe.id > 0 then
+				local b = opcao(loja, 4 + i, passe.icone, `{passe.nome}\n{passe.texto}`)
+				local preco = nil -- o preco vem do Roblox, para nunca ficar diferente do real
+				local function pintar()
+					local tem = jogador:GetAttribute(passe.atributo) == true
+					b.Text = if tem then "É SEU!" elseif preco then `COMPRAR\n{preco} Robux` else "COMPRAR"
+					b.BackgroundColor3 = if tem then CINZA else VERDE
+				end
+				jogador:GetAttributeChangedSignal(passe.atributo):Connect(pintar)
+				pintar()
+				task.spawn(function()
+					local ok, info = pcall(function()
+						return game:GetService("MarketplaceService"):GetProductInfoAsync(passe.id, Enum.InfoType.GamePass)
+					end)
+					preco = if ok and info then info.PriceInRobux else nil
+					pintar()
+				end)
+				b.Activated:Connect(function()
+					if not jogador:GetAttribute(passe.atributo) then
+						game:GetService("MarketplaceService"):PromptGamePassPurchase(jogador, passe.id)
+					end
+				end)
+			end
+		end
+	end
+
 	-- boost de velocidade: o servidor (Velocidade) confere as moedas e o nivel
 	do
 		local jogador = Players.LocalPlayer
@@ -499,7 +559,7 @@ function Interface.criar()
 			local nivel, moedas = jogador:GetAttribute("Velocidade") or 0, jogador:GetAttribute("Moedas") or 0
 			local proximo = V.Niveis[nivel + 1]
 			textoVelocidade.Text = if proximo then `Correr mais rápido: nível {nivel} de {#V.Niveis}\nVelocidade {V.velocidade(nivel)} → {proximo.velocidade}` else `Correr mais rápido: nível máximo!\nVelocidade {V.velocidade(nivel)}`
-			botaoVelocidade.Text = if proximo then `NÍVEL {nivel + 1}\n💰 {TelaExtra.curto(proximo.preco)}` else "VELOCIDADE MÁXIMA"
+			botaoVelocidade.Text = if proximo then `NÍVEL {nivel + 1}\n💵 {TelaExtra.curto(proximo.preco)}` else "VELOCIDADE MÁXIMA"
 			botaoVelocidade.BackgroundColor3 = if proximo and moedas >= proximo.preco then VERDE else CINZA
 		end
 		for _, nome in { "Velocidade", "Moedas" } do
@@ -511,8 +571,26 @@ function Interface.criar()
 		end)
 	end
 
-	-- ajustes: valem ate o jogador sair
+	-- ajustes: o servidor (Extras) guarda; "mudados" tem so o que o jogador escolheu
 	local _, ajustes = janela("ajustes", "AJUSTES", "engrenagem", CORES.cinza)
+	local mudados, aplicar = {}, {}
+	local aplicando, enviando, carregou = true, false, false -- aplicando: a tela esta se montando, nada mudou de verdade
+	local function enviarAjustes()
+		if enviando or not carregou then
+			return
+		end
+		enviando = true
+		task.delay(1, function()
+			enviando = false
+			script.Parent.Remotos:WaitForChild("Extras"):FireServer("Ajustes", mudados)
+		end)
+	end
+	local function guardarAjuste(nome, valor)
+		if not aplicando then
+			mudados[nome] = valor
+			enviarAjustes()
+		end
+	end
 	local function chave(ordem, nomeIcone, mensagem, ligado, mudar)
 		local b = opcao(ajustes, ordem, nomeIcone, mensagem)
 		local function pintar()
@@ -525,20 +603,105 @@ function Interface.criar()
 			mudar(ligado)
 		end)
 		pintar()
+		return function(valor)
+			ligado = valor
+			pintar()
+			mudar(ligado)
+		end
 	end
-	chave(1, "estrela", "Sons do jogo", true, function(ligado)
-		for _, nome in { "ChuteDeAuraLocal", "ChuteDeAuraAreasLocal" } do
-			local pasta = workspace:FindFirstChild(nome)
-			for _, a in if pasta then pasta:GetChildren() else {} do
-				if a:IsA("AudioPlayer") then
-					local original = a:GetAttribute("VolumeOriginal") or a.Volume
-					a:SetAttribute("VolumeOriginal", original)
-					a.Volume = if ligado then original else 0
-				end
+	local Sons = require(script.Parent:WaitForChild("SomEstadio"))
+	local function volume(ordem, id, titulo, cor)
+		local card = placa(ajustes, CORES.carta, { Name="Volume"..id, LayoutOrder=ordem, Size=UDim2.new(1,-8,0,84) }, .86)
+		canto(card,14)
+		borda(card,3)
+		texto(card,{Position=UDim2.fromOffset(18,0),Size=UDim2.fromOffset(151,84),Text=titulo,TextSize=20,TextXAlignment=Enum.TextXAlignment.Left})
+		local menos = botao(card,{Name="Menos",Position=UDim2.fromOffset(172,14),Size=UDim2.fromOffset(54,56),Text="-"},cor,27)
+		local mais = botao(card,{Name="Mais",Position=UDim2.new(1,-153,0,14),Size=UDim2.fromOffset(54,56),Text="+"},cor,26)
+		local valor=texto(card,{Name="Percentual",Position=UDim2.new(1,-98,0,0),Size=UDim2.fromOffset(94,84),TextSize=19})
+		local alvo=novo("TextButton",{Name="Barra",Position=UDim2.fromOffset(247,10),Size=UDim2.new(1,-422,0,64),Text="",AutoButtonColor=false,BackgroundTransparency=1,Selectable=false},card)
+		alvo:SetAttribute("SemClique",true)
+		local trilho=novo("Frame",{Position=UDim2.fromOffset(0,24),Size=UDim2.new(1,0,0,16),BackgroundColor3=Color3.fromRGB(21,24,47),BorderSizePixel=0},alvo)
+		canto(trilho,8)
+		local cheio=novo("Frame",{BackgroundColor3=cor,BorderSizePixel=0},trilho)
+		canto(cheio,8)
+		local cursor=novo("Frame",{AnchorPoint=Vector2.new(.5,.5),Size=UDim2.fromOffset(28,28),BackgroundColor3=BRANCO,BorderSizePixel=0},trilho)
+		canto(cursor,14)
+		borda(cursor,3)
+		local function mudar(n)
+			n=math.clamp(math.round(n),0,100)
+			Sons.ajustar(id,n)
+			valor.Text=tostring(n).."%"
+			cursor.Position=UDim2.fromScale(n/100,.5)
+			cheio.Size=UDim2.fromScale(n/100,1)
+			guardarAjuste(id,n)
+		end
+		aplicar[id]=mudar
+		local function posicao(x)
+			mudar((x-trilho.AbsolutePosition.X)*100/math.max(trilho.AbsoluteSize.X,1))
+		end
+		local arrasto
+		alvo.InputBegan:Connect(function(input)
+			if input.UserInputType==Enum.UserInputType.MouseButton1 or input.UserInputType==Enum.UserInputType.Touch then
+				arrasto=input
+				posicao(input.Position.X)
+			end
+		end)
+		local mov=UserInputService.InputChanged:Connect(function(input)
+			if arrasto and (input==arrasto or (arrasto.UserInputType==Enum.UserInputType.MouseButton1 and input.UserInputType==Enum.UserInputType.MouseMovement)) then
+				posicao(input.Position.X)
+			end
+		end)
+		local fim=UserInputService.InputEnded:Connect(function(input)
+			if input==arrasto then arrasto=nil end
+		end)
+		alvo.Destroying:Connect(function() mov:Disconnect() fim:Disconnect() end)
+		menos.Activated:Connect(function() mudar(Sons.volume(id)-5) end)
+		mais.Activated:Connect(function() mudar(Sons.volume(id)+5) end)
+		mudar(Sons.volume(id))
+	end
+	volume(1,"Geral","Volume geral",Color3.fromRGB(44,161,244))
+	volume(2,"Musica","Música lo-fi",Color3.fromRGB(153,91,231))
+	volume(3,"Efeitos","Efeitos",Color3.fromRGB(26,189,133))
+
+	local calmoDe = chave(4, "fogo", "Confete e clarões fortes", not calmo, function(ligado)
+		ui.calmo = not ligado
+		guardarAjuste("calmo", not ligado)
+	end)
+	aplicar.calmo = function(v) calmoDe(not v) end
+	ui.pularRepetidos = false
+	aplicar.pularRepetidos = chave(5, "trevo", "Pular sozinho a revelação de craque repetido", false, function(ligado)
+		ui.pularRepetidos = ligado
+		guardarAjuste("pularRepetidos", ligado)
+	end)
+	local convitesDe = chave(6, "estrela", "Aceitar convites de troca", true, function(ligado) guardarAjuste("semConvites", not ligado) end)
+	aplicar.semConvites = function(v) convitesDe(not v) end
+	local botaoAjuda = opcao(ajustes, 7, "interrogacao", "Como jogar")
+	botaoAjuda.Text = "ABRIR AJUDA"
+	botaoAjuda.Activated:Connect(function() janelas.ajuda.area.Visible = true end)
+	aplicando = false
+	-- o que estava salvo chega quando o progresso carrega; o que ja foi mexido nesta tela vale mais
+	local function receberAjustes()
+		local bruto = Players.LocalPlayer:GetAttribute("Ajustes")
+		if carregou or typeof(bruto) ~= "string" then
+			return
+		end
+		local ok, salvos = pcall(function() return game:GetService("HttpService"):JSONDecode(bruto) end)
+		carregou = true
+		local mexeu = next(mudados) ~= nil
+		aplicando = true
+		for nome, valor in if ok and typeof(salvos) == "table" then salvos else {} do
+			if mudados[nome] == nil and aplicar[nome] then
+				mudados[nome] = valor
+				aplicar[nome](valor)
 			end
 		end
-	end)
-	chave(2, "fogo", "Confete e clarões fortes", not calmo, function(ligado) ui.calmo = not ligado end)
+		aplicando = false
+		if mexeu then
+			enviarAjustes()
+		end
+	end
+	Players.LocalPlayer:GetAttributeChangedSignal("Ajustes"):Connect(receberAjustes)
+	receberAjustes()
 
 	-- poder e proxima area, quando o mapa tem areas
 	local pastaAreas = game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAuraAreas", 5)
@@ -617,12 +780,14 @@ function Interface.criar()
 			end
 			atualizarVisivel()
 			if noControle() then
-				GuiService.SelectedObject = if j.area.Visible then j.fechar elseif menu.Visible and janelaAberta() == nil then botaoDono else GuiService.SelectedObject
+				GuiService.SelectedObject = if j.area.Visible then j.fechar elseif menu.Visible and janelaAberta() == nil then botaoDono or botoesMenu.ajustes else GuiService.SelectedObject
 			end
 		end)
 		-- o album ja e aberto e fechado pelo Cliente
 		if id ~= "album" then
-			botaoDono.Activated:Connect(function() j.area.Visible = true end)
+			if botaoDono then -- a ajuda abre pelos ajustes
+				botaoDono.Activated:Connect(function() j.area.Visible = true end)
+			end
 			j.fechar.Activated:Connect(function() j.area.Visible = false end)
 		end
 	end

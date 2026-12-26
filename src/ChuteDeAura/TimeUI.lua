@@ -210,7 +210,8 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 				n+=1
 				local row=linha("Jogador_"..outro.UserId,68,AZUL)
 				texto(row,outro.DisplayName.."  @"..outro.Name,15,8,472,50,19)
-				acao(row,"CONVIDAR",513,188,AZUL,function()
+				local fechado=outro:GetAttribute("SemConvites")==true
+				acao(row,if fechado then "NÃO ACEITA" else "CONVIDAR",513,188,AZUL,if fechado then nil else function()
 					remoto:FireServer("Convidar",outro.UserId,a.id,a.k)
 				end,49,9)
 			end
