@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 13-roleta-de-craques
-ETAPA: entrega v1
+VEZ: CLAUDE
+TAREFA: 14-hud-kit
+ETAPA: tarefa
 ATUALIZADO: 2026-12-26 por Claude
