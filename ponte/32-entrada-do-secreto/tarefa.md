@@ -8,22 +8,25 @@ Vale para todo gol que dá Secreto, tenha a bola ido ao espaço ou não. O ovo r
 
 | Tempo | O que aparece | Som |
 |---|---|---|
-| 0,0 a 1,0 | A roleta de silhuetas começa a piscar rápido, como nos outros craques, e trava | cliques acelerando |
-| 1,0 a 2,2 | Corta para o **personagem do próprio jogador**, no círculo de chute, de frente e da cintura para cima. Ele olha para os lados, coça a cabeça, e 3 ou 4 **interrogações pequenas** pulam em volta da cabeça dele, como quem pergunta "o que está acontecendo?" | um "hã?" curto e um pop por interrogação |
-| 2,2 a 3,0 | As interrogações se juntam em **uma só, que cresce até tomar a tela inteira**. O miolo dela vira a passagem para a próxima imagem | subida grave e batida |
-| 3,0 a 4,2 | **Entrada do estádio** do campo atual, vista de baixo, com a câmera avançando para o portão. As luzes se apagam em sequência | torcida some, disjuntor |
-| 4,2 a 5,0 | **Breu.** O craque já está andando, mas não se vê nem a silhueta | só passos |
-| 5,0 a 7,4 | **4 lâmpadas acendem, uma a uma**, enquanto ele anda até a câmera: 1ª chuteiras, 2ª pernas, 3ª corpo e número, 4ª quase o rosto | estalo por lâmpada, cada vez mais forte |
-| 7,4 a 8,0 | Uma pausa curta. Depois todos os refletores acendem e ele aparece **por completo** | silêncio, explosão, torcida |
-| 8,0 a 12,2 | **Animação própria do craque.** O cartão (nome, SECRETO, NOVO!, ganhos) entra logo no começo | som de gol |
+| 0,0 a 2,0 | A roleta de silhuetas gira e freia | cliques |
+| 2,0 a 3,0 | Para numa **silhueta preta** e carimba **SECRETO**. Use uma silhueta genérica, igual para os seis, para não entregar quem é | batida forte |
+| 3,0 a 4,0 | Corta para o **personagem do próprio jogador**, no círculo de chute, de frente e da cintura para cima. Ele olha para os lados, coça a cabeça, e 3 ou 4 **interrogações pequenas** pulam em volta da cabeça dele | um "hã?" curto e um pop por interrogação |
+| 4,0 a 4,6 | As interrogações viram **uma só, que cresce até tomar a tela inteira** e vira a passagem para a próxima imagem | subida grave e batida |
+| 4,6 a 5,5 | **Entrada do estádio** do campo atual, vista de baixo, com a câmera avançando para o portão. As luzes se apagam | torcida some, disjuntor |
+| 5,5 a 6,1 | **Breu.** O craque já está andando, mas não se vê nem a silhueta | só passos |
+| 6,1 a 7,6 | **4 lâmpadas acendem, uma a uma**, enquanto ele anda até a câmera: 1ª chuteiras, 2ª pernas, 3ª corpo e número, 4ª quase o rosto | estalo por lâmpada, cada vez mais forte |
+| 7,6 a 8,0 | Pausa curta. Todos os refletores acendem e ele aparece **por completo** | silêncio, explosão, torcida |
+| 8,0 a 13,0 | **Animação própria do craque, 5 segundos.** O cartão (nome, SECRETO, NOVO!, ganhos) entra logo no começo | som de gol |
 
-Os tempos são o ponto de partida: ajuste o ritmo se ficar melhor, respeitando a regra do servidor abaixo. A interrogação só existe no Secreto. Antes da última luz, nada pode dizer quem é: nem nome, nem cartão, nem cor da camisa na tela.
+**Total: 13 segundos depois que o ovo abre** (3 da silhueta + 5 da entrada + 5 da animação do craque). O ovo rachando, 3,8 s, vem antes e não muda.
+
+Os três blocos (3, 5 e 5 segundos) foram definidos pelo Luis. Dentro de cada bloco, ajuste o ritmo se ficar melhor. A interrogação só existe no Secreto. Antes das lâmpadas, a tela só pode dizer que é SECRETO, nunca quem é. Nome e cartão só depois da última luz.
 
 ## Os 6 secretos e a animação de cada um
 
 São os da posição 20 de cada campo em `Config.Campos`. **O rótulo do `Elenco` engana:** `Config.Faixas` troca a raridade, e Maradonut, Mexe e Reinaldo não são secretos.
 
-Hoje três deles repetem `robo` e dois repetem `soco`. As ideias abaixo são sugestões do Claude; pode melhorar, mas as seis precisam ser bem diferentes e claras em 2 segundos.
+Hoje três deles repetem `robo` e dois repetem `soco`. As ideias abaixo são sugestões do Claude; pode melhorar, mas as seis precisam ser bem diferentes e claras. Cada uma dura 5 segundos: começo, golpe principal e pose final parada.
 
 | Campo | id | Bordão | Animação sugerida |
 |---|---|---|---|
@@ -38,7 +41,7 @@ Hoje três deles repetem `robo` e dois repetem `soco`. As ideias abaixo são sug
 
 - Função `revelar(r, placar)` do `Cliente`. O chute com e sem espaço passa por ali. Desvie só quando `Config.Raridades[craque.raridade].ordem == 6`, depois que o ovo abre.
 - Crie um módulo novo, `ReplicatedStorage.ChuteDeAura.EntradaSecreto`, com todos os tempos no topo em `-- >>> AJUSTE AQUI <<<`.
-- Reaproveite `Modelos.craque`, `AnimaCraque.andar` (caminhada), `RoletaCraque` (silhuetas e `cena:cartao`) e `Efeitos`. `cena:parar()` carimba a raridade: não chame antes da hora.
+- Reaproveite `Modelos.craque`, `AnimaCraque.andar` (caminhada), `RoletaCraque` (silhuetas e `cena:cartao`) e `Efeitos`. `cena:parar()` carimba a raridade: aqui ele entra aos 2,0 s.
 - As seis animações ficam no módulo novo. **Não troque o campo `festa`**, que também é usado pelo craque que segue o jogador e pelas silhuetas.
 - **Entrada:** portão em X do campo, Z -15 (`PilarPortao` a 15,5 studs para cada lado e `CornijaPortao` em Y 28,8). Igual nos 6 campos: `ChuteDeAura.Arquibancada.Casca` no campo 1 e `ChuteDeAuraAreas.CampoN.Estadio` nos outros. Posição a partir de `localChute()`: Z +45.
 - O streaming está ligado: peça a região antes, durante o ovo, e tenha um plano B se ela não chegar (por exemplo, um corredor montado localmente).
@@ -56,14 +59,14 @@ Hoje três deles repetem `robo` e dois repetem `soco`. As ideias abaixo são sug
 
 - O servidor solta o prêmio e **anuncia o craque para todos** em `tempoOvo + Config.tempoSilhueta(6) + 1,1` segundos. Se a cena demorar mais que isso, o nome vaza antes da revelação.
 - `Config.tempoSilhueta(6)` precisa ser igual ao tempo entre o ovo abrir e o craque aparecer por completo. Com a tabela acima, muda de 7 para **8**. Se mudar o ritmo, mude junto.
-- O cartão precisa entrar até 1 s depois de ele aparecer.
+- O cartão precisa entrar até 1 s depois de ele aparecer. Os 5 s da animação vêm depois da revelação e não entram nessa conta.
 - Se o aparelho travar, a cena segue o relógio e corta caminho; não atrasa.
-- A roleta calcula a duração por esse mesmo número: passe 1,0 s para ela no Secreto.
+- A roleta calcula a duração por esse mesmo número: passe 2,0 s para ela no Secreto.
 
 ## Casos extremos
 
 - **Repetido:** continua podendo pular com toque, clique, [E] ou X, em qualquer ponto da cena, e respeita "pular repetidos". Pulou, vai direto ao craque com o cartão.
-- **Secreto novo:** não pula.
+- **Primeira vez de cada secreto** (`r.novo`): nunca pula, nem com toque, tecla ou "pular repetidos".
 - **Passe Craques em Triplo:** `mostrarTrio` continua aparecendo depois da cena.
 - **`ui.calmo`:** sem piscar forte, com clarão e tremor fracos. Para todos, no máximo 3 piscadas de tela inteira por segundo.
 - **Fim da cena, personagem morto ou erro no meio:** câmera, luzes, sons e interface sempre voltam ao normal. `MundosCeu` e `AmbienteVoo` também mexem no `Lighting`: guarde e devolva os valores que encontrou.
@@ -87,7 +90,7 @@ Celular e console só se o Luis pedir. No painel do dono, escolha o craque como 
 
 1. Os 6 secretos, cada um no seu campo, gravados em vídeo do começo ao fim.
 2. Um chute que fura a rede e vai ao espaço e um que não vai.
-3. Repetido: deixar passar, pular no breu e usar "pular repetidos".
+3. Primeira vez: tentar pular e confirmar que não dá. Repetido: deixar passar, pular no breu e usar "pular repetidos".
 4. Triplo, se der para ligar no teste.
 5. O anúncio e o prêmio só saem depois que o craque aparece.
 6. Um Comum e um Mítico continuam iguais a antes.
