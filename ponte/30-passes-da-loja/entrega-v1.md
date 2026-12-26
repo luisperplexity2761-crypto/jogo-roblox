@@ -4,7 +4,7 @@
 - **Testado de verdade:** os 16 números do módulo batem com nome, preço e venda no Roblox; o módulo compila.
 - **Play no Studio (PC, conta do dono):** os 16 passes aparecem na loja, sem botão TEST e sem erro no Output.
 - **Não testado:** compra de verdade e o que uma conta comum vê (preço e botão BUY dos 12 novos).
-- **Falta:** enviar as 17 imagens (12 novos e 5 que já vendiam). O Luis precisa liberar `C:\jogo-roblox\assets\passes\loja` no Studio (Assistant Settings > MCP Permissions > Local file access).
+- **Imagens:** as 17 foram enviadas ao Roblox (12 novos e 5 que já vendiam). A análise do Roblox estava pendente no envio.
 - **Publicar logo:** quem comprar um dos 12 pela página do jogo antes disso só recebe depois da publicação.
 - **Teste de compra:** o Roblox dá ao dono do jogo todos os passes. Para o Luis todos aparecem como OWNED; usar outra conta. Efeito colateral: ele joga com tudo ligado, inclusive Auto Kick e Double Speed (dá para desligar na loja).
 - **Preço a rever:** Full Bundle (85) inclui Double Coins (149) e Double Training (199), então custa menos que qualquer um dos dois.
