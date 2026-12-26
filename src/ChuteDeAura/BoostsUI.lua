@@ -1,4 +1,5 @@
--- Janela BOOSTS, aberta pelo botao da cadeira de treino. Cada cartao vende so o proximo nivel.
+-- Onde os boosts de Robux sao vendidos: a janela da cadeira (so forca) e uma secao na aba PASSES (os outros).
+-- Os pop-ups do chute, do espaco e do gol ficam em OfertasUI e usam preco, pode e comprar daqui.
 -- Aqui so pedimos a compra: quem confere no Roblox e liga o boost e o servidor (Extras).
 local Players = game:GetService("Players")
 local Marketplace = game:GetService("MarketplaceService")
@@ -8,128 +9,168 @@ local Passes = require(script.Parent.Passes)
 local Kit = require(script.Parent.Kit)
 
 local BoostsUI = {}
-local VERDE, CINZA, ROXO = Color3.fromRGB(40, 185, 75), Color3.fromRGB(95, 100, 125), Color3.fromRGB(150, 70, 235)
-local OURO = Color3.fromRGB(255, 225, 90)
+local NA_CADEIRA, NA_LOJA = { "Treino", "Chute" }, { "Tudo", "Moedas", "Sorte" } -- >>> AJUSTE AQUI <<< onde cada um aparece
+local VERDE, CINZA, ROXO, LARANJA = Color3.fromRGB(40, 185, 75), Color3.fromRGB(95, 100, 125), Color3.fromRGB(150, 70, 235), Color3.fromRGB(240, 130, 20)
 local DA_LOJA = { Chute = "PasseForca", Treino = "PasseTreino", Moedas = "PasseMoedas", Sorte = "PasseSorte" }
+local jogador, estudio = Players.LocalPlayer, RunService:IsStudio()
 
 -- fora do Studio so aparece o tipo que ja tem algum passe criado
 local function aVenda(tipo)
-	if RunService:IsStudio() then
+	if estudio then
 		return true
 	end
-	for _, nivel in tipo.niveis do
-		if nivel.id > 0 then
+	for _, passe in Boosts.passesDe(tipo) do
+		if passe.id > 0 then
 			return true
 		end
 	end
 	return false
 end
 function BoostsUI.temAlgum()
-	for _, tipo in Boosts.Tipos do
-		if aVenda(tipo) then
+	for _, id in NA_CADEIRA do
+		if aVenda(Boosts.achar(id)) then
 			return true
 		end
 	end
 	return false
 end
 
-local precos = {} -- id do passe -> preco real
-local function buscarPreco(id, pronto)
-	if precos[id] ~= nil then
-		return
-	end
-	precos[id] = false -- ja esta perguntando
-	task.spawn(function()
-		local ok, info = pcall(function()
-			return Marketplace:GetProductInfoAsync(id, Enum.InfoType.GamePass)
+-- preco real, que vem do Roblox; nil enquanto nao chega. No Studio, passe sem numero usa o preco sugerido
+local precos, ouvintes = {}, {}
+function BoostsUI.aoMudarPreco(f)
+	table.insert(ouvintes, f)
+end
+function BoostsUI.preco(passe)
+	if passe.id == 0 then
+		return if estudio then passe.preco else nil
+	elseif precos[passe.id] == nil then
+		precos[passe.id] = false -- ja esta perguntando
+		task.spawn(function()
+			local ok, info = pcall(function()
+				return Marketplace:GetProductInfoAsync(passe.id, Enum.InfoType.GamePass)
+			end)
+			precos[passe.id] = if ok and info and info.PriceInRobux then info.PriceInRobux else nil
+			if precos[passe.id] then
+				for _, f in ouvintes do
+					f()
+				end
+			end
 		end)
-		if ok and info and info.PriceInRobux then
-			precos[id] = info.PriceInRobux
-			pronto()
+	end
+	return precos[passe.id] or nil
+end
+
+function BoostsUI.pode(tipo, passe)
+	if passe.id == 0 then
+		return estudio
+	end
+	return not tipo.sorte or jogador:GetAttribute("SorteLiberada") == true
+end
+function BoostsUI.comprar(tipo, passe)
+	if not BoostsUI.pode(tipo, passe) then
+		return
+	elseif passe.id == 0 then
+		script.Parent.Remotos:WaitForChild("Extras"):FireServer(if passe == tipo.direto then "BoostDireto" else "Boost", tipo.id)
+	else
+		Marketplace:PromptGamePassPurchase(jogador, passe.id)
+	end
+end
+-- a oferta do x5 direto, se ela puder ser comprada
+function BoostsUI.oferta(tipo)
+	local direto, soma = Boosts.oferta(jogador, tipo, BoostsUI.preco)
+	if direto and BoostsUI.pode(tipo, direto) then
+		return direto, soma
+	end
+	return nil
+end
+
+-- cartao com o proximo nivel e, embaixo, o x5 direto com desconto
+local function cartaoDe(grade, ordem, tipo, produto, CORES)
+	local b, t, cartao = produto(grade, ordem, tipo.icone, "", CORES[tipo.cor])
+	cartao.Name, b.Name = tipo.atributo, "Comprar"
+	local selo = Kit.texto(cartao, { Name = "Vezes", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 8), Size = UDim2.fromOffset(90, 52), TextSize = 44, TextColor3 = Color3.fromRGB(255, 225, 90), ZIndex = 3 })
+	local d = Kit.botao(cartao, { Name = "Direto", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 64) }, LARANJA, 17)
+	local function pintar()
+		local agora, nivel = Boosts.vezes(jogador, tipo.id), Boosts.proximo(jogador, tipo)
+		selo.Text = "x" .. (if nivel then nivel.vezes else agora)
+		local linhas = { tipo.nome, tipo.texto }
+		if nivel and agora > 1 then
+			linhas[2] = `Agora x{agora} → x{nivel.vezes}`
+		elseif not nivel then
+			linhas[2] = `Você já tem x{agora}!`
+		end
+		local passe = DA_LOJA[tipo.id]
+		if passe and Passes.tem(jogador, passe) then
+			table.insert(linhas, `Com a loja: x{(if nivel then nivel.vezes else agora) * 2}`)
+		end
+		t.Text = table.concat(linhas, "\n")
+		if not nivel then
+			b.Text, b.BackgroundColor3 = "NÍVEL MÁXIMO", CINZA
+		elseif nivel.id == 0 then
+			b.Text, b.BackgroundColor3 = if estudio then `TESTAR x{nivel.vezes}\n({nivel.preco} Robux)` else "EM BREVE", if estudio then ROXO else CINZA
+		elseif not BoostsUI.pode(tipo, nivel) then
+			b.Text, b.BackgroundColor3 = "INDISPONÍVEL\nNA SUA REGIÃO", CINZA
 		else
-			precos[id] = nil
+			local preco = BoostsUI.preco(nivel)
+			b.Text, b.BackgroundColor3 = if preco then `x{nivel.vezes}\n{preco} Robux` else "COMPRAR", VERDE
+		end
+		local direto, soma = BoostsUI.oferta(tipo)
+		d.Visible = direto ~= nil
+		b.Position = UDim2.new(0.5, 0, 1, if direto then -82 else -44)
+		if direto then
+			d.Text = `x{direto.vezes} DIRETO\nde {soma} por {BoostsUI.preco(direto)} Robux`
+		end
+	end
+	for _, nome in Boosts.Atributos do
+		jogador:GetAttributeChangedSignal(nome):Connect(pintar)
+	end
+	for _, nome in { "SorteLiberada", DA_LOJA[tipo.id] or "PassePacote" } do
+		jogador:GetAttributeChangedSignal(nome):Connect(pintar)
+	end
+	BoostsUI.aoMudarPreco(pintar)
+	pintar()
+	b.Activated:Connect(function()
+		local nivel = Boosts.proximo(jogador, tipo)
+		if nivel then
+			BoostsUI.comprar(tipo, nivel)
 		end
 	end)
+	d.Activated:Connect(function()
+		local direto = BoostsUI.oferta(tipo)
+		if direto then
+			BoostsUI.comprar(tipo, direto)
+		end
+	end)
+end
+local function fileira(pai, ordem, nome, ids, gradeDeProdutos, produto, CORES)
+	local tipos = {}
+	for _, id in ids do
+		local tipo = Boosts.achar(id)
+		if aVenda(tipo) then
+			table.insert(tipos, tipo)
+		end
+	end
+	if #tipos == 0 then
+		return
+	end
+	local grade = gradeDeProdutos(pai, ordem, nome)
+	grade.UIGridLayout.CellSize = UDim2.fromOffset(if #ids == 2 then 330 else 232, 336)
+	for i, tipo in tipos do
+		cartaoDe(grade, i, tipo, produto, CORES)
+	end
 end
 
 -- pecas da Interface: janela(id, titulo, icone, cores), gradeDeProdutos(pai, ordem, nome) e produto(pai, ordem, icone, texto, cores)
 function BoostsUI.iniciar(janela, gradeDeProdutos, produto, CORES, verChances)
-	local jogador = Players.LocalPlayer
-	local area, conteudo = janela("boosts", "BOOSTS", "fogo", CORES.laranja)
-	-- chute e sorte mudam a chance dos craques: as porcentagens precisam estar a um toque da compra
+	local area, conteudo = janela("boosts", "BOOSTS DE FORÇA", "fogo", CORES.laranja)
+	-- chute mais forte muda a chance dos craques: as porcentagens precisam estar a um toque da compra
 	local chances = Kit.botao(area.Fundo.Topo, { Name = "VerChances", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -78, 0.5, 0), Size = UDim2.fromOffset(196, 50), Text = "VER CHANCES" }, Color3.fromRGB(30, 125, 235), 19)
 	chances.Activated:Connect(verChances)
-
-	-- liga o cartao de um tipo; selo e o "x3" grande
-	local function ligar(tipo, b, t, selo)
-		local function pintar()
-			local agora, nivel = Boosts.vezes(jogador, tipo.id), Boosts.proximo(jogador, tipo)
-			selo.Text = "x" .. (if nivel then nivel.vezes else agora)
-			local linhas = { tipo.nome, tipo.texto }
-			if nivel and agora > 1 then
-				linhas[2] = `Agora x{agora} → x{nivel.vezes}`
-			elseif not nivel then
-				linhas[2] = `Você já tem x{agora}!`
-			end
-			local passe = DA_LOJA[tipo.id]
-			if passe and Passes.tem(jogador, passe) then
-				table.insert(linhas, `Com a loja: x{(if nivel then nivel.vezes else agora) * 2}`)
-			end
-			t.Text = table.concat(linhas, "\n")
-			if not nivel then
-				b.Text, b.BackgroundColor3 = "NÍVEL MÁXIMO", CINZA
-			elseif nivel.id == 0 then
-				b.Text, b.BackgroundColor3 = if RunService:IsStudio() then `TESTAR\n({nivel.preco} Robux)` else "EM BREVE", if RunService:IsStudio() then ROXO else CINZA
-			elseif tipo.sorte and jogador:GetAttribute("SorteLiberada") ~= true then
-				b.Text, b.BackgroundColor3 = "INDISPONÍVEL\nNA SUA REGIÃO", CINZA
-			else
-				b.Text, b.BackgroundColor3 = if precos[nivel.id] then `COMPRAR\n{precos[nivel.id]} Robux` else "COMPRAR", VERDE
-				buscarPreco(nivel.id, function() pintar() end)
-			end
-		end
-		for _, nome in Boosts.Atributos do
-			jogador:GetAttributeChangedSignal(nome):Connect(pintar)
-		end
-		for _, nome in { "SorteLiberada", DA_LOJA[tipo.id] or "SorteLiberada" } do
-			jogador:GetAttributeChangedSignal(nome):Connect(pintar)
-		end
-		pintar()
-		b.Activated:Connect(function()
-			local nivel = Boosts.proximo(jogador, tipo)
-			if not nivel then
-				return
-			elseif nivel.id == 0 then
-				if RunService:IsStudio() then
-					script.Parent.Remotos:WaitForChild("Extras"):FireServer("Boost", tipo.id)
-				end
-			elseif not tipo.sorte or jogador:GetAttribute("SorteLiberada") == true then
-				Marketplace:PromptGamePassPurchase(jogador, nivel.id)
-			end
-		end)
-	end
-
-	-- "Tudo" em destaque, na largura toda
-	local tudo = Boosts.achar("Tudo")
-	if aVenda(tudo) then
-		local cartao = Kit.placa(conteudo, CORES[tudo.cor], { Name = tudo.atributo, LayoutOrder = 1, Size = UDim2.new(1, -10, 0, 118) }, { studs = 0.55, borda = 4, anel = 3, raio = 10 })
-		Kit.raios(cartao, 140, UDim2.fromOffset(70, 59))
-		Kit.flutuar(Kit.icone(cartao, tudo.icone, { Position = UDim2.fromOffset(22, 11), Size = UDim2.fromOffset(96, 96) }))
-		local selo = Kit.texto(cartao, { Name = "Vezes", Position = UDim2.fromOffset(122, 0), Size = UDim2.new(0, 100, 1, 0), TextSize = 54 })
-		local t = Kit.texto(cartao, { Position = UDim2.fromOffset(228, 8), Size = UDim2.new(1, -444, 1, -16), TextSize = 19, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left })
-		local b = Kit.botao(cartao, { Name = "Comprar", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(194, 74) }, VERDE, 21)
-		ligar(tudo, b, t, selo)
-	end
-	local grade = gradeDeProdutos(conteudo, 2, "PARA SEMPRE - MULTIPLICA COM A LOJA")
-	grade.UIGridLayout.CellSize, grade.UIGridLayout.CellPadding = UDim2.fromOffset(172, 260), UDim2.fromOffset(10, 10) -- quatro cartoes numa fileira
-	for i, tipo in Boosts.Tipos do
-		if tipo.id ~= "Tudo" and aVenda(tipo) then
-			local b, t, cartao = produto(grade, i, tipo.icone, "", CORES[tipo.cor])
-			cartao.Name, b.Name = tipo.atributo, "Comprar"
-			b.Corpo.Face.Rotulo.TextSize = 16
-			local selo = Kit.texto(cartao, { Name = "Vezes", AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -12, 0, 8), Size = UDim2.fromOffset(74, 46), TextSize = 38, TextColor3 = OURO, ZIndex = 3 })
-			ligar(tipo, b, t, selo)
-		end
-	end
+	fileira(conteudo, 1, "PARA SEMPRE - MULTIPLICA COM A LOJA", NA_CADEIRA, gradeDeProdutos, produto, CORES)
+end
+-- secao no alto da aba PASSES (que ja tem o botao VER CHANCES)
+function BoostsUI.naLoja(conteudo, ordem, gradeDeProdutos, produto, CORES)
+	fileira(conteudo, ordem, "BOOSTS ATÉ x5", NA_LOJA, gradeDeProdutos, produto, CORES)
 end
 
 return BoostsUI

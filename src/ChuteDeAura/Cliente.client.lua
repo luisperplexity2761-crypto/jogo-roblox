@@ -9,6 +9,7 @@ local Config = require(pasta:WaitForChild("Config"))
 local Clube = require(pasta:WaitForChild("Clube"))
 local Modelos = require(pasta:WaitForChild("Modelos"))
 local Interface = require(pasta:WaitForChild("Interface"))
+local Ofertas = require(pasta:WaitForChild("OfertasUI")) -- pop-ups dos boosts de Robux
 local Efeitos = require(pasta:WaitForChild("Efeitos"))
 local Goleiro = require(pasta:WaitForChild("Goleiro"))
 local AberturaOvo = require(pasta:WaitForChild("AberturaOvo"))
@@ -21,6 +22,8 @@ local VooEspacial = require(pasta:WaitForChild("VooEspacial"))
 local PlacarSorte = require(pasta:WaitForChild("PlacarSorte"))
 local AnimaCraque = require(pasta:WaitForChild("AnimaCraque"))
 local RoletaCraque = require(pasta:WaitForChild("RoletaCraque"))
+local Passes = require(pasta:WaitForChild("Passes"))
+local Auras = require(game:GetService("ReplicatedStorage"):WaitForChild("SistemaAuras"):WaitForChild("AurasCliente"))
 local remotos = pasta:WaitForChild("Remotos")
 local ctxChute = pasta:WaitForChild("ContextoChute")
 local ctxVoo = pasta:WaitForChild("ContextoVoo")
@@ -69,6 +72,7 @@ local toqueDirecao = 0
 local tremor = 0
 local versao = 0
 local goleiro -- criado mais abaixo
+local emRaspao = false
 local goleiroPreso = nil -- posicao do goleiro enquanto ele segura a bola
 
 -- sons -------------------------------------------------------------
@@ -174,8 +178,18 @@ local function travar(sim)
 	end
 end
 
+local ouvindoPular = nil
+local function pararDePular()
+	if ouvindoPular then
+		ouvindoPular:Disconnect()
+		ouvindoPular = nil
+	end
+	ui.dicaPular(false)
+end
+
 local function liberar()
 	estado = "livre"
+	pararDePular()
 	goleiroPreso, vooGoleiro = nil, nil
 	ctxVoo.Enabled = false
 	ui.setas.Visible = false
@@ -197,19 +211,21 @@ local function noCirculo()
 end
 
 -- chute ------------------------------------------------------------
-acaoChute.Pressed:Connect(function()
+local soltarEm = nil -- passes de chute perfeito e automatico: ponto da barra em que o chute sai sozinho
+local function carregar(sozinho)
 	if estado ~= "livre" or ui.gui:GetAttribute("JanelaAberta") or jogador:GetAttribute("MundoTreino") or not noCirculo() then
 		return
 	end
+	soltarEm = if Passes.ativo(jogador, "PassePerfeito") then (Config.ArcoIrisMin + Config.ArcoIrisMax) / 2 elseif sozinho then 0.6 + math.random() * 0.36 else nil
 	fovCampo = cam().FieldOfView
 	estado = "carregando"
 	inicioCarga = os.clock()
 	ui.barra.Visible = true
 	Poses.tocar(jogador.Character, "carregar")
 	remotos.Carregar:FireServer()
-end)
+end
 
-acaoChute.Released:Connect(function()
+local function soltar()
 	if estado ~= "carregando" then
 		return
 	end
@@ -222,7 +238,27 @@ acaoChute.Released:Connect(function()
 			liberar()
 		end
 	end)
+end
+
+acaoChute.Pressed:Connect(function() carregar(false) end)
+acaoChute.Released:Connect(function()
+	if not soltarEm then
+		soltar()
+	end
 end)
+
+-- passe de chute automatico: parado no circulo, chuta de novo sozinho. Andar ou abrir uma janela interrompe.
+local paradoDesde = os.clock()
+local function chutarSozinho()
+	local hum = jogador.Character and jogador.Character:FindFirstChildOfClass("Humanoid")
+	if estado ~= "livre" or not hum or hum.MoveDirection.Magnitude > 0.05 or not Passes.ativo(jogador, "PasseAutoChute")
+		or jogador:GetAttribute("NaCadeira") or not noCirculo() then
+		paradoDesde = os.clock()
+	elseif os.clock() - paradoDesde > 1.2 then
+		paradoDesde = os.clock()
+		carregar(true)
+	end
+end
 
 local function dedo(botao, valor)
 	botao.MouseButton1Down:Connect(function() toqueDirecao = valor end)
@@ -251,8 +287,19 @@ local function revelar(r, placar)
 	local total = Config.tempoOvo(ordem)
 	local batidas = math.clamp(ordem, 3, 5)
 	local intervalo = total / (batidas + 0.7)
-	-- craque repetido: o ajuste "pular repetidos" vai direto para ele
+	-- craque repetido: um toque (ou o ajuste "pular repetidos") vai direto para ele
 	local pular = not r.novo and ui.pularRepetidos == true
+	if not r.novo and not pular then
+		local desdeQuando = os.clock()
+		ui.dicaPular(true)
+		ouvindoPular = UserInputService.InputBegan:Connect(function(i)
+			local vale = i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 or i.KeyCode == Enum.KeyCode.E or i.KeyCode == Enum.KeyCode.ButtonX
+			if vale and os.clock() - desdeQuando > 0.3 then
+				pular = true
+				pararDePular()
+			end
+		end)
+	end
 	placar = placar or PlacarSorte.nova(ui)
 	if (r.furo or 0) > 0 then
 		placar:reduzir(r.mult)
@@ -453,6 +500,7 @@ local function revelar(r, placar)
 			ui.voarMoedas(5 + ordem * 2)
 		end
 	end
+	pararDePular()
 	placar:esconder()
 	cena:limpar()
 	modelo:Destroy()
@@ -461,10 +509,6 @@ local function revelar(r, placar)
 		Poses.tocar(jogador.Character, "comemorar")
 	end
 	festaPet[jogador] = os.clock()
-	if r.subiuAura then
-		ui.mostrarFaixa("⚡ SUA AURA EVOLUIU! ⚡", Color3.fromRGB(110, 235, 255))
-		tocar("torcida", 1.2)
-	end
 end
 
 -- a rede com fisica do campo em que estou; troca quando mudo de campo
@@ -499,7 +543,7 @@ local function voar(dados)
 	travar(true)
 	local bola = Modelos.bola(1.6, dados.dourada, dados.area)
 	bola.Parent = efeitos
-	local cor = if dados.arcoIris then Color3.fromRGB(255, 110, 225) elseif dados.dourada then Color3.fromRGB(255, 200, 50) elseif dados.perfeito then Color3.fromRGB(80, 255, 150) else Config.Auras[math.max(Config.nivelAura(jogador:GetAttribute("Aura") or 0), 1)].cor
+	local cor = if dados.arcoIris then Color3.fromRGB(255, 110, 225) elseif dados.dourada then Color3.fromRGB(255, 200, 50) elseif dados.perfeito then Color3.fromRGB(80, 255, 150) else Auras.cor(jogador)
 	local aneis = {}
 	for i, p in Config.PosicaoAneis do
 		if not dados.super and p < Config.fimVoo(dados.forca) then
@@ -572,6 +616,63 @@ local function voar(dados)
 	local x, p, enviado = 0, 0, 0
 	local mudancas = {}
 	local duracao, fim = dados.duracao or Config.duracaoVoo(dados.forca), Config.fimVoo(dados.forca)
+	-- Somente a imagem desacelera. A direção e o placar continuam no relógio do servidor.
+	local function toquePossivel(lateral, gx)
+		if ui.calmo or dados.super or fim ~= 1 or not rede then return nil end
+		if Areas.julgar(dados.forca,lateral,gx,alcance) ~= "GOL" then return nil end
+		local poder = Passes.poderDoChute(jogador, Config.ForcaInicial)
+		if not Goleiro.raspao(dados,math.abs(lateral-gx),poder,Areas.Areas[campo].goleiro,Areas.AlcanceNormal) then return nil end
+		local lado = if lateral >= gx then 1 else -1
+		local alvo = posicaoBola(1,lateral,dados.forca)
+		local raio = if bola.PrimaryPart then bola.PrimaryPart.Size.X/2 else 1.6
+		return {lado=lado,ponto=alvo + Vector3.new(-lado*(raio-0.075),0.25,1.55)}
+	end
+	local toque, ultimaPos
+	local function mostrarToque(info, origem, destino, gx)
+		local cameraInicial, zoom = cam().CFrame, cam().FieldOfView
+		local lado = info.lado
+		local contato = destino + Vector3.new(0,0.25,1.55)
+		local quadro = cam().ViewportSize
+		local recuo = 5.7 / math.clamp(quadro.X/math.max(1,quadro.Y),0.55,1)
+		local angulo = Vector3.new(-0.32*lado,0.56,0.76).Unit
+		local tempo, anterior, bateu = 0, -0.16, false
+		local function suavizar(t)
+			t = math.clamp(t,0,1)
+			return t*t*(3-2*t)
+		end
+		goleiro.salto = nil
+		goleiro:mirar(0.16,destino,gx,false,info)
+		while tempo < 1.06 and bola.Parent do
+			local dt = RunService.RenderStepped:Wait()
+			if resultado and not resultado.gol then return end
+			tempo = math.min(1.06,tempo+dt)
+			if not bateu and tempo >= 0.62 then
+				if not resultado and os.clock()-dados.inicio-duracao < 1.25 then
+					tempo = 0.61
+				elseif not resultado then
+					return
+				else
+					tempo, bateu = 0.62,true
+				end
+			end
+			local a = math.min(tempo/0.62,1)
+			local b = math.max(0,(tempo-0.62)/0.44)
+			local progresso = 1-(1-a)^2
+			local relogio = -0.16*(1-progresso) + 0.095*b
+			goleiro.salto.t = anterior
+			goleiro:atualizar(math.max(0,relogio-anterior),gx,false)
+			anterior = relogio
+			local pos = origem:Lerp(contato,progresso):Lerp(destino,b*b)
+			pos += Vector3.new(lado*0.12,0.09,0)*math.sin(math.pi*b)
+			bola:PivotTo(CFrame.new(pos)*CFrame.Angles(-30+(pos.Z-destino.Z)*30/Config.Comprimento,0,0))
+			local abrir = suavizar((b-0.28)/0.72)
+			local mira = info.ponto:Lerp(pos,0.18+abrir*0.56)
+			local olho = mira + angulo*(recuo+abrir*4.5+0.8*(1-a))
+			posicionar(olho,mira,35+abrir*16)
+			misturar(cameraInicial,zoom,tempo/0.54)
+			if tempo == 0.62 then tocar("bate",1.28) end
+		end
+	end
 	vooGoleiro = if dados.super then nil else { mudancas = mudancas, t = 0, inicio = dados.inicio, duracao = duracao, defesa = dados.defesa }
 	t = 0
 	while p < fim do
@@ -595,7 +696,15 @@ local function voar(dados)
 		end
 		local visto = tempoVisto(t)
 		local pv = math.min(visto / duracao, fim)
+		if vooGoleiro and p > 0.90 then
+			toque = toquePossivel(x,goleiroEm(duracao))
+			if toque then
+				local k = (p-0.9)*10
+				pv -= (7/Config.Comprimento)*k*k
+			end
+		end
 		local pos = if dados.super then inicioBola:Lerp(posicaoBola(1, 0, dados.forca), pv) else posicaoBola(pv, if visto < t then Config.simularX(mudancas, visto) else x, dados.forca)
+		ultimaPos = pos
 		for i, m in aneis do
 			m:PivotTo(m:GetPivot() * CFrame.Angles(0, 0, dt * 1.6))
 			if antes < Config.PosicaoAneis[i] and p >= Config.PosicaoAneis[i] then
@@ -616,7 +725,9 @@ local function voar(dados)
 		local falta = (1 - p) * duracao
 		local xGoleiro = if vooGoleiro then goleiroEm(duracao) else Areas.goleiroX(dados.inicio + duracao, campo)
 		if fim == 1 and falta > 0 and falta < 0.6 and math.abs(x - xGoleiro) < 18 then
-			goleiro:mirar(falta, posicaoBola(1, x, dados.forca), xGoleiro, not dados.super and Areas.julgar(dados.forca, x, xGoleiro, alcance) == "DEFENDEU")
+			local previsao = toquePossivel(x,xGoleiro)
+			local resto = if previsao then falta + 0.16*math.max(0,1-falta/0.48) else falta
+			goleiro:mirar(resto, posicaoBola(1, x, dados.forca), xGoleiro, not dados.super and Areas.julgar(dados.forca, x, xGoleiro, alcance) == "DEFENDEU",previsao)
 		end
 		tremor = math.max(tremor - dt * 1.8, 0)
 		-- amassa no contato, estica na saida e volta ao normal
@@ -646,9 +757,15 @@ local function voar(dados)
 		tocar("racha", 0.8)
 		particulas(final, Color3.fromRGB(255, 170, 60), 18, 0.8, 22)
 	end
+	local function limparRastro()
+		if apagarRastro then
+			apagarRastro()
+			apagarRastro = nil
+		end
+	end
 	local cena -- a festa comeca na hora; o servidor confirma logo depois
 	local function comecarFesta()
-		apagarRastro()
+		limparRastro()
 		cena = FestaGol.nova({
 			rede = rede, bola = bola, gol = gol, cor = cor, x = x, perfeito = dados.perfeito, dourada = dados.dourada, ui = ui, pasta = efeitos,
 			furo = dados.furo, quase = dados.quase, super = dados.super,
@@ -658,7 +775,15 @@ local function voar(dados)
 		})
 	end
 	if desfecho == "GOL" and rede then
-		comecarFesta()
+		if toque and ultimaPos then
+			limparRastro()
+			emRaspao = true
+			tremor = 0
+			local ok, erro = xpcall(mostrarToque,debug.traceback,toque,ultimaPos,final,goleiroEm(duracao))
+			emRaspao = false
+			if not ok then warn("Raspão na luva",erro) end
+		end
+		if not resultado or resultado.gol then comecarFesta() end
 	end
 	local espera = os.clock()
 	while (not resultado and os.clock() - espera < 2) or os.clock() - espera < 0.25 do
@@ -731,11 +856,13 @@ local function voar(dados)
 			local cancelado
 			tremor = 0
 			if VooEspacial.exibir and r.plano then
+				Ofertas.espaco(campo)
 				placar,cancelado = VooEspacial.exibir({
 					plano=r.plano,bola=bola,furo=r.furo,mult=r.mult,fatorSorte=r.fatorSorte,recorde=r.recorde,
 					cor=cor,ui=ui,pasta=efeitos,destino=destino,
 					camFinal=destino+Vector3.new(0,1.5,15),tocar=tocar,
 				})
+				Ofertas.esconder("Sorte")
 			else
 				warn("[ChuteDeAura] Plano ou controlador de voo indisponível")
 			end
@@ -747,6 +874,7 @@ local function voar(dados)
 		end
 		bola:Destroy()
 		revelar(r, placar)
+		Ofertas.gol(r.moedas)
 		-- a rede furada se costura sozinha (ou antes, se vier outro chute)
 		if rede and rede.furou then
 			local furada = rede
@@ -758,20 +886,21 @@ local function voar(dados)
 		end
 	else
 		tremor = 0
-		ui.mostrarTitulo("QUASE!", MOTIVOS[r.motivo] .. `\n+{r.moedas} moedas`, Color3.fromRGB(255, 130, 100), 1.6)
+		local titulo, motivo = "QUASE!", MOTIVOS[r.motivo]
+		if r.motivo == "DEFENDEU" and dados.defesa and dados.defesa.certeiro then
+			local a = Areas.Areas[campo]
+			titulo = "GOLEIRO MAIS FORTE!"
+			motivo = `{a.craque} tem força {Areas.curto(a.goleiro)} e você tem {Areas.curto(Passes.poderDoChute(jogador, Config.ForcaInicial))}. Treine mais!`
+		end
+		ui.mostrarTitulo(titulo, motivo .. `\n+{r.moedas} moedas`, Color3.fromRGB(255, 130, 100), if titulo == "QUASE!" then 1.6 else 2.4)
 		task.wait(0.9)
 	end
 end
 
 local function atualizar()
-	local moedas, aura = jogador:GetAttribute("Moedas") or 0, jogador:GetAttribute("Aura") or 0
+	local moedas = jogador:GetAttribute("Moedas") or 0
 	local sorte, seq = jogador:GetAttribute("Sorte") or 0, jogador:GetAttribute("Sequencia") or 0
-	local n = Config.nivelAura(aura)
-	ui.atualizarPlacar(moedas, n, seq)
-	local atual, proxima = Config.Auras[n], Config.Auras[n + 1]
-	local parte = if proxima then (aura - atual.minimo) / (proxima.minimo - atual.minimo) else 1
-	TweenService:Create(ui.auraBarra, TweenInfo.new(0.4), { Size = UDim2.fromScale(parte, 1) }):Play()
-	ui.auraMeta.Text = if proxima then `Faltam {proxima.minimo - aura} de aura para {proxima.nome}` else `{aura} de aura • nível máximo!`
+	ui.atualizarPlacar(moedas, jogador:GetAttribute("Cristais") or 0, seq, Auras.equipada(jogador))
 	local maxima = sorte >= Config.SorteMaxima
 	ui.sorte.Text = if maxima then "🍀 SORTE MÁXIMA" else `🍀 SORTE Nv {sorte}\n💵 {TelaExtra.curto(Config.custoSorte(sorte))}`
 	ui.podeMelhorar(not maxima and moedas >= Config.custoSorte(sorte))
@@ -784,7 +913,17 @@ local function atualizar()
 	ui.painelTitulo.Text = `ÁLBUM DE CRAQUES  {tem}/{#Config.Craques}`
 	ui.mostrarChances(campo or 1, jogador:GetAttribute("MultSorte") or 1, Config.GarantiaEpico - (jogador:GetAttribute("SemEpico") or 0))
 end
-jogador.AttributeChanged:Connect(atualizar)
+-- varios atributos mudam juntos (a colecao inteira ao entrar): redesenha uma vez so
+local vaiAtualizar = false
+jogador.AttributeChanged:Connect(function()
+	if not vaiAtualizar then
+		vaiAtualizar = true
+		task.defer(function()
+			vaiAtualizar = false
+			atualizar()
+		end)
+	end
+end)
 atualizar()
 
 ui.sorte.Activated:Connect(function() remotos.Melhorar:FireServer() end)
@@ -890,52 +1029,6 @@ do
 end
 goleiro = goleiros[1]
 
--- aura de cada jogador (todos veem); cresce enquanto voce carrega o chute
-local auras = {}
-local function removerAura(p)
-	if auras[p] then
-		auras[p].obj:destruir()
-		auras[p] = nil
-	end
-end
-Players.PlayerRemoving:Connect(removerAura)
-local VERDE = Color3.fromRGB(70, 255, 130)
-local function atualizarAura(p, dt)
-	local char = p.Character
-	local raiz = char and char:FindFirstChild("HumanoidRootPart")
-	local nivel = Config.nivelAura(p:GetAttribute("Aura") or 0)
-	local carga = p == jogador and estado == "carregando"
-	if carga then
-		nivel = math.max(nivel, 2)
-	end
-	local a = auras[p]
-	if a and (a.char ~= char or a.nivel ~= nivel or not raiz) then
-		removerAura(p)
-		a = nil
-	end
-	if not a and raiz and nivel >= 2 then
-		local obj = Efeitos.aura(char, nivel)
-		if obj then
-			a = { char = char, nivel = nivel, obj = obj }
-			auras[p] = a
-		end
-	end
-	if a then
-		local cor = Config.Auras[nivel].cor
-		if carga then
-			local forca = Config.forca(os.clock() - inicioCarga)
-			a.obj.forca = 1 + math.floor(forca * 6) / 6 * 1.3
-			if forca >= Config.PerfeitoMin and forca <= Config.PerfeitoMax then
-				cor = VERDE
-			end
-		else
-			a.obj.forca = 1
-		end
-		a.obj:mudarCor(cor)
-		a.obj:atualizar(dt)
-	end
-end
-
 -- a bola-ovo espera no meio do circulo e treme enquanto voce carrega
 local bolaParada, paradaDe
 local function trocarParada() -- cada area tem o seu ovo
@@ -1003,29 +1096,37 @@ RunService.RenderStepped:Connect(function(dt)
 			goleiro = goleiros[campo]
 		end
 	end
-	goleiro:atualizar(dt, goleiroAgora(dt), goleiroPreso ~= nil)
+	if not emRaspao then goleiro:atualizar(dt, goleiroAgora(dt), goleiroPreso ~= nil) end
 
 	if estado == "carregando" then
 		ui.ponteiro.Position = UDim2.fromScale(Config.forca(os.clock() - inicioCarga), 0.5)
+		if soltarEm and os.clock() - inicioCarga >= soltarEm * Config.SubidaBarra then
+			soltar()
+		end
 	end
+	chutarSozinho()
 	local perto = noCirculo()
+	Ofertas.naBarra(perto and (estado == "livre" or estado == "carregando") and not ui.gui:GetAttribute("JanelaAberta") and not ui.gui:GetAttribute("ListaAreas") and not jogador:GetAttribute("MundoTreino"), estado == "carregando")
 	ui.chutar.Visible = estado == "livre" or estado == "carregando"
 	ui.chutar.BackgroundColor3 = if perto then Color3.fromRGB(30, 165, 235) else Color3.fromRGB(95, 100, 125)
 	if jogador:GetAttribute("MundoTreino") then
 		local ganho=jogador:GetAttribute("GanhoIlha")
 		ui.chutar.Text=if ganho then "+"..ganho.." PODER POR SÉRIE" else "ENTRE NO CÍRCULO DE TREINO"
 	elseif estado == "carregando" then
-		ui.chutar.Text = "SOLTE NO VERDE!"
+		ui.chutar.Text = if soltarEm then "DEIXA COMIGO!" else "SOLTE NO VERDE!"
 	elseif perto then
 		local modo = UserInputService.PreferredInput
-		local super = if Config.superChute(jogador:GetAttribute("Poder") or 1, campo) then "SUPERCHUTE\n" else ""
+		local poder = Passes.poderDoChute(jogador, Config.ForcaInicial)
+		local super = if Config.superChute(poder, campo) then "SUPERCHUTE\n" elseif Areas.goleiroMaisForte(campo, poder) then `PRECISA DE FORÇA {Areas.curto(Areas.Areas[campo].goleiro)}\n` else ""
 		ui.chutar.Text = super .. if modo == Enum.PreferredInput.Touch then "SEGURE PARA CHUTAR" elseif modo == Enum.PreferredInput.Gamepad then "SEGURE [X]" else "SEGURE [E]"
 	else
 		ui.chutar.Text = "VÁ ATÉ O CÍRCULO"
 	end
 
+	-- auras de todos; a deste jogador cresce enquanto ele carrega o chute
+	local carga = if estado == "carregando" then Config.forca(os.clock() - inicioCarga) else nil
+	Auras.quadro(dt, carga, carga ~= nil and carga >= Config.PerfeitoMin and carga <= Config.PerfeitoMax, ui.calmo)
 	for _, p in Players:GetPlayers() do
-		atualizarAura(p, dt)
 		local raiz = p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 		for slot,grupo in pets do
 		local id=p:GetAttribute(if slot==1 then "Craque" else "Reserva"..(slot-1))

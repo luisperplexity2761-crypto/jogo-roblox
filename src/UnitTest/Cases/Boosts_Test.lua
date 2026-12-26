@@ -38,6 +38,35 @@ return function(t)
 		local id=C.Campos[1][20]
 		e.truthy(math.abs(C.chancesCampo(1,5)[id]/C.chancesCampo(1,1)[id]-5)<1e-6)
 	end)
+	t.test("x5 direto so aparece quando sai mais barato",function()
+		local function preco(passe) return passe.preco end
+		for _,tipo in B.Tipos do
+			local d,soma=B.oferta(pessoa({}),tipo,preco)
+			e.equal(d,tipo.direto)
+			e.equal(soma,if tipo.id=="Tudo" then 72 else 24)
+			e.equal(#B.passesDe(tipo),5)
+			e.equal(tipo.direto.vezes,tipo.niveis[#tipo.niveis].vezes)
+		end
+		local chute=B.achar("Chute")
+		local _,soma=B.oferta(pessoa({BoostChute=2}),chute,preco)
+		e.equal(soma,21)
+		e.equal(B.oferta(pessoa({BoostChute=3}),chute,preco),nil) -- 16 separados contra 18
+		e.equal(B.oferta(pessoa({BoostChute=5}),chute,preco),nil)
+		e.equal(B.oferta(pessoa({}),chute,function() return nil end),nil) -- preco ainda nao chegou
+	end)
+	t.test("Desconto de 25% em tudo",function()
+		local tudo=B.achar("Tudo")
+		for i,n in tudo.niveis do
+			local soma=0
+			for _,tipo in B.Tipos do if tipo~=tudo then soma+=tipo.niveis[i].preco end end
+			e.equal(n.preco,soma*0.75)
+		end
+		for _,tipo in B.Tipos do
+			local soma=0
+			for _,n in tipo.niveis do soma+=n.preco end
+			e.equal(tipo.direto.preco,soma*0.75)
+		end
+	end)
 	t.test("Niveis e precos sempre sobem e nenhum passe se repete",function()
 		local vistos={}
 		for _,tipo in B.Tipos do
@@ -45,6 +74,8 @@ return function(t)
 				if i>1 then e.truthy(n.vezes>tipo.niveis[i-1].vezes and n.preco>tipo.niveis[i-1].preco) end
 				if n.id>0 then e.falsy(vistos[n.id]) vistos[n.id]=true end
 			end
+			local d=tipo.direto
+			if d.id>0 then e.falsy(vistos[d.id]) vistos[d.id]=true end
 		end
 	end)
 end

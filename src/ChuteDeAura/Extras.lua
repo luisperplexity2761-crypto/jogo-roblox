@@ -190,8 +190,7 @@ end
 local function conferirBoosts(p)
 	for _, tipo in Boosts.Tipos do
 		task.spawn(function()
-			for i = #tipo.niveis, 1, -1 do
-				local nivel = tipo.niveis[i]
+			for _, nivel in Boosts.passesDe(tipo) do
 				if nivel.id > 0 then
 					local tem = nil
 					for tentativa = 1, 4 do
@@ -213,9 +212,12 @@ local function conferirBoosts(p)
 	end
 end
 -- so no Studio: nivel ainda sem numero entra de graca, na ordem, para testar
-local function testarBoost(p, id)
+local function testarBoost(p, id, direto)
 	local tipo = if typeof(id) == "string" then Boosts.achar(id) else nil
 	local nivel = tipo and Boosts.proximo(p, tipo)
+	if nivel and direto then
+		nivel = tipo.direto
+	end
 	if nivel and nivel.id == 0 and RunService:IsStudio() then
 		estrearBoost(p, tipo, nivel)
 	end
@@ -301,7 +303,7 @@ function acoes.Codigo(p, d, texto)
 	return `Código aceito: +{moedas} moedas e +{cristais} cristais!`
 end
 
-local INTERVALO = { Diario = 0.5, Missao = 0.3, Codigo = 1.5, Chuteira = 0.15, Ajustes = 0.8, Passe = 0.3, Boost = 0.3 }
+local INTERVALO = { Diario = 0.5, Missao = 0.3, Codigo = 1.5, Chuteira = 0.15, Ajustes = 0.8, Passe = 0.3, Boost = 0.3, BoostDireto = 0.3 }
 
 function Extras.iniciar(lista, aoMudar, adiantarSalvar)
 	jogadores, publicar, salvarLogo = lista, aoMudar, adiantarSalvar
@@ -326,8 +328,8 @@ function Extras.iniciar(lista, aoMudar, adiantarSalvar)
 			return
 		elseif acao == "Passe" then
 			mexerNoPasse(p, d, valor)
-		elseif acao == "Boost" then
-			testarBoost(p, valor)
+		elseif acao == "Boost" or acao == "BoostDireto" then
+			testarBoost(p, valor, acao == "BoostDireto")
 		elseif acao == "Chuteira" then
 			local nivel = d.extras.chuteira
 			local custo = Config.custoChuteira(nivel)
@@ -365,7 +367,7 @@ function Extras.iniciar(lista, aoMudar, adiantarSalvar)
 			end
 		end
 		for _, tipo in Boosts.Tipos do
-			for _, nivel in tipo.niveis do
+			for _, nivel in Boosts.passesDe(tipo) do
 				local chave = `{p.UserId}/{tipo.atributo}/{nivel.vezes}`
 				if disseQueComprou and nivel.id > 0 and nivel.id == id and not conferindo[chave] then
 					conferindo[chave] = true

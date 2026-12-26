@@ -540,7 +540,8 @@ function Interface.criar()
 		texto(aviso, { Position = UDim2.fromOffset(16, 4), Size = UDim2.new(1, -240, 1, -8), TextSize = 18, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = "Compre uma vez, é seu para sempre. Passes de sorte e força mudam as suas chances." })
 		local verChances = botao(aviso, { Name = "VerChances", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(200, 52), Text = "VER CHANCES" }, AZUL, 20)
 		verChances.Activated:Connect(function() ui.abrirPainel(true) end)
-		local grade = gradeDeProdutos(passes, 2, "VANTAGENS PARA SEMPRE")
+		require(script.Parent.BoostsUI).naLoja(passes, 2, gradeDeProdutos, produto, CORES)
+		local grade = gradeDeProdutos(passes, 4, "VANTAGENS PARA SEMPRE")
 		for i, passe in Passes.Lista do
 			if passe.id == 0 and not estudio then
 				continue
@@ -699,6 +700,27 @@ function Interface.criar()
 	volume(1,"Geral","Volume geral",Color3.fromRGB(44,161,244))
 	volume(2,"Musica","Música lo-fi",Color3.fromRGB(153,91,231))
 	volume(3,"Efeitos","Efeitos",Color3.fromRGB(26,189,133))
+
+	do -- idioma: cada toque passa para o proximo
+		local Tradutor = require(script.Parent:WaitForChild("Tradutor"))
+		Tradutor.iniciar()
+		local b = opcao(ajustes, 0, "interrogacao", "Idioma")
+		local function pintar()
+			b.Text = Tradutor.NOMES[Tradutor.idioma()]
+		end
+		b.Activated:Connect(function()
+			local i = table.find(Tradutor.ORDEM, Tradutor.idioma()) or 1
+			local lingua = Tradutor.ORDEM[i % #Tradutor.ORDEM + 1]
+			Tradutor.definir(lingua)
+			pintar()
+			guardarAjuste("idioma", lingua)
+		end)
+		aplicar.idioma = function(lingua)
+			Tradutor.definir(lingua)
+			pintar()
+		end
+		pintar()
+	end
 
 	local calmoDe = chave(4, "fogo", "Confete e clarões fortes", not calmo, function(ligado)
 		ui.calmo, Kit.calmo = not ligado, not ligado

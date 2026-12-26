@@ -13,7 +13,9 @@
 - **Voo:** subida um pouco mais rápida e queda bem mais rápida, com efeito de meteoro. Tempos em `ZonasVoo.planejar`.
 - **Força dos craques:** o craque em campo (o capitão) multiplica a força ganha no treino, na cadeira e nas ilhas. Não aumenta o chute. De x1,2 (Comum do Campinho) a x6,6 (Secreto do Reino). Reservas e edições não contam. Número em `Config.TreinoCraque`.
 - **Boost de velocidade de correr**, comprado com moedas na Loja: 10 níveis, de 16 até o limite de 100. Números em `ConfigVelocidade` (preços são proposta do Claude).
-- **Boosts de Robux (26/12/2026):** o Luis quer o jogo bem pay to win. Botão BOOSTS na cadeira, com 5 tipos: Chute, Treino, Dinheiro, Sorte e Tudo. Níveis x2 a x5, em ordem e para sempre. Avulsos por 3, 5, 7 e 9 Robux; Tudo por 7, 12, 17 e 22. O nível maior substitui o menor e o resultado multiplica o passe da loja (x3 com o dobro = x6). Números e ids em `Boosts`.
+- **Boosts de Robux (26/12/2026):** o Luis quer o jogo bem pay to win. 5 tipos (Chute, Treino, Dinheiro, Sorte e Tudo), de x2 a x5, em ordem e para sempre. O nível maior substitui o menor e o resultado multiplica o passe da loja (x3 com o dobro = x6).
+  - **Preços em Robux:** avulsos 3, 5, 7 e 9; Tudo 9, 15, 21 e 27. O x5 direto custa 18 (Tudo: 54). Desconto de 25% em tudo. Números e ids em `Boosts`.
+  - **Onde aparecem:** na cadeira, só força (Treino e Chute). Chute também ao lado da barra. Sorte em pop-up gigante no espaço. Dinheiro em pop-up depois do gol. Tudo, Dinheiro e Sorte na aba PASSES. Tempos dos pop-ups em `OfertasUI`.
 - Treinar fora do jogo (ganho offline): fica para depois. Não burlar a desconexão de 20 minutos do Roblox.
 - **Menu de comemorações (emotes):** kit da UIverse adaptado, no botão do topo ou na tecla B. Os 17 emotes estão grátis; vender VIP ainda não foi decidido.
 - **Ganhar o craque:** roleta de silhuetas que freia e para no craque, mostrando só a raridade (Comum a Secreto). Sem a contagem "1 em X". Números em `RoletaCraque`.

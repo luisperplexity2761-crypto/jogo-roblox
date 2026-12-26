@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 20-ofertas-por-momento
-ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude (17, 18 e 19 podem esperar a aprovacao do Luis)
+ETAPA: entrega v1
+ATUALIZADO: 2026-12-26 por Claude (17, 18 e 19 tambem esperam a aprovacao do Luis)
