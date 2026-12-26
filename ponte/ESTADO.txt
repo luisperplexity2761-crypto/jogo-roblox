@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 32-entrada-do-secreto
 ETAPA: entrega v3
-ATUALIZADO: 2026-12-26 por Claude (reduzindo para 7 mundos e 140 craques; sorte nao ajuda mais a furar a rede, falta testar no Play o Secreto sem espaco; 32 com interrogacoes 3D e entrada mais longa, falta o Luis aprovar; 17 a 31 e 32-premios-do-index com o Luis; ao publicar, reiniciar todos os servidores)
+ATUALIZADO: 2026-12-26 por Claude (7 mundos e 140 craques prontos no Studio, falta testar no Play e falta copiar o codigo para src: Studio esta a frente do repositorio; copia de antes em ServerStorage.Backup_Antes_dos_140_Craques; sorte nao ajuda mais a furar a rede, falta testar no Play o Secreto sem espaco; 32 com interrogacoes 3D e entrada mais longa, falta o Luis aprovar; 17 a 31 e 32-premios-do-index com o Luis; ao publicar, reiniciar todos os servidores)
