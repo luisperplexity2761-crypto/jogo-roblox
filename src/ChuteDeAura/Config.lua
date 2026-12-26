@@ -303,10 +303,11 @@ Config.FestaGol = 2.6 -- segundos da cena do gol quando a rede segura
 function Config.tempoGol(furo: number, plano: Voo.Plano?, super: boolean?): number
 	return if furo > 0 and plano then (if super then Voo.CorteSuper else Voo.CorteRede) + plano.total else Config.FestaGol
 end
--- depois que o ovo abre: silhueta preta com o "1 em X" subindo, antes de mostrar o craque
+-- depois que o ovo abre: roleta de silhuetas e o "1 em X" subindo, antes de mostrar o craque (a parte da subida fica em RoletaCraque.Parada)
+-- O do Secreto (8) precisa bater com EntradaSecreto.Tempos.revelacao
 -- >>> AJUSTE AQUI <<< segundos, do Comum ao Secreto: maior = mais lento
 function Config.tempoSilhueta(ordem: number): number
-	return ({ 2.1, 3, 3.5, 4, 6, 8 })[ordem] or 2.1
+	return ({ 2.7, 3.8, 4.6, 5.4, 7.2, 8 })[ordem] or 2.7
 end
 
 function Config.craque(id: string): Craque?

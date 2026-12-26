@@ -352,7 +352,7 @@ local function mostrarTrio(trio, centro)
 end
 
 -- O ovo treme e racha: a luz cresce com a raridade, mas nada na tela conta qual e. Depois abre numa silhueta preta
--- numa roleta com as raridades, para na dele e so entao mostra o craque. placar (opcional) e o PlacarSorte da subida ao espaco.
+-- numa roleta com as raridades, para na dele, sobe o "1 em X" e so entao mostra o craque. placar (opcional) e o PlacarSorte da subida ao espaco.
 local function revelar(r, placar)
 	estado = "revelacao"
 	local BRANCO = Color3.new(1, 1, 1)
@@ -525,10 +525,19 @@ local function revelar(r, placar)
 			posicionar(camPos + Vector3.new(0, 0, 0.6), centro - Vector3.new(0, 0.4, 0), 55 - 3 * soco)
 		end,
 	})
-	tempoSilhueta = math.max(tempoSilhueta - gasto, 0.7) -- se o aparelho travar na roleta, a parada ainda da para ler
+	tempoSilhueta = math.max(tempoSilhueta - gasto, 1) -- se o aparelho travar na roleta, a parada ainda da para ler
 	local sombra = cena:sombra()
+	local pulso = 0.1 + ordem * 0.02
 	if not pular then -- parou nele
-		cena:parar()
+		cena:parar(tempoSilhueta, function(k, cor, virou, fim) -- o "1 em X" subindo
+			tocar("anel", 0.75 + 0.95 * k)
+			if virou or fim then
+				pulso = 0.09 + 0.05 * k
+				tremor = math.max(tremor, 0.15 + 0.1 * ordem * k)
+				tocar("bate", 0.65 + 0.4 * k)
+				onda(centro - Vector3.new(0, 0, 3), Vector3.zAxis, cor, 14 + 3 * ordem * k)
+			end
+		end)
 		pintarRaios(raridade.cor)
 		tocar("abre", 0.9)
 		tocar("bate", 0.6 + ordem * 0.07)
@@ -537,7 +546,6 @@ local function revelar(r, placar)
 		tremor = math.max(tremor, 0.3 + ordem * 0.08)
 	end
 	t = 0
-	local pulso = 0.1 + ordem * 0.02
 	while t < tempoSilhueta and not pular do
 		local dt = RunService.RenderStepped:Wait()
 		t += dt

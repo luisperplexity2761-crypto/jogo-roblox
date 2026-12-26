@@ -1,11 +1,12 @@
 -- Roleta da revelacao: antes de parar no craque, silhuetas de outros craques do mesmo campo trocam cada vez mais devagar,
--- cada uma com a raridade dela. Depois carimba a raridade do craque e cuida do cartao final.
+-- cada uma com a raridade e o "1 em X" dela. Depois carimba a raridade do craque, com o "1 em X" dele subindo embaixo, e cuida do cartao final.
 --   local cena = RoletaCraque.nova(craque, ui, placar, efeitos)   no comeco do ovo: monta as silhuetas aos poucos
 --   cena:abrir(centro)                       miolo de luz quando a casca estoura
 --   local gasto = cena:girar(ctx)            roda a roleta e devolve os segundos usados (0 se nao houver silhueta pronta)
 --   cena:sombra()                            silhueta do craque de verdade (quem chama anima e destroi)
---   cena:parar()                             carimba a raridade do craque quando a roleta para nele
---   cena:cartao(r, curto)                    nome, raridade, selo e ganhos, um de cada vez
+--   cena:parar(tempo, aoSubir)               carimba a raridade do craque e sobe o "1 em X" dele sozinho (os dois sao opcionais).
+--                                            tempo = segundos ate o clarao; aoSubir(k, cor, virou, fim) a cada passo da subida
+--   cena:cartao(r, curto)                    nome, raridade, "1 em X", selo e ganhos, um de cada vez
 --   cena:limpar()                            apaga tudo; pode chamar mais de uma vez
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -22,7 +23,11 @@ local RoletaCraque = {}
 RoletaCraque.__index = RoletaCraque
 
 -- >>> AJUSTE AQUI <<<
-RoletaCraque.Parada = { 0.8, 0.9, 1, 1.1, 1.3, 1.5 } -- segundos parado no craque antes de mostrar; o resto do Config.tempoSilhueta e da roleta
+RoletaCraque.Parada = { 1.6, 1.9, 2.2, 2.5, 2.9, 1.5 } -- segundos parado no craque antes de mostrar; o resto do Config.tempoSilhueta e da roleta
+RoletaCraque.Subida = { 0.85, 1.15, 1.45, 1.7, 2.1, 0.5 } -- segundos do "1 em X" subindo, dentro da Parada (o Secreto so tem 1 s nessa parte da cena dele)
+RoletaCraque.EsperaSubida = 0.22 -- a raridade bate primeiro, depois o numero comeca a subir
+RoletaCraque.LerNumero = 0.28 -- minimo de segundos com o numero final parado na tela
+RoletaCraque.ChanceRoleta = 0.6 -- tamanho do "1 em X" enquanto a roleta gira (1 = o da subida)
 RoletaCraque.Trocas = { 8, 10, 11, 12, 15, 17 } -- quantas silhuetas passam, por raridade (comum a secreto)
 RoletaCraque.Freio = 1.2 -- cada silhueta fica este tanto a mais que a anterior
 RoletaCraque.Escala = 1.25 -- tamanho das silhuetas
@@ -97,6 +102,15 @@ local function texto(pai, props, traco)
 	novo("UIStroke", { Color = CONTORNO, Thickness = traco, LineJoinMode = Enum.LineJoinMode.Round }, t)
 	return t, novo("UIScale", {}, t)
 end
+-- so a parte do numero leva a cor da raridade
+local function textoChance(n, cor)
+	return `1 em <font color="#{cor:ToHex()}">{(Config.textoUmEm(n):gsub("^1 em ", ""))}</font>`
+end
+-- numero da subida com 2 algarismos valendo (1.234 vira 1.200): poucos textos diferentes, para nao encher a memoria do Tradutor
+local function redondo(n)
+	local casa = 10 ^ math.max(math.floor(math.log10(n)) - 1, 0)
+	return math.floor(n / casa) * casa
+end
 local function degrade(cor)
 	return ColorSequence.new(cor:Lerp(BRANCO, 0.45), cor)
 end
@@ -117,10 +131,11 @@ local function pegarTela()
 	tela = { gui = gui }
 	tela.raridade, tela.raridadeEscala = texto(gui, { Name = "Raridade", Position = UDim2.fromScale(0.5, 0.155), Size = UDim2.fromOffset(800, 84), TextSize = 72 }, 5)
 	tela.raridadeCor = novo("UIGradient", { Rotation = 90 }, tela.raridade)
+	tela.chance, tela.chanceEscala = texto(gui, { Name = "Chance", Position = UDim2.fromScale(0.5, 0.235), Size = UDim2.fromOffset(900, 66), TextSize = 58, RichText = true }, 5)
 	tela.nome, tela.nomeEscala = texto(gui, { Name = "Nome", Position = UDim2.fromScale(0.5, 0.25), Size = UDim2.fromOffset(1100, 66), TextSize = TAM_NOME }, 5)
 	tela.grande, tela.grandeEscala = texto(gui, { Name = "RaridadeFinal", Position = UDim2.fromScale(0.5, 0.34), Size = UDim2.fromOffset(900, 76), TextSize = 64 }, 6)
 	tela.grandeCor = novo("UIGradient", { Rotation = 90 }, tela.grande)
-	tela.ganhos, tela.ganhosEscala = texto(gui, { Name = "Ganhos", Position = UDim2.fromScale(0.5, 0.43), Size = UDim2.fromOffset(1000, 64), TextSize = 25 }, 3)
+	tela.ganhos, tela.ganhosEscala = texto(gui, { Name = "Ganhos", Position = UDim2.fromScale(0.5, 0.462), Size = UDim2.fromOffset(1000, 64), TextSize = 25 }, 3)
 	-- o selo fica no canto do nome; cartao() mede o nome para encostar nele
 	local selo = novo("Frame", { Name = "Selo", AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.fromScale(0.5, 0.12), Size = UDim2.fromOffset(0, 34), AutomaticSize = Enum.AutomaticSize.X, BackgroundColor3 = OURO, Rotation = 9, BorderSizePixel = 0, Visible = false }, gui)
 	novo("UICorner", { CornerRadius = UDim.new(0, 9) }, selo)
@@ -131,16 +146,21 @@ local function pegarTela()
 	return tela
 end
 
--- mostra pulando de um tamanho para o normal
-function RoletaCraque:pular(rotulo, escala, de, info)
-	local alvo = self.placar.s
+-- mostra pulando de um tamanho para o normal (final muda o tamanho normal)
+function RoletaCraque:pular(rotulo, escala, de, info, final)
+	local alvo = self.placar.s * (final or 1)
 	rotulo.Visible, self.tela.gui.Enabled = true, true
 	escala.Scale = alvo * (if self.ui.calmo then 1 else de)
 	TweenService:Create(escala, info or POP, { Scale = alvo }):Play()
 end
+function RoletaCraque:mostrarChance(n, cor, y, de, info, final)
+	local t = self.tela
+	t.chance.Text, t.chance.Position = textoChance(n, cor), UDim2.fromScale(0.5, y)
+	self:pular(t.chance, t.chanceEscala, de, info, final)
+end
 
 local function apagarTextos(t)
-	for _, o in { t.raridade, t.nome, t.grande, t.ganhos, t.selo } do
+	for _, o in { t.raridade, t.chance, t.nome, t.grande, t.ganhos, t.selo } do
 		o.Visible = false
 	end
 	t.gui.Enabled = false
@@ -148,7 +168,7 @@ end
 
 -- montagem --------------------------------------------------------------
 function RoletaCraque.nova(craque, ui, placar, efeitos)
-	local self = setmetatable({ craque = craque, ui = ui, placar = placar, efeitos = efeitos, tela = pegarTela(), prontos = {}, vivo = true }, RoletaCraque)
+	local self = setmetatable({ craque = craque, ui = ui, placar = placar, efeitos = efeitos, tela = pegarTela(), prontos = {}, vivo = true, subida = 0 }, RoletaCraque)
 	apagarTextos(self.tela)
 	return self
 end
@@ -242,6 +262,7 @@ function RoletaCraque:girar(ctx)
 			local cor = atual.raridade.cor
 			t0.raridade.Text, t0.raridadeCor.Color = atual.raridade.nome, degrade(cor)
 			self:pular(t0.raridade, t0.raridadeEscala, 0.45)
+			self:mostrarChance(atual.craque.umEm, cor, 0.225, 0.45 * RoletaCraque.ChanceRoleta, POP, RoletaCraque.ChanceRoleta)
 			soco = 1
 			ctx.aoTrocar(cor, i / trocas)
 		end
@@ -264,20 +285,64 @@ function RoletaCraque:girar(ctx)
 	for _, s in lista do
 		s.modelo.Parent = nil
 	end
-	t0.raridade.Visible = false
+	t0.raridade.Visible, t0.chance.Visible = false, false
 	return t
 end
 
 -- parada e cartao -----------------------------------------------------------
-function RoletaCraque:parar()
+function RoletaCraque:parar(tempo, aoSubir)
 	local t, raridade = self.tela, Config.Raridades[self.craque.raridade]
 	t.raridade.Text, t.raridadeCor.Color = raridade.nome, degrade(raridade.cor)
 	self:pular(t.raridade, t.raridadeEscala, 2.1, BATE)
+	if self.craque.umEm < math.huge then -- premio de index e do grupo nao tem chance de sair em gol
+		self:subir(self.craque.umEm, raridade.ordem, tempo, aoSubir)
+	end
+end
+
+-- o "1 em X" sobe de 1 ate a chance do craque. Cada raridade que ele passa troca a cor e da um tranco.
+function RoletaCraque:subir(alvo, ordem, tempo, aoSubir)
+	self.subida += 1
+	local vez, t = self.subida, self.tela
+	local espera, duracao = RoletaCraque.EsperaSubida, RoletaCraque.Subida[ordem] or 1
+	if tempo then -- aparelho travou na roleta: sobe mais depressa em vez de cortar no meio
+		duracao = math.clamp(tempo - espera - RoletaCraque.LerNumero, 0.2, duracao)
+	end
+	local cor = PlacarSorte.corUmEm(1)
+	self:mostrarChance(1, cor, 0.235, 0.3)
+	task.spawn(function()
+		local passou, n, ultimo = -espera, 1, 0
+		while n < alvo do
+			passou += RunService.RenderStepped:Wait()
+			-- quem corta a cena apaga a raridade: o numero nao pode voltar sozinho para a tela
+			if not self.vivo or self.subida ~= vez or not t.raridade.Visible or not t.gui.Enabled then
+				return
+			end
+			local k = math.clamp(passou / duracao, 0, 1)
+			-- multiplica em vez de somar: passa um tempo parecido em cada raridade e freia no fim
+			local novoN = if k >= 1 then alvo else math.max(math.min(redondo(alvo ^ (1 - (1 - k) ^ 1.6)), alvo - 1), 1)
+			if novoN > n then
+				n = novoN
+				local corN = PlacarSorte.corUmEm(n)
+				local virou, fim = corN ~= cor, n >= alvo
+				cor = corN
+				if virou or fim then
+					self:mostrarChance(n, cor, 0.235, if fim then 1.5 else 1.25, if fim then BATE else POP)
+				else
+					t.chance.Text = textoChance(n, cor)
+				end
+				if aoSubir and (virou or fim or passou - ultimo >= 0.06) then
+					ultimo = passou
+					aoSubir(k, cor, virou, fim)
+				end
+			end
+		end
+	end)
 end
 
 function RoletaCraque:cartao(r, curto)
 	local t, craque = self.tela, self.craque
 	local raridade = Config.Raridades[craque.raridade]
+	self.subida += 1 -- para a contagem, se ainda estiver subindo
 	apagarTextos(t)
 	t.nome.Text = maiusculas(craque.nome)
 	t.grande.Text, t.grandeCor.Color = raridade.nome, degrade(raridade.cor)
@@ -293,6 +358,9 @@ function RoletaCraque:cartao(r, curto)
 	end
 	em(0.12, function() self:pular(t.nome, t.nomeEscala, 0.4, BATE) end)
 	em(0.42, function() self:pular(t.grande, t.grandeEscala, 1.9, BATE) end)
+	if craque.umEm < math.huge then
+		em(0.58, function() self:mostrarChance(craque.umEm, raridade.cor, 0.402, 1.6, BATE, 0.72) end)
+	end
 	em(0.72, function()
 		local medida = Instance.new("GetTextBoundsParams")
 		medida.Text, medida.Font, medida.Size, medida.Width = t.nome.Text, Interface.FONTE, TAM_NOME, 1100

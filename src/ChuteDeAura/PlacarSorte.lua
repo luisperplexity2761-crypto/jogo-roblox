@@ -5,7 +5,7 @@
 --   placar:cair(metros)                      a distancia desce e o painel sai
 --   placar:reduzir(mult)                     fica so a sorte pequena no topo (mult e opcional: mostra sem festa)
 --   placar:esconder()                        tira tudo; pode chamar a qualquer hora
--- Usado pela revelacao: PlacarSorte.passos, PlacarSorte.silhueta, placar:chance, placar:fimChance e placar:escuro.
+-- Usado pela revelacao: PlacarSorte.corUmEm, PlacarSorte.silhueta e placar:escuro.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
@@ -60,7 +60,7 @@ end
 -- degraus do "1 em X" ate a chance do craque. Nunca passa do valor de verdade.
 -- Ate 100 sobe contando (de 1 em 1, 3 em 3, 5 em 5 ou 10 em 10); depois vai por esta lista.
 local ESCALA = { 250, 500, 1000, 2500, 5000, 10000, 25000, 50000 }
-local function corUmEm(n)
+function PlacarSorte.corUmEm(n)
 	local id = "Comum"
 	for i, v in Config.Escada do
 		if v <= n then
@@ -75,17 +75,17 @@ local function corUmEm(n)
 	return Config.Raridades[id].cor
 end
 function PlacarSorte.passos(umEm, ordem, tempo)
-	local lista = { { n = 1, cor = corUmEm(1) } }
+	local lista = { { n = 1, cor = PlacarSorte.corUmEm(1) } }
 	local passo = if umEm <= 8 then 1 elseif umEm <= 15 then 3 elseif umEm <= 50 then 5 else 10
 	for v = if passo == 1 then 2 else passo, math.min(umEm - 1, 100), passo do
-		table.insert(lista, { n = v, cor = corUmEm(v) })
+		table.insert(lista, { n = v, cor = PlacarSorte.corUmEm(v) })
 	end
 	for _, v in ESCALA do
 		if v < umEm then
-			table.insert(lista, { n = v, cor = corUmEm(v) })
+			table.insert(lista, { n = v, cor = PlacarSorte.corUmEm(v) })
 		end
 	end
-	table.insert(lista, { n = umEm, cor = corUmEm(umEm) })
+	table.insert(lista, { n = umEm, cor = PlacarSorte.corUmEm(umEm) })
 	-- o ultimo numero precisa de tempo para ser lido
 	local de, ate = 0.2, tempo - math.min(0.27 * tempo, 0.9)
 	for i, p in lista do

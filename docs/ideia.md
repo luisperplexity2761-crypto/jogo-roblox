@@ -20,7 +20,7 @@
 - **Passes da loja (26/12/2026):** os 16 passes da aba PASSES existem no Roblox e estão à venda, além do Emotes VIP. Os 25 boosts foram postos à venda em 26/12/2026, com o ok do Luis. Números em `Passes`.
 - Treinar fora do jogo (ganho offline): fica para depois. Não burlar a desconexão de 20 minutos do Roblox.
 - **Menu de comemorações (emotes):** kit da UIverse adaptado, no botão do topo ou na tecla B. Os 17 emotes estão grátis; vender VIP ainda não foi decidido.
-- **Ganhar o craque:** roleta de silhuetas que freia e para no craque, mostrando só a raridade (Comum a Secreto). Sem a contagem "1 em X". Números em `RoletaCraque`.
+- **Ganhar o craque:** roleta de silhuetas que freia e para no craque, mostrando a raridade (Comum a Secreto) e, embaixo, o "1 in X" de cada um. Quando para, o "1 in X" do craque sobe de 1 até a chance dele, como no vídeo de referência, e aparece de novo no cartão final (o Luis pediu de volta em 2026-12-26). O número é a chance base, sem contar a sorte do chute. Ajustes em `RoletaCraque` e `Config.tempoSilhueta`.
 - **Entrada do Secreto (26/12/2026):** quem ganha um Secreto vê uma cena própria: o personagem do jogador confuso, com interrogações na cabeça, interrogação gigante, entrada do estádio, craque chegando no escuro, lâmpadas acendendo aos poucos e uma animação própria de cada um. São 13 segundos (3 da silhueta com SECRETO, 5 da entrada e 5 da animação); na primeira vez de cada secreto não dá para pular. Ainda não foi feita: tarefa 32, com o Antigravity.
 - **Céu pintado:** fundo 2D no estilo dos vídeos do Ricks (céu azul limpo, nuvens fofas, montanhas em camadas, cidade e mar). Um céu próprio para cada um dos 6 mundos (os temas de cada um são escolha do Claude, à espera do Luis). Desenhos e cores em `assets/ceu/temas.py`.
 - **Equipe fora do top:** quem usa o painel muda os próprios números, então não aparece no ranking do mundo, no do servidor nem na lista de jogadores. Contas no módulo `Donos`, do servidor.
@@ -42,6 +42,10 @@
   - O craque é o **Eljay Ennes** (nome e visual são do Claude, à espera do Luis). Vale o mesmo que um Raro da ilha 3: treino x1,6 e +38% de moedas. Não pode ser trocado nem vendido e não conta no Index.
   - Números em `Grupo`; quem confere e entrega é o `GrupoServidor`. A placa é refeita por `ConstrutorGrupo`.
   - **Passagem do jogo para o grupo:** o número do grupo e a conta do dono (`Donos.DONO`) são fixos, então o baú e o painel não dependem de quem é o dono do jogo.
+- **Tela de carregamento e gráficos leves (26/12/2026):** ao entrar, barra de carregamento e a escolha PC ou MOBILE. Só o clique em MOBILE liga os gráficos leves; nada liga sozinho.
+  - O selo RECOMMENDED aparece no MOBILE para quem está no toque ou com PC fraco. O Roblox não informa o hardware: PC fraco é uma estimativa, abaixo de 40 quadros por segundo ou com o gráfico do Roblox manual em 1 a 3. Números em `TelaCarregamento`.
+  - Os gráficos leves tiram sombras, raios de sol, parte das partículas, neve e brasas, a animação da torcida e as peças menores do cenário de fora. Também dá para ligar e desligar em Ajustes. Números em `GraficosLeves`.
+  - A escolha não é salva: pergunta a cada entrada, porque a mesma conta joga em aparelhos diferentes (escolha do Claude, à espera do Luis).
 - **Painel do dono:** o dono e as contas liberadas em `Donos.PAINEL` mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")
