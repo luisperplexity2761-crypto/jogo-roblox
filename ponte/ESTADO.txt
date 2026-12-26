@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 08-forca-dos-craques
-ETAPA: entrega v1
+VEZ: CLAUDE
+TAREFA: 09-superchute-e-sorte
+ETAPA: tarefa
 ATUALIZADO: 2026-12-25 por Claude
