@@ -21,6 +21,7 @@
 - Treinar fora do jogo (ganho offline): fica para depois. Não burlar a desconexão de 20 minutos do Roblox.
 - **Menu de comemorações (emotes):** kit da UIverse adaptado, no botão do topo ou na tecla B. Os 17 emotes estão grátis; vender VIP ainda não foi decidido.
 - **Ganhar o craque:** roleta de silhuetas que freia e para no craque, mostrando só a raridade (Comum a Secreto). Sem a contagem "1 em X". Números em `RoletaCraque`.
+- **Entrada do Secreto (26/12/2026):** quem ganha um Secreto vê uma cena própria: interrogação gigante, entrada do estádio, craque chegando no escuro, lâmpadas acendendo aos poucos e uma animação própria de cada um. Ainda não foi feita: tarefa 32, com o Antigravity.
 - **Céu pintado:** fundo 2D no estilo dos vídeos do Ricks (céu azul limpo, nuvens fofas, montanhas em camadas, cidade e mar). Um céu próprio para cada um dos 6 mundos (os temas de cada um são escolha do Claude, à espera do Luis). Desenhos e cores em `assets/ceu/temas.py`.
 - **Equipe fora do top:** quem usa o painel muda os próprios números, então não aparece no ranking do mundo, no do servidor nem na lista de jogadores. Contas no módulo `Donos`, do servidor.
 - **Línguas (26/12/2026):** o jogo abre sempre em **inglês dos EUA**, para o público global. Em Ajustes o jogador troca para português do Brasil, português de Portugal, espanhol ou francês, e a escolha fica salva. Língua padrão em `Tradutor.PADRAO`.

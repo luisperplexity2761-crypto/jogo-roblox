@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 29-verde-da-extensora
-ETAPA: entrega v2
+VEZ: ANTIGRAVITY
+TAREFA: 32-entrada-do-secreto
+ETAPA: tarefa
 ATUALIZADO: 2026-12-26 por Claude (17 a 31 com o Luis; faltam as imagens dos passes; ao publicar, reiniciar todos os servidores)
