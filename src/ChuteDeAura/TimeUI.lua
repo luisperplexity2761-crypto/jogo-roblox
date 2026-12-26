@@ -113,7 +113,10 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 			if c then retrato(slot,id,2,2,72) else texto(slot,"+",4,6,59,60,42,cor,true) end
 			texto(slot,if i==1 then "CAPITÃO" else "RESERVA "..(i-1),70,6,152,18,14,cor)
 			texto(slot,if c then c.nome else "Vaga livre",70,26,152,25,20)
-			texto(slot,if c then Clube.Edicoes[Clube.melhor(dados,id)] or "Normal" else "Escale abaixo",70,52,152,18,14,cor)
+			local edicao=if c then Clube.Edicoes[Clube.melhor(dados,id)] or "Normal" else "Escale abaixo"
+			-- só o capitão multiplica o treino
+			if c and i==1 then edicao..="  •  Treino x"..string.format("%g",Config.treinoCraque(c)):gsub("%.",",") end
+			texto(slot,edicao,70,52,152,18,14,cor)
 		end
 	end
 	local function barra()

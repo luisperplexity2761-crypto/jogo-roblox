@@ -88,9 +88,12 @@ local function levar(player: Player, destino: Vector3, olhar: Vector3)
 end
 
 -- treino -----------------------------------------------------------
--- O multiplicador permanente vale para a cadeira e as duas ilhas.
+-- O multiplicador permanente e o do craque em campo valem para a cadeira e as duas ilhas.
+-- "Craque" e escrito so pelo servidor do chute; o cliente nao consegue mudar o proprio ganho.
 local function treinar(player: Player,d: Dados,base: number): number
-	local ganho = math.round(base * Clube.treino(player:GetAttribute("Renascimentos") or 0)*100)/100
+	local craque = player:GetAttribute("Craque")
+	local doCraque = Config.treinoCraque(if craque then Config.craque(craque) else nil)
+	local ganho = math.round(base * Clube.treino(player:GetAttribute("Renascimentos") or 0)*doCraque*100)/100
 	d.poder = math.round((d.poder + ganho)*100)/100
 	publicar(player,d)
 	return ganho

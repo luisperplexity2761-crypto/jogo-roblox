@@ -78,6 +78,16 @@ function Config.bonusCraque(c: Craque): number
 	return Config.Raridades[c.raridade].bonus * 1.6 ^ (c.campo - 1)
 end
 
+-- Quanto o craque em campo (o capitao) multiplica a forca ganha no treino. Quem da mais moedas tambem treina melhor.
+-- >>> AJUSTE AQUI <<< bonus = tamanho geral (0.5 = metade do bonus); curva menor = raros e areas de cima se afastam menos
+Config.TreinoCraque = { bonus = 1, curva = 0.5 }
+function Config.treinoCraque(c: Craque?): number
+	if not c then
+		return 1
+	end
+	return math.floor((1 + Config.TreinoCraque.bonus * Config.bonusCraque(c) ^ Config.TreinoCraque.curva) * 10 + 0.5) / 10
+end
+
 -- CHUTE AO ESPACO ----------------------------------------------------
 -- FORCA x REDE -------------------------------------------------------
 -- A rede so fura quando a FORCA EFETIVA do chute alcanca a RESISTENCIA da rede.

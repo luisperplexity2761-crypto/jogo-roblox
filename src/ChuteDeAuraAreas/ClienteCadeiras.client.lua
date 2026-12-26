@@ -12,6 +12,7 @@ local Areas = require(pasta:WaitForChild("ConfigAreas"))
 local Visual = require(pasta:WaitForChild("VisualCadeira"))
 local jogo = ReplicatedStorage:WaitForChild("ChuteDeAura")
 local Interface = require(jogo:WaitForChild("Interface"))
+local Config = require(jogo:WaitForChild("Config"))
 local Efeitos = require(jogo:WaitForChild("Efeitos"))
 local remoto = pasta:WaitForChild("Remotos"):WaitForChild("Cadeira")
 local acaoTreinar = pasta:WaitForChild("ContextoAreas"):WaitForChild("Treinar")
@@ -84,7 +85,8 @@ end
 local gui = novo("ScreenGui", { Name = "ChuteDeAuraCadeira", ResetOnSpawn = false, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, DisplayOrder = 7, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets, Enabled = false }, jogador:WaitForChild("PlayerGui"))
 local quadro = novo("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, gui)
 local info = novo("Frame", { Size = UDim2.fromOffset(470, 60), BackgroundTransparency = 1 }, quadro)
-local nomeCarga = texto(info, { Size = UDim2.fromOffset(470, 30), TextSize = 23 })
+local nomeCarga = texto(info, { Position = UDim2.fromOffset(-85, 0), Size = UDim2.fromOffset(640, 30), TextSize = 23, TextScaled = true })
+novo("UITextSizeConstraint", { MaxTextSize = 23 }, nomeCarga)
 local trilho = novo("Frame", { Position = UDim2.fromOffset(35, 36), Size = UDim2.fromOffset(400, 20), BackgroundColor3 = ESCURO }, info)
 canto(trilho, 10)
 borda(trilho, 3)
@@ -165,7 +167,9 @@ local function atualizarCarga()
 	end
 	local poder = jogador:GetAttribute("Poder") or 1
 	local carga = v.dados
-	nomeCarga.Text = `{carga.nome} {C.numero(carga.kg)} KG  •  FORÇA x{C.numero(carga.vezes)}`
+	local id = jogador:GetAttribute("Craque")
+	local craque = if id then Config.craque(id) else nil
+	nomeCarga.Text = `{carga.nome} {C.numero(carga.kg)} KG  •  FORÇA x{C.numero(carga.vezes)}` .. (if craque then `  •  CRAQUE x{C.numero(Config.treinoCraque(craque))}` else "")
 	nomeCarga.TextColor3 = carga.peso:Lerp(BRANCO, 0.35)
 	local melhor = C.melhorCarga(carga.campo, poder)
 	local proxima = C.Cargas[melhor + 1]
@@ -182,6 +186,7 @@ local function atualizarCarga()
 	end
 end
 jogador:GetAttributeChangedSignal("Poder"):Connect(atualizarCarga)
+jogador:GetAttributeChangedSignal("Craque"):Connect(atualizarCarga)
 
 -- numero que sobe do pe
 local function numero(t, cor, tamanho)
