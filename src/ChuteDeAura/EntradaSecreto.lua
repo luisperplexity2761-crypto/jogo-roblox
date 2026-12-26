@@ -147,8 +147,6 @@ end
 -- sons proprios da cena (AudioPlayer -> AudioEqualizer -> Efeitos/Saida) ----------
 local bancoSons
 local SONS_DEF = {
-	ha = { asset = "rbxasset://sounds/uuhhh.mp3", mid = 2, high = 0 },
-	pop = { asset = "rbxassetid://106984966606682", fallback = "rbxasset://sounds/action_jump.mp3", mid = -1, high = -4 },
 	subida = { asset = "rbxasset://sounds/action_falling.ogg", low = 10, mid = -4, high = -26, loop = true },
 	grave = { asset = "rbxasset://sounds/bass.wav", low = 1, mid = -6, high = -12 },
 	batida = { asset = "rbxassetid://9119327493", fallback = "rbxasset://sounds/action_jump_land.mp3", low = -1, mid = -8, high = -18 },
@@ -1406,10 +1404,7 @@ function EntradaSecreto.exibir(ctx)
 					tocarCena("disjuntor", 0.42, 0.85, 0.35)
 					tocarCena("chave", 0.32, 0.8, 0.25)
 				elseif nome == "pop" then
-					tocarCena("pop", 0.26, 0.86 + i * 0.09, 0.2)
-					if i == 1 then
-						tocarCena("ha", 0.34, 1.15, 0.30, 1.52)
-					end
+					-- sem som: o Luis pediu para tirar o "uf" e o "boing" das interrogacoes
 				elseif nome == "sobe" then
 					tocarCena("subida", 0.3, 0.45, 0.7, 1.7)
 				elseif nome == "gigante" then
