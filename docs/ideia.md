@@ -30,7 +30,8 @@
   - Os nomes dos craques são paródias em inglês, iguais em todas as línguas (26/12/2026). Lamine Animal ficou como estava, por decisão do Luis. Eles não são traduzidos, e o painel do dono fica em português.
 - **Index do Stars (26/12/2026):** aba INDEX com Normal, Gold e Diamond (6 ilhas e 5 raridades em cada) e Secret. Secreto não conta nos indexes comuns.
   - Cada index dá moedas, cristais e um **craque exclusivo**; o mesmo index em Gold ou Diamond dá o mesmo craque nessa edição. O secreto do Reino é o **Ferenc Puskannon**.
-  - **Prêmios especiais:** Impossible dá o **King Pelegend** (Pelé), All Stars dá o **Neymarvelous 2011** (nas três edições) e os 6 secretos dão o **Euseboom** (Eusébio). O Neymarvelous Jr continua no sorteio do Reino. Quem já ganhou o King Pelegend fica com ele. Treino x9, x8 e x8,5 (números do Claude, à espera do Luis).
+  - **Prêmios especiais:** Impossible dá o **King Pelegend** (Pelé), All Stars dá o **Neymarvelous 2011** (nas três edições) e os 6 secretos dão o **Euseboom** (Eusébio). O Neymarvelous Jr continua no sorteio do Reino. Quem já ganhou o King Pelegend fica com ele. Treino x15, x12 e x8,5 (os dois primeiros subiram em 26/12/2026 a pedido do Luis; números do Claude).
+  - **Prêmios misteriosos:** King Pelegend e Neymarvelous 2011 aparecem só como "???", sem nome nem rosto, até o jogador ganhar. O treino e as moedas ficam visíveis. Marca `misterio` em `Config.Exclusivos`.
   - O que já foi descoberto fica salvo para sempre. Craque recebido em troca não conta, e exclusivo não pode ser trocado.
   - **Chance mínima:** com sorte alta, quem não é secreto fica com pelo menos 1% por gol. Antes, os comuns sumiam. Número em `Config.PisoChance`.
   - Prêmios e badges em `Index`; força dos exclusivos em `Config.Exclusivos`. Imagens das 15 badges em `assets/badges`.
