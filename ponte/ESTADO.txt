@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 06-cadeira-compartilhada
-ETAPA: entrega v1
+VEZ: CLAUDE
+TAREFA: 07-forca-dos-craques
+ETAPA: tarefa
 ATUALIZADO: 2026-12-25 por Claude
