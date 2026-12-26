@@ -14,7 +14,7 @@ Config.PosicaoAneis = { 0.3, 0.55, 0.78 }
 Config.Preparo = 0.6 -- corrida e perna armada antes da bola sair
 
 Config.SubidaBarra = 1.1 -- segundos para a barra encher
--- barra de chute: vermelho (BAD) ate GreatMin, amarelo (GREAT) ate o verde (PERFECT), com o risco RAINBOW no meio
+-- barra de chute: vermelho (BAD) ate GreatMin, amarelo (GOOD) ate o verde (GREAT), com o risco colorido (PERFECT) no meio
 Config.GreatMin = 0.5
 Config.PerfeitoMin = 0.74 -- faixa verde
 Config.PerfeitoMax = 0.96

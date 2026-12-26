@@ -518,11 +518,11 @@ local function voar(dados)
 		ui.mostrarTitulo("PERFECT KICK!", (if dados.defesa.certeiro then "Mais sorte, mas esse goleiro é mais forte!" else "Gol quase certo e mais sorte") .. ouro, nil, 1.2)
 	elseif dados.perfeito then
 		clarao(Color3.fromRGB(120, 255, 170), if ui.calmo then 0.06 else 0.14)
-		ui.mostrarTitulo("PERFECT KICK!", if dados.dourada then "BOLA DOURADA! Moedas x3" else "Mais sorte e moedas em dobro", Color3.fromRGB(80, 255, 140), 1)
+		ui.mostrarTitulo("GREAT KICK!", if dados.dourada then "BOLA DOURADA! Moedas x3" else "Mais sorte e moedas em dobro", Color3.fromRGB(80, 255, 140), 1)
 	else
-		local great = dados.forca >= Config.GreatMin
-		local dica = if dados.dourada then "BOLA DOURADA! Moedas x3" elseif great then "Solte no verde para ser perfeito" else "Solte mais perto do verde"
-		ui.mostrarTitulo(if great then "GREAT KICK!" else "BAD KICK!", dica, if great then Color3.fromRGB(255, 215, 50) else Color3.fromRGB(255, 75, 85), 1)
+		local bom = dados.forca >= Config.GreatMin
+		local dica = if dados.dourada then "BOLA DOURADA! Moedas x3" elseif bom then "Solte no verde para chutar melhor" else "Solte mais perto do verde"
+		ui.mostrarTitulo(if bom then "GOOD KICK!" else "BAD KICK!", dica, if bom then Color3.fromRGB(255, 215, 50) else Color3.fromRGB(255, 75, 85), 1)
 	end
 	local n=jogador:GetAttribute("Renascimentos") or 0
 	local especial=if n>=3 then Color3.fromRGB(187,86,255) elseif n>=1 then Color3.fromRGB(255,152,40) else cor
