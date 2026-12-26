@@ -17,6 +17,7 @@ local rng = Random.new()
 type Chute = {
 	forca: number, perfeito: boolean, dourada: boolean, inicio: number, duracao: number,
 	aneis: { number }, mudancas: { Config.Mudanca }, folga: number, bola: Model,
+	furo: number, quase: boolean, forcaEfetiva: number, -- o que o chute faz com a rede, se entrar
 	area: number, alcance: number,
 }
 type Dados = {
@@ -38,6 +39,11 @@ local function raizDe(player: Player): BasePart?
 	return nil
 end
 
+-- sorte do jogador: 1.0 + upgrade + aura + craque em campo
+local function multSorte(d: Dados): number
+	return Config.multSorte(d.sorte, Config.nivelAura(d.aura), if d.equipado then Config.craque(d.equipado) else nil)
+end
+
 local function publicar(player: Player)
 	local d = jogadores[player]
 	if not d then
@@ -50,6 +56,7 @@ local function publicar(player: Player)
 	player:SetAttribute("Sorte", d.sorte)
 	player:SetAttribute("SemEpico", d.semEpico)
 	player:SetAttribute("Recorde", d.recorde)
+	player:SetAttribute("MultSorte", multSorte(d))
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
 		for nome, valor in { Gols = d.gols, Aura = d.aura } do
@@ -172,16 +179,20 @@ remotos.Chutar.OnServerEvent:Connect(function(player, segurou: unknown)
 	bola:PivotTo(CFrame.new(Areas.posicaoBola(0, 0, forca, area)))
 	bola.Parent = mapa.Bolas
 	local perfeito = forca >= Config.PerfeitoMin and forca <= Config.PerfeitoMax
+	-- a forca vem do atributo que so o servidor escreve (treino na cadeira); o cliente nunca manda esse numero
+	local poder = player:GetAttribute("Poder") or Config.ForcaInicial
+	local forcaEfetiva = Config.forcaEfetiva(poder, forca, perfeito, area, multSorte(d), rng:NextNumber())
+	local furo, quase = Config.resultadoRede(forcaEfetiva, area)
 	local alcance = Areas.alcance(area, player:GetAttribute("Poder") or 1)
 	d.chute = {
 		area = area, alcance = alcance,
-		forca = forca, perfeito = perfeito, dourada = dourada,
+		forca = forca, perfeito = perfeito, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva,
 		inicio = workspace:GetServerTimeNow() + Config.Preparo + math.clamp(player:GetNetworkPing(), 0, 0.4),
 		duracao = Config.duracaoVoo(forca), aneis = aneis, mudancas = {}, bola = bola,
 		folga = 0.15 + math.clamp(player:GetNetworkPing() * 1.5, 0, 0.5), -- espera os ultimos comandos chegarem
 	}
 	player:SetAttribute("Chutando", (d.chute :: Chute).inicio) -- todos os clientes animam o chute
-	remotos.Evento:FireClient(player, "Chute", { forca = forca, perfeito = perfeito, dourada = dourada, aneis = aneis, inicio = (d.chute :: Chute).inicio, area = area, alcance = alcance })
+	remotos.Evento:FireClient(player, "Chute", { forca = forca, perfeito = perfeito, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva, resistencia = Config.resistencia(area), aneis = aneis, inicio = (d.chute :: Chute).inicio, area = area, alcance = alcance })
 end)
 
 remotos.Direcao.OnServerEvent:Connect(function(player, direcao: unknown, quando: unknown)
@@ -332,10 +343,10 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	d.gols += 1
 	d.sequencia += 1
 	local nivel = Config.nivelAura(d.aura)
-	local sorte = 1 + (if c.perfeito then 0.5 else 0) + aneis * 0.25 + d.sorte * 0.1 + (nivel - 1) * 0.1
-	-- a rede fura conforme a forca; a distancia e a sorte da bola saem daqui, nunca do cliente
-	local furo = Config.nivelFuro(c.forca, c.perfeito)
-	local metros = Config.metros(c.forca, furo, player:GetAttribute("Poder") or 1, aneis, rng:NextNumber(0.9, 1.1))
+	local sorte = multSorte(d) + (if c.perfeito then 0.5 else 0) + aneis * 0.25
+	-- a distancia e a sorte da bola saem daqui, nunca do cliente
+	local furo = c.furo
+	local metros = Config.metros(c.forcaEfetiva, c.area, aneis, rng:NextNumber(0.9, 1.1))
 	local mult = Config.sorteBola(furo, metros, rng:NextNumber())
 	local recorde = metros > d.recorde
 	d.recorde = math.max(d.recorde, metros)
@@ -359,7 +370,7 @@ local function terminar(player: Player, d: Dados, c: Chute)
 		gol = true, moedas = moedas, aura = aura, craque = craque.id, novo = novo,
 		quantidade = d.colecao[craque.id], sequencia = d.sequencia, aneis = aneis,
 		subiuAura = Config.nivelAura(d.aura) > nivel,
-		furo = furo, metros = metros, mult = mult, recorde = recorde, umEm = craque.umEm,
+		furo = furo, quase = c.quase, forcaEfetiva = c.forcaEfetiva, resistencia = Config.resistencia(c.area), metros = metros, mult = mult, recorde = recorde, umEm = craque.umEm,
 	})
 	-- so mostra o premio depois da revelacao, para nao estragar a surpresa
 	task.delay(Config.tempoGol(furo) + tempoOvo + Config.tempoSilhueta(Config.Raridades[craque.raridade].ordem) + 1.1, function()

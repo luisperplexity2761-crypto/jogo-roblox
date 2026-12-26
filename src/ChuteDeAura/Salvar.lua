@@ -7,6 +7,7 @@ local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
+local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAura"):WaitForChild("Config"))
 
 local VERSAO = 1
 local INTERVALO = 120 -- segundos entre salvamentos automaticos
@@ -62,8 +63,9 @@ local function limpar(bruto)
 		semEpico = math.floor(numero(bruto.semEpico, 0)),
 		colecao = colecao,
 		equipado = if typeof(bruto.equipado) == "string" then bruto.equipado else nil,
-		poder = math.max(numero(bruto.poder, 1), 1),
+		poder = math.max(numero(bruto.poder, Config.ForcaInicial), Config.ForcaInicial),
 		area = math.max(math.floor(numero(bruto.area, 1)), 1),
+		velocidade = math.floor(numero(bruto.velocidade, 0)), -- nivel do boost de correr
 	}
 end
 

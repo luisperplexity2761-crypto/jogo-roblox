@@ -5,6 +5,7 @@
 --   rede.ritmo = 0.3                                            camera lenta
 -- furo 0 = a rede segura; 1 = abre um rasgo e a bola sobe; 2 = rombo queimado e a bola dispara.
 -- Com furo: rede.bateu -> rede.noLimite (esticada ao maximo, congela um instante) -> rede.furou.
+-- quase = true (com furo 0): estica ate o limite, treme e segura no ultimo fio (rede.segurou).
 -- O buraco fica ate rede:consertar() (ou ate o proximo receber).
 local RunService = game:GetService("RunService")
 
@@ -30,6 +31,7 @@ local RASGO = {
 	{ limite = 6.2, forca = 40, atrito = 1.2, tamanho = 4.3, abre = 0.9, pedacos = 9, graus = 50, sai = 85, acel = 330 },
 }
 local PAUSA = 0.08 -- segundos congelada antes de romper
+local QUASE = { limite = 6, forca = 50, atrito = 1.2, pausa = 0.16, cor = Color3.fromRGB(255, 85, 45) }
 local RESERVA = 16 -- fios guardados para virar pontas soltas
 local QUENTE = { -- do carvao ao branco de tao quente
 	Color3.fromRGB(48, 40, 40), Color3.fromRGB(100, 32, 20), Color3.fromRGB(175, 48, 16), Color3.fromRGB(238, 92, 20),
@@ -132,7 +134,7 @@ function RedeViva.nova(gol, chao, pai)
 end
 
 -- a bola entra: posicao e velocidade no mundo
-function RedeViva:receber(modelo, pos, vel, cor, furo)
+function RedeViva:receber(modelo, pos, vel, cor, furo, quase)
 	if self.furou then
 		self:consertar()
 	end
@@ -141,6 +143,10 @@ function RedeViva:receber(modelo, pos, vel, cor, furo)
 	self.bola = { m = modelo, p = pos - self.base, v = vel, cf = modelo:GetPivot().Rotation, giro = V(-vel.Magnitude / RAIO * 0.5, 0, 0), fundura = 0, forca = FORCA, atrito = ATRITO }
 	self.cor, self.onda, self.bateu = cor, nil, false
 	self.furo, self.furou, self.noLimite, self.pausa, self.velOnda = furo, false, false, nil, 46
+	self.quase, self.segurou = quase == true and furo == 0, false
+	if self.quase then
+		self.bola.forca, self.bola.atrito, self.bola.contato = QUASE.forca, QUASE.atrito, 0
+	end
 	if furo > 0 then
 		self.bola.forca, self.bola.atrito, self.bola.lado, self.bola.contato = RASGO[furo].forca, RASGO[furo].atrito, vel.X, 0
 		self:preparar()
@@ -582,13 +588,14 @@ local function passoPano(s, b)
 		local n = s.normal
 		local frente = b.p:Dot(n) + RAIO
 		local fundura = frente - s.plano
+		local folga = if b.contato then 0.85 else 0.35 -- muito esticada, o fio precisa dar a volta na bola
 		if fundura > 0 then
 			for k = 1, #d do
 				if not preso[k] then
 					local q = casa[k] + d[k]
 					local dif = q - b.p
 					local lado = (dif - n * dif:Dot(n)).Magnitude
-					local limite = frente + 0.35 - lado * PONTA -- por fora da casca
+					local limite = frente + folga - lado * PONTA -- por fora da casca
 					local falta = limite - q:Dot(n)
 					if falta > 0 and limite > s.plano then
 						d[k] += n * falta
@@ -626,7 +633,12 @@ function RedeViva:quadro(dt)
 	local b = self.bola
 	if self.pausa and b then -- esticada no limite: o mundo prende a respiracao
 		self.pausa -= if self.ritmo > 0 then dt else 0
-		if self.pausa <= 0 then
+		if self.pausa <= 0 and self.quase then -- segurou por um fio: a rede vence e devolve a bola
+			self.pausa, self.segurou = nil, true
+			b.contato, b.forca, b.atrito = nil, FORCA, ATRITO
+			b.v = -b.pano.normal * 9
+			self.cor, self.onda, self.velOnda, self.batida = QUASE.cor, 0, 88, b.p
+		elseif self.pausa <= 0 then
 			self:romper()
 			r = self.rasgo
 		end
@@ -671,9 +683,9 @@ function RedeViva:quadro(dt)
 		end
 		if b and b.contato and b.tocou and not self.furou then
 			b.contato += PASSO
-			local q = RASGO[self.furo]
+			local q = if self.quase then QUASE else RASGO[self.furo]
 			if b.fundura >= q.limite or b.contato > 0.2 or b.v:Dot(b.pano.normal) < 8 then
-				self.noLimite, self.pausa = true, PAUSA
+				self.noLimite, self.pausa = true, q.pausa or PAUSA
 			end
 		end
 		if r and r.sim < 6 then

@@ -1,5 +1,7 @@
 -- A cena do gol: camera lenta na rede, letras pulando, traves acesas, chamas e fogos.
 -- Muda de camera e de frase a cada gol. Quem manda na bola e a RedeViva.
+-- Com d.furo 1 ou 2 a cena e outra: a rede estica, o mundo congela, ela ARREBENTA e a bola sai para cima.
+-- Ai quadro() devolve true em FestaGol.CORTE_FURO, com a bola ainda viva, para quem for filmar o voo.
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Players = game:GetService("Players")
@@ -11,6 +13,9 @@ FestaGol.__index = FestaGol
 
 local V = Vector3.new
 local CORTE = 1.3 -- segundos ate a camera sair da rede
+FestaGol.CORTE_FURO = 1.5 -- rede furada: segundos ate entregar a cena para o voo
+local FRASE_QUASE = "QUASE FUROU!"
+local FRASES_FURO = { "FUROU A REDE!", "RASGOU TUDO! RUMO AO ESPAÇO!" }
 local BRANCO, OURO, ESCURO = Color3.new(1, 1, 1), Color3.fromRGB(255, 215, 60), Color3.fromRGB(20, 16, 44)
 local CORES = { Color3.fromRGB(255, 80, 95), Color3.fromRGB(70, 175, 255), Color3.fromRGB(255, 215, 70), Color3.fromRGB(120, 235, 140), Color3.fromRGB(200, 110, 255) }
 local FRASES = { "TÁ LÁ DENTRO!", "É CAIXA!", "BALANÇOU A REDE!", "QUE PANCADA!", "NÃO DEU PRO GOLEIRO!", "PODE GRITAR!", "AURA +1000!" }
@@ -27,7 +32,7 @@ local function suave(k)
 	return k * k * (3 - 2 * k)
 end
 
--- d: rede, bola, velocidade, cor, base (meio da linha do gol, no chao), x, gol (modelo), perfeito, dourada, ui, pasta, tocar, posicionar, tremer
+-- d: rede, bola, velocidade, cor, base (meio da linha do gol, no chao), x, gol (modelo), perfeito, dourada, furo (0, 1 ou 2), quase (a rede segura no limite), ui, pasta, tocar, posicionar, tremer
 function FestaGol.nova(d)
 	local self = setmetatable(d, FestaGol)
 	self.t, self.confirmado, self.soltos = 0, false, {}
@@ -36,8 +41,10 @@ function FestaGol.nova(d)
 	self.camera = ultimaCamera
 	self.mira = d.base + V(d.x, 6, -2)
 	d.ui.cinema(true)
-	d.rede.ritmo = if d.perfeito then 0.2 else 0.28
-	d.rede:receber(d.bola, d.base + V(d.x, 6, 0), d.velocidade, d.cor)
+	self.furo = d.furo or 0
+	self.duracao = if self.furo > 0 then FestaGol.CORTE_FURO else Config.FestaGol
+	d.rede.ritmo = if self.furo > 0 then 0.4 elseif d.perfeito then 0.2 else 0.28
+	d.rede:receber(d.bola, d.base + V(d.x, 6, 0), d.velocidade, d.cor, self.furo, d.quase)
 	-- traves acendem na cor do chute
 	self.traves = {}
 	for _, p in d.gol:GetChildren() do
@@ -120,6 +127,7 @@ function FestaGol:letras(sequencia)
 	table.insert(self.soltos, g)
 	local palavra = "G" .. string.rep("O", math.clamp(2 + sequencia, 3, 8)) .. "L!"
 	local n = #palavra
+	local furo = self.furo
 	local passo = math.min(0.082, 0.9 / n)
 	self.pecasTexto = {}
 	local function rotulo(texto, x, y, w, h, cor)
@@ -143,12 +151,14 @@ function FestaGol:letras(sequencia)
 	for i = 1, n do
 		local x = 0.5 + (i - (n + 1) / 2) * passo
 		local t, e = rotulo(string.sub(palavra, i, i), x, 0.2, passo * 1.4, 0.2, if i % 2 == 0 then corLetra else OURO)
-		table.insert(self.pecasTexto, { t = t, e = e, x = x, y = 0.2, espera = (i - 1) * 0.045, i = i, tamanho = if n <= 7 then 1.75 else 1.45 })
+		table.insert(self.pecasTexto, { t = t, e = e, x = x, y = 0.2, espera = (i - 1) * (if furo > 0 then 0.018 else 0.045), i = i, tamanho = if n <= 7 then 1.75 else 1.45 })
 	end
 	ultimaFrase = sortearOutro(#FRASES, ultimaFrase)
-	local frase = if self.dourada then "GOL DE OURO! MOEDAS x3" elseif sequencia >= 3 then `{sequencia} GOLS SEGUIDOS! 🔥` elseif math.abs(self.x) > 13 then "NO CANTINHO!" elseif self.perfeito then "GOLAÇO!" else FRASES[ultimaFrase]
-	local t, e = rotulo(frase, 0.5, 0.345, 0.7, 0.075, BRANCO)
-	table.insert(self.pecasTexto, { t = t, e = e, x = 0.5, y = 0.345, espera = 0.4, i = 0 })
+	local frase = if furo > 0 then FRASES_FURO[furo] elseif self.quase then FRASE_QUASE elseif self.dourada then "GOL DE OURO! MOEDAS x3" elseif sequencia >= 3 then `{sequencia} GOLS SEGUIDOS! 🔥` elseif math.abs(self.x) > 13 then "NO CANTINHO!" elseif self.perfeito then "GOLAÇO!" else FRASES[ultimaFrase]
+	local t, e = rotulo(frase, 0.5, 0.345, 0.7, if furo > 0 then 0.09 else 0.075, if furo == 2 then OURO else BRANCO)
+	-- no furo a frase so entra quando a rede arrebenta
+	self.pecaFrase = { t = t, e = e, x = 0.5, y = 0.345, espera = if furo == 0 then 0.4 elseif self.tFuro then 0.06 else math.huge, i = 0 }
+	table.insert(self.pecasTexto, self.pecaFrase)
 	g.Parent = Players.LocalPlayer.PlayerGui
 	self.tTexto = 0
 end
@@ -177,7 +187,68 @@ function FestaGol:impacto()
 	end
 end
 
+-- a bola encosta e a rede comeca a esticar
+function FestaGol:encostou()
+	self.encosto = true
+	self.tocar("rede", 0.65)
+	self.tremer(0.3)
+	Efeitos.onda(self.bola:GetPivot().Position, Vector3.zAxis, self.cor, 14, 0.4)
+end
+
+-- os fios arrebentam: tudo de uma vez
+function FestaGol:arrebentou()
+	local forte = self.furo == 2
+	self.bateu, self.tFuro = true, self.t
+	if self.pecaFrase then
+		self.pecaFrase.espera = self.tTexto
+	end
+	local p = self.bola:GetPivot().Position
+	self.tocar("rede", 1.5)
+	self.tocar("explode", if forte then 0.7 else 1.05)
+	self.tocar("torcida", 1)
+	self.tremer(if forte then 1.7 else 1.1)
+	Efeitos.quadroImpacto(self.cor, if self.ui.calmo then 0.2 elseif forte then 1 else 0.7)
+	if not self.ui.calmo and self.ui.clarao then
+		self.ui.clarao.BackgroundColor3 = BRANCO:Lerp(self.cor, 0.3)
+		self.ui.clarao.BackgroundTransparency = if forte then 0.45 else 0.65
+		TweenService:Create(self.ui.clarao, TweenInfo.new(0.22), { BackgroundTransparency = 1 }):Play()
+	end
+	Efeitos.onda(p, Vector3.zAxis, BRANCO, if forte then 24 else 16, 0.35)
+	Efeitos.onda(p, Vector3.zAxis, self.cor, if forte then 46 else 30, 0.6)
+	Efeitos.particulas(p, self.cor, if forte then 46 else 26, 0.8, 34)
+	if forte then
+		Efeitos.particulas(p, Color3.fromRGB(255, 150, 50), 30, 1, 46)
+	end
+	self:chamas()
+end
+
+-- cameras do furo: as mesmas tres, mas a bola passa por elas e vai embora
+function FestaGol:filmarFuro(dt)
+	local b, k = self.base, suave(self.t / FestaGol.CORTE_FURO)
+	local bola = self.bola:GetPivot().Position
+	local s = if self.tFuro then self.t - self.tFuro else 0
+	local soco = if self.tFuro then 12 * math.exp(-s * 5) + 8 * suave((s - 0.2) / 0.5) else 0
+	if self.camera == 1 then -- atras da rede: a barraca vem na cara e a bola passa por cima
+		local alvo = V(bola.X, math.min(bola.Y, b.Y + 11), math.max(bola.Z, b.Z - 14))
+		self.mira = self.mira:Lerp(alvo, 1 - math.exp(-14 * dt))
+		self.posicionar(b + V(self.x * 0.8 - self.lado * 4, 2.8 + k, -20.6), self.mira, 70 - 8 * k + soco)
+		return
+	end
+	if self.camera == 3 then -- nao larga o buraco: a bola some por cima dele
+		bola = V(bola.X, math.min(bola.Y, b.Y + 14), math.max(bola.Z, b.Z - 24))
+	end
+	self.mira = self.mira:Lerp(bola, 1 - math.exp(-(if self.tFuro then 8 else 14) * dt))
+	if self.camera == 2 then -- de lado
+		self.posicionar(b + V(self.x - self.lado * (15 - 2 * k), 4.4, 1.5 - 4 * k), self.mira, 60 - 6 * k + soco)
+	else -- rente a grama: ve a bola atravessar e subir pelo buraco
+		self.posicionar(b + V(self.x * 0.8 - self.lado * 3, 1.7 + k, 10 - 5 * k), self.mira, 60 - 8 * k + soco)
+	end
+end
+
 function FestaGol:filmar(dt)
+	if self.furo > 0 then
+		return self:filmarFuro(dt)
+	end
 	local b, t = self.base, self.t
 	local bola = self.bola:GetPivot().Position
 	self.mira = self.mira:Lerp(bola, 1 - math.exp(-14 * dt))
@@ -199,11 +270,13 @@ end
 function FestaGol:animarLetras(dt)
 	self.tTexto += dt
 	local calma = if self.ui.calmo then 0.2 else 1
-	local sai = suave((self.t - (Config.FestaGol - 0.22)) / 0.22)
+	-- no furo as letras ficam ate o corte da camera
+	local sai = if self.furo > 0 then 0 else suave((self.t - (Config.FestaGol - 0.22)) / 0.22)
+	local entrada = if self.furo > 0 then 0.2 else 0.34
 	for _, q in self.pecasTexto do
 		local s = self.tTexto - q.espera
 		if s > 0 then
-			local k = math.min(s / 0.34, 1)
+			local k = math.min(s / entrada, 1)
 			local mola = TweenService:GetValue(k, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 			q.e.Scale = math.max(mola * (1 + 0.6 * (1 - k)) * (1 - sai), 0) * (q.tamanho or 1)
 			local danca = if q.i > 0 then math.sin(s * 9 - q.i * 0.7) * 0.012 * k * calma else 0
@@ -217,13 +290,37 @@ end
 function FestaGol:quadro(dt)
 	self.t += dt
 	if self.pular then
-		self.t = math.max(self.t, Config.FestaGol - 0.22)
+		self.t = math.max(self.t, self.duracao - (if self.furo > 0 then 0 else 0.22))
 		self.pular = false
 	end
-	local lento = if self.perfeito then 0.2 else 0.28
-	self.rede.ritmo = lento + (1 - lento) * suave((self.t - 0.7) / 0.5)
-	if self.rede.bateu and not self.bateu then
-		self:impacto()
+	if self.furo > 0 then
+		local rede = self.rede
+		if rede.bateu and not self.encosto then
+			self:encostou()
+		end
+		if self.t > 0.85 and not rede.furou then
+			rede:romper() -- garantia: a cena nunca chega ao corte com a rede inteira
+		end
+		if rede.furou and not self.tFuro then
+			self:arrebentou()
+		end
+		rede.ritmo = if self.tFuro then 0.14 + 0.86 * suave((self.t - self.tFuro - 0.16) / 0.35) elseif rede.bateu then 0.3 else 0.4
+	else
+		local lento = if self.perfeito then 0.2 else 0.28
+		self.rede.ritmo = lento + (1 - lento) * suave((self.t - 0.7) / 0.5)
+		if self.rede.bateu and not self.bateu then
+			self:impacto()
+		end
+		if self.quase and self.rede.noLimite and not self.tensao then -- tudo no limite
+			self.tensao = true
+			self.tocar("rede", 0.5)
+			self.tremer(1.3)
+			Efeitos.quadroImpacto(Color3.fromRGB(255, 90, 50), if self.ui.calmo then 0.2 else 0.8)
+		elseif self.quase and self.rede.segurou and not self.aliviou then
+			self.aliviou = true
+			self.tocar("racha", 0.6)
+			self.tremer(0.8)
+		end
 	end
 	-- quique no chao
 	local q = self.rede.quicou
@@ -243,7 +340,7 @@ function FestaGol:quadro(dt)
 	if self.tTexto then
 		self:animarLetras(dt)
 	end
-	return self.t >= Config.FestaGol
+	return self.t >= self.duracao
 end
 
 function FestaGol:acabar()

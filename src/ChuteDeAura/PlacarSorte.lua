@@ -158,8 +158,9 @@ end
 
 local function criar(ui)
 	local self = setmetatable({ ui = ui, s = 1, sl = 1, fator = 1, margem = 14, vivos = {}, versao = 0, versaoEscuro = 0 }, PlacarSorte)
-	local gui = novo("ScreenGui", { Name = "PlacarSorte", ResetOnSpawn = false, DisplayOrder = 6, ScreenInsets = Enum.ScreenInsets.None, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
-	self.gui = gui
+	local telaGui = novo("ScreenGui", { Name = "PlacarSorte", ResetOnSpawn = false, DisplayOrder = 6, ScreenInsets = Enum.ScreenInsets.None, ZIndexBehavior = Enum.ZIndexBehavior.Sibling, Enabled = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
+	local gui = novo("Frame", { Name = "Tela", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, telaGui)
+	self.gui, self.tela = telaGui, gui
 	self.brilho = novo("Frame", { Name = "Brilho", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, BorderSizePixel = 0 }, gui)
 	-- cantos escuros da silhueta
 	self.cantos = novo("Frame", { Name = "Cantos", Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Visible = false }, gui)
@@ -407,7 +408,7 @@ function PlacarSorte:travar(mult, recorde)
 		self:surgir(self.recorde, self.recordeEscala, 0.3)
 	end
 	if not calmo then
-		local tela = self.gui.AbsoluteSize
+		local tela = self.tela.AbsoluteSize
 		local de = UDim2.fromOffset(tela.X / 2, tela.Y * 0.07)
 		local info = TweenInfo.new(0.95, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 		for i = 1, math.min(4 + nivel * 5, TREVOS) do
@@ -449,6 +450,7 @@ end
 function PlacarSorte:chance(n, cor, tamanho)
 	self.gui.Enabled, self.chanceTexto.Visible = true, true
 	self.chanceTexto.Text = `1 em <font color="#{cor:ToHex()}">{(Config.textoUmEm(n):gsub("^1 em ", ""))}</font>`
+	tamanho = math.clamp(tamanho, 0, 1)
 	local e = self.s * (0.95 + 0.75 * tamanho)
 	self.chanceEscala.Scale = e * (if self.ui.calmo then 1.06 else 1.45 + 0.25 * tamanho)
 	self:animar(self.chanceEscala, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = e })

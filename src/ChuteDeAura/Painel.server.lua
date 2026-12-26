@@ -10,9 +10,11 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local pasta = ReplicatedStorage:WaitForChild("ChuteDeAura")
 local Config = require(pasta.Config)
 local Areas = require(ReplicatedStorage:WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas"))
+local V = require(pasta.ConfigVelocidade)
 local Salvar = require(script.Parent.Salvar)
 local ponteChute = script.Parent:WaitForChild("PontePainel") :: BindableFunction
 local ponteAreas = ServerScriptService:WaitForChild("ChuteDeAuraAreas"):WaitForChild("PontePainel") :: BindableFunction
+local ponteVelocidade = script.Parent:WaitForChild("PonteVelocidade") :: BindableFunction
 
 local remoto = Instance.new("RemoteEvent")
 remoto.Name = "Painel"
@@ -29,6 +31,7 @@ local LIMITES: { [string]: Limite } = {
 	Sorte = { campo = "sorte", minimo = 0, maximo = Config.SorteMaxima },
 	SemEpico = { campo = "semEpico", minimo = 0, maximo = Config.GarantiaEpico - 1 },
 	Recorde = { campo = "recorde", minimo = 0, maximo = 1e15, quebrado = true },
+	Velocidade = { campo = "velocidade", minimo = 0, maximo = #V.Niveis },
 	AreaMax = { campo = "area", minimo = 1, maximo = #Areas.Areas },
 }
 local QUANTIDADE_MAXIMA = 9999 -- copias de um mesmo craque
@@ -41,9 +44,9 @@ local function finito(v: unknown): boolean
 	return typeof(v) == "number" and v == v and math.abs(v :: number) ~= math.huge
 end
 
--- Entrega os valores aos dois servidores. Falha se o jogador ainda carrega ou se a bola esta no ar.
+-- Entrega os valores aos tres servidores. Falha se o jogador ainda carrega ou se a bola esta no ar.
 local function aplicar(player: Player, valores: { [string]: any }): boolean
-	return ponteChute:Invoke(player, valores) == true and ponteAreas:Invoke(player, valores) == true
+	return ponteChute:Invoke(player, valores) == true and ponteAreas:Invoke(player, valores) == true and ponteVelocidade:Invoke(player, valores) == true
 end
 
 -- Mudanca de teste: guarda o progresso de verdade antes de mexer.
@@ -117,7 +120,7 @@ end
 
 function acoes.Zerar(player)
 	return testar(player, {
-		moedas = 0, poder = 1, aura = 0, gols = 0, sequencia = 0, sorte = 0, semEpico = 0, recorde = 0, area = 1, craques = nadaDeCraques(),
+		moedas = 0, poder = 1, aura = 0, gols = 0, sequencia = 0, sorte = 0, semEpico = 0, recorde = 0, area = 1, velocidade = 0, craques = nadaDeCraques(),
 	})
 end
 
@@ -138,7 +141,7 @@ function acoes.Voltar(player)
 	end
 	local ok = aplicar(player, {
 		moedas = foto.moedas, poder = foto.poder, aura = foto.aura, gols = foto.gols, sequencia = 0, sorte = foto.sorte,
-		semEpico = foto.semEpico, recorde = foto.recorde, area = foto.area, craques = craques, equipado = foto.equipado or false, proximo = false,
+		semEpico = foto.semEpico, recorde = foto.recorde, area = foto.area, velocidade = foto.velocidade, craques = craques, equipado = foto.equipado or false, proximo = false,
 	})
 	if not ok then
 		return false, "Espere o chute e a revelação terminarem."

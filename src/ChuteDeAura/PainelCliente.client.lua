@@ -6,6 +6,7 @@ local UserInputService = game:GetService("UserInputService")
 
 local pasta = ReplicatedStorage:WaitForChild("ChuteDeAura")
 local Config = require(pasta:WaitForChild("Config"))
+local V = require(pasta:WaitForChild("ConfigVelocidade"))
 local Interface = require(pasta:WaitForChild("Interface"))
 local Areas = require(ReplicatedStorage:WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas"))
 local remoto = pasta:WaitForChild("Remotos"):WaitForChild("Painel")
@@ -28,6 +29,7 @@ local VALORES = {
 	{ atributo = "Sorte", nome = "Nível da sorte", maximo = Config.SorteMaxima },
 	{ atributo = "SemEpico", nome = "Gols sem Épico", maximo = Config.GarantiaEpico - 1 },
 	{ atributo = "Recorde", nome = "Recorde em metros", vezes = true, maximo = 1e15 },
+	{ atributo = "Velocidade", nome = "Nível da velocidade", maximo = #V.Niveis },
 	{ atributo = "AreaMax", nome = "Áreas abertas", minimo = 1, maximo = #Areas.Areas },
 }
 

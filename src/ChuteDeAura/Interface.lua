@@ -12,6 +12,8 @@ local UserInputService = game:GetService("UserInputService")
 local Config = require(script.Parent.Config)
 local Modelos = require(script.Parent.Modelos)
 local Album = require(script.Parent.Album)
+local V = require(script.Parent.ConfigVelocidade)
+local TelaExtra = require(script.Parent.TelaExtra)
 
 local Interface = {}
 
@@ -466,12 +468,32 @@ function Interface.criar()
 	-- loja: o que ja da para comprar com moedas
 	local areaLoja, loja = janela("loja", "LOJA", "sacola", CORES.vermelho)
 	ui.sorte = opcao(loja, 1, "trevo", "Mais sorte: cada gol tem mais chance de revelar um craque raro.")
-	local botaoProxima, textoProxima, cartaoProxima = opcao(loja, 2, "mapa", "")
+	local botaoVelocidade, textoVelocidade = opcao(loja, 2, "fogo", "")
+	local botaoProxima, textoProxima, cartaoProxima = opcao(loja, 3, "mapa", "")
 	botaoProxima.Text = "VER ÁREAS"
 	botaoProxima.Activated:Connect(function()
 		areaLoja.Visible = false
 		abrirAreas:Fire()
 	end)
+
+	-- boost de velocidade: o servidor (Velocidade) confere as moedas e o nivel
+	do
+		local jogador = Players.LocalPlayer
+		local function atualizarVelocidade()
+			local nivel, moedas = jogador:GetAttribute("Velocidade") or 0, jogador:GetAttribute("Moedas") or 0
+			local proximo = V.Niveis[nivel + 1]
+			textoVelocidade.Text = if proximo then `Correr mais rápido: nível {nivel} de {#V.Niveis}\nVelocidade {V.velocidade(nivel)} → {proximo.velocidade}` else `Correr mais rápido: nível máximo!\nVelocidade {V.velocidade(nivel)}`
+			botaoVelocidade.Text = if proximo then `NÍVEL {nivel + 1}\n💰 {TelaExtra.curto(proximo.preco)}` else "VELOCIDADE MÁXIMA"
+			botaoVelocidade.BackgroundColor3 = if proximo and moedas >= proximo.preco then VERDE else CINZA
+		end
+		for _, nome in { "Velocidade", "Moedas" } do
+			jogador:GetAttributeChangedSignal(nome):Connect(atualizarVelocidade)
+		end
+		atualizarVelocidade()
+		botaoVelocidade.Activated:Connect(function()
+			script.Parent.Remotos:WaitForChild("ComprarVelocidade"):FireServer()
+		end)
+	end
 
 	-- ajustes: valem ate o jogador sair
 	local _, ajustes = janela("ajustes", "AJUSTES", "engrenagem", CORES.cinza)

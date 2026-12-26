@@ -1,4 +1,4 @@
 VEZ: LUIS
-TAREFA: 04-treino-automatico
+TAREFA: 05-boost-velocidade
 ETAPA: entrega v1
 ATUALIZADO: 2026-12-25 por Claude

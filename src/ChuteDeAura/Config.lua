@@ -79,11 +79,70 @@ function Config.bonusCraque(c: Craque): number
 end
 
 -- CHUTE AO ESPACO ----------------------------------------------------
--- 0 = a rede segura; 1 = a rede rasga e a bola sobe pelo ceu; 2 = chute perfeito: fura e vai ao espaco
-Config.ForcaFura = 0.65
-function Config.nivelFuro(forca: number, perfeito: boolean): number
-	return if perfeito then 2 elseif forca >= Config.ForcaFura then 1 else 0
+-- FORCA x REDE -------------------------------------------------------
+-- A rede so fura quando a FORCA EFETIVA do chute alcanca a RESISTENCIA da rede.
+--   forca efetiva = forca do jogador (atributo Poder, treinada na cadeira extensora) x barra de chute x bonus de sorte
+-- >>> AJUSTE AQUI O BALANCEAMENTO <<<
+Config.ForcaInicial = 10 -- forca de quem acabou de entrar no jogo
+-- resistencia da rede de cada area (1 a 6). Maior = precisa treinar mais para furar.
+Config.ResistenciaRede = { 500, 2500, 12000, 60000, 300000, 1500000 }
+-- o GANHO POR REPETICAO na cadeira extensora fica em ChuteDeAuraAreas.ConfigCadeiras, na tabela PESOS (campo "vezes")
+
+-- quanto da resistencia o chute precisa alcancar (1 = 100%)
+Config.LimiteTensao = 0.6 -- abaixo disto: a rede so estica um pouco. Daqui ate 100%: tensao maxima, quase fura
+Config.LimiteRuptura = 1 -- a rede rasga
+Config.LimiteEspaco = 1.25 -- arrebenta de vez: cena completa do espaco
+
+-- barra de chute: multiplica a forca do jogador
+Config.BarraMinima = 0.5 -- barra vazia
+Config.BarraCheia = 1 -- barra cheia, fora do verde
+Config.BarraPerfeita = 1.25 -- soltou no verde
+
+-- a sorte so da uma maozinha para quem ja esta muito perto de furar
+Config.SorteRedeDe = 0.85 -- a partir de quantos % da rede ela pode ajudar
+Config.SorteRedeBonus = 0.10 -- bonus maximo com sorte 1.0
+Config.SorteRedeTeto = 0.25 -- bonus maximo de quem tem muita sorte
+
+Config.ResetRede = 5 -- segundos para a rede furada se consertar sozinha
+
+-- Sorte do jogador (atributo MultSorte): comeca em 1.0 e sobe com o upgrade, a aura e o craque em campo.
+function Config.multSorte(nivelSorte: number, nivelAura: number, craque: Craque?): number
+	local pet = if craque then 0.04 * Config.Raridades[craque.raridade].ordem + 0.08 * (craque.campo - 1) else 0
+	return math.floor((1 + nivelSorte * 0.1 + (nivelAura - 1) * 0.1 + pet) * 100 + 0.5) / 100
 end
+
+function Config.resistencia(area: number): number
+	return Config.ResistenciaRede[area] or Config.ResistenciaRede[#Config.ResistenciaRede]
+end
+
+function Config.barraChute(barra: number, perfeito: boolean): number
+	return if perfeito then Config.BarraPerfeita else Config.BarraMinima + (Config.BarraCheia - Config.BarraMinima) * math.clamp(barra, 0, 1)
+end
+
+-- Conta da forca efetiva. poder = forca do jogador; dado = 0 a 1, jogado so no servidor.
+-- Quem esta longe do limite nunca recebe o bonus: um iniciante nao fura a rede por sorte.
+function Config.forcaEfetiva(poder: number, barra: number, perfeito: boolean, area: number, multSorte: number, dado: number): number
+	local forca = poder * Config.barraChute(barra, perfeito)
+	local parte = forca / Config.resistencia(area)
+	if parte >= Config.SorteRedeDe and parte < Config.LimiteRuptura then
+		local maximo = math.clamp(Config.SorteRedeBonus + 0.05 * (multSorte - 1), 0, Config.SorteRedeTeto)
+		forca *= 1 + maximo * math.clamp(dado, 0, 1)
+	end
+	return forca
+end
+
+-- O que a rede faz com esse chute: furo (0 segura, 1 rasga, 2 arrebenta) e se foi por pouco.
+function Config.resultadoRede(forcaEfetiva: number, area: number): (number, boolean)
+	local parte = forcaEfetiva / Config.resistencia(area)
+	if parte >= Config.LimiteEspaco then
+		return 2, false
+	elseif parte >= Config.LimiteRuptura then
+		return 1, false
+	end
+	return 0, parte >= Config.LimiteTensao
+end
+
+-- 0 = a rede segura; 1 = a rede rasga e a bola sobe pelo ceu; 2 = chute perfeito: fura e vai ao espaco
 
 -- lugares por onde a bola passa; quanto mais longe, maior a sorte
 export type Zona = { nome: string, metros: number, sorte: number, cor: Color3 }
@@ -109,12 +168,18 @@ function Config.zonaEm(metros: number): number
 	return z
 end
 
+-- Distancia depois de furar: cada pouco de forca acima da rede leva MUITO mais longe, entao treinar sempre compensa.
+-- >>> AJUSTE AQUI a viagem <<<
+Config.MetrosNaRuptura = 10000 -- com 100% da rede: chega na estratosfera
+Config.CurvaDistancia = 5 -- 2x a rede = 2^5 = 32 vezes mais longe
+Config.DistanciaArea = 3 -- cada area seguinte vai 3x mais longe com a mesma sobra
 -- acaso: 0.9 a 1.1, sorteado no servidor
-function Config.metros(forca: number, furo: number, poder: number, aneis: number, acaso: number): number
-	if furo == 0 then
+function Config.metros(forcaEfetiva: number, area: number, aneis: number, acaso: number): number
+	local parte = forcaEfetiva / Config.resistencia(area)
+	if parte < Config.LimiteRuptura then
 		return 0
 	end
-	return 40 * forca ^ 2 * (if furo == 2 then 1000 else 20) * (1 + poder) ^ 0.9 * (1 + aneis * 0.25) * acaso
+	return math.min(Config.MetrosNaRuptura * parte ^ Config.CurvaDistancia * Config.DistanciaArea ^ (area - 1) * (1 + aneis * 0.25) * acaso, 1e15)
 end
 
 -- sorte da bola: a zona da o piso e o dado (0 a 1) pode multiplicar muito. So o servidor joga o dado.

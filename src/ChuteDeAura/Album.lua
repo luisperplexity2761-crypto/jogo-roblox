@@ -1,7 +1,9 @@
--- Album de craques: filtros por raridade, grade que so cria as cartas visiveis e ficha do craque escolhido.
+-- Album de craques: filtros por area e por raridade, grade que so cria as cartas visiveis e ficha do craque escolhido.
 -- Quem chama e a Interface, que empresta as pecas de desenho dela (tabela P).
 local GuiService = game:GetService("GuiService")
 local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Config = require(script.Parent.Config)
@@ -12,8 +14,8 @@ local Album = {}
 -- medidas no desenho; a escala da janela multiplica tudo
 local VAO = 10
 local FILTROS = 206 -- largura da coluna de filtros
-local RODAPE = 44 -- faixa com as chances
-local ALTURA_CARTA = 164
+local FAIXA_AREAS = 54 -- botoes das areas em cima da grade
+local ALTURA_CARTA = 178
 local TOPO = 76
 local MODELOS_GUARDADOS = 30 -- modelos fora da tela que ficam prontos para voltar
 local MODELOS_POR_QUADRO = 2
@@ -39,6 +41,15 @@ local function enquadrar(item)
 	return 9.4, MEIO
 end
 
+-- "74,1%"; os muito raros ganham mais casas para nunca virar 0%
+local function porcento(p)
+	if p <= 0 then
+		return "0%"
+	end
+	p *= 100
+	return (string.format(if p >= 1 then "%.1f%%" elseif p >= 0.01 then "%.2f%%" else "%.4f%%", p):gsub("%.", ","))
+end
+
 function Album.criar(P, corpo, topo, ui, aoNovo)
 	local novo, texto, canto, borda, placa, botao = P.novo, P.texto, P.canto, P.borda, P.placa, P.botao
 	local function ajustarLetra(t, maximo, minimo) -- encolhe a letra so quando o nome e comprido
@@ -56,22 +67,32 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		return v, camera
 	end
 
+	-- as areas vem do mapa; sem elas o album mostra so "Area 1"
+	local pastaAreas = ReplicatedStorage:WaitForChild("ChuteDeAuraAreas", 5)
+	local moduloAreas = pastaAreas and pastaAreas:WaitForChild("ConfigAreas", 5)
+	local Areas = if moduloAreas then require(moduloAreas) else nil
+	local function dadosArea(i)
+		local a = Areas and Areas.Areas[i]
+		return if a then a else { nome = `Área {i}`, icone = "⚽", cor = Color3.fromRGB(90, 220, 110) }
+	end
+
 	-- dados: um item por craque, do mais comum ao mais raro ------------------
 	local itens, porId = {}, {}
 	for i, c in Config.Craques do
-		local item = { c = c, r = Config.Raridades[c.raridade], lugar = i, q = 0, equipado = false, novo = false }
+		local item = { c = c, r = Config.Raridades[c.raridade], area = dadosArea(c.campo), lugar = i, q = 0, equipado = false, novo = false }
 		table.insert(itens, item)
 		porId[c.id] = item
 	end
 	table.sort(itens, function(a, b)
-		if a.r.ordem ~= b.r.ordem then
-			return a.r.ordem < b.r.ordem
+		if a.c.umEm ~= b.c.umEm then
+			return a.c.umEm < b.c.umEm
 		end
-		return a.lugar < b.lugar
+		return a.c.campo < b.c.campo
 	end)
 
 	local aberto, curto, estreito = false, false, false
 	local filtro, posse = nil, 1 -- raridade escolhida e item de VER
+	local areaEscolhida = nil -- nil = todas
 	local lista = itens -- craques que passam no filtro
 	local escolhido = nil
 	local colunas, largura, alturaGrade = 1, ALTURA_CARTA, 100
@@ -117,8 +138,47 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		filtrar(true)
 	end)
 
+	-- areas: cada uma da craques diferentes -----------------------------------
+	local faixa = novo("Frame", { Name = "Areas", BackgroundTransparency = 1 }, area)
+	local listaFaixa = novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, faixa)
+	local abasArea = {}
+	for i = 0, #Config.Campos do
+		local dados = if i > 0 then dadosArea(i) else { nome = "TODAS", icone = "TODAS", cor = Color3.fromRGB(30, 140, 225) }
+		local b, rotulo, face = botao(faixa, { Name = "Area" .. i, LayoutOrder = i }, dados.cor, 17)
+		rotulo.Visible = false
+		local a = { b = b, cor = dados.cor:Lerp(PRETO, 0.15), id = if i > 0 then i else nil }
+		ajustarLetra(texto(face, { Name = "Icone", Text = dados.icone, Position = UDim2.fromOffset(2, 1), Size = UDim2.new(1, -4, 0.6, 0), TextSize = 24 }), if i > 0 then 24 else 15, 8)
+		a.conta = texto(face, { Name = "Conta", Position = UDim2.fromScale(0, 0.58), Size = UDim2.fromScale(1, 0.4), TextSize = 14 })
+		b.Activated:Connect(function()
+			areaEscolhida = a.id
+			filtrar(true)
+		end)
+		table.insert(abasArea, a)
+	end
+
 	-- chances: sempre na tela ------------------------------------------------
 	ui.chances = ajustarLetra(texto(area, { Name = "Chances", AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), TextSize = 17, RichText = true }), 17, 9)
+	-- o Cliente conta onde o jogador esta, a sorte dele e quantos gols faltam para o Epico garantido
+	local sorteBase, faltaEpico, campoAtual = 1, Config.GarantiaEpico, 1
+	local function escreverChances()
+		local i = areaEscolhida or campoAtual
+		local dados, soma = dadosArea(i), {}
+		for id, p in Config.chancesCampo(i, sorteBase, faltaEpico <= 1) do
+			local raridade = Config.craque(id).raridade
+			soma[raridade] = (soma[raridade] or 0) + p
+		end
+		local partes = {}
+		for _, id in Config.OrdemRaridades do
+			local r = Config.Raridades[id]
+			table.insert(partes, `<font color="#{r.cor:ToHex()}">{r.nome} {porcento(soma[id] or 0)}</font>`)
+		end
+		local garantia = if faltaEpico <= 1 then "Épico ou melhor garantido no próximo gol!" else `Épico ou melhor garantido em até {faltaEpico} gols`
+		ui.chances.Text = `Suas chances por gol em {dados.icone} {dados.nome}:\n{table.concat(partes, "  ")}\nA sorte 🍀 do chute multiplica essas chances  •  {garantia}`
+	end
+	function ui.mostrarChances(campo, sorte, falta)
+		campoAtual, sorteBase, faltaEpico = campo, sorte, falta
+		escreverChances()
+	end
 
 	-- grade ------------------------------------------------------------------
 	local grade = novo("ScrollingFrame", {
@@ -157,15 +217,16 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		p.b, p.fundo = b, fundo
 		canto(b, 12)
 		p.traco = borda(b, 4)
-		p.foto, p.camera = fotoEm(b, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 1, -62) })
+		p.foto, p.camera = fotoEm(b, { Position = UDim2.fromOffset(0, 6), Size = UDim2.new(1, 0, 1, -80) })
 		mirar(p.foto, p.camera, 0, enquadrar(p.item))
 		p.quantos = texto(b, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 4), Size = UDim2.fromOffset(54, 26), TextSize = 19, TextXAlignment = Enum.TextXAlignment.Right })
 		p.selo = novo("Frame", { Position = UDim2.fromOffset(6, 6), Size = UDim2.fromOffset(84, 24), Visible = false, ZIndex = 2 }, b)
 		canto(p.selo, 8)
 		borda(p.selo, 2)
 		p.seloTexto = texto(p.selo, { TextSize = 14 })
-		p.nome = ajustarLetra(texto(b, { Position = UDim2.new(0, 5, 1, -56), Size = UDim2.new(1, -10, 0, 28), TextSize = 18 }), 18)
-		p.raridade = texto(b, { Position = UDim2.new(0, 4, 1, -29), Size = UDim2.new(1, -8, 0, 22), TextSize = 15 })
+		p.nome = ajustarLetra(texto(b, { Position = UDim2.new(0, 5, 1, -74), Size = UDim2.new(1, -10, 0, 27), TextSize = 18 }), 18)
+		p.raridade = texto(b, { Position = UDim2.new(0, 4, 1, -48), Size = UDim2.new(1, -8, 0, 20), TextSize = 15 })
+		p.umEm = ajustarLetra(texto(b, { Position = UDim2.new(0, 4, 1, -28), Size = UDim2.new(1, -8, 0, 21), TextSize = 15 }), 15)
 		P.animar(b)
 		b.Activated:Connect(function() escolher(p.item) end)
 		local function focar() emFoco = p end
@@ -189,6 +250,7 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		end
 		p.nome.Text = if tem then item.c.nome else "???"
 		p.raridade.Text, p.raridade.TextColor3 = item.r.nome, cor:Lerp(BRANCO, 0.25)
+		p.umEm.Text = `{item.area.icone} {Config.textoUmEm(item.c.umEm)}`
 		p.quantos.Text = if item.q > 1 then `x{item.q}` else ""
 		p.selo.Visible = item.equipado or item.novo
 		p.seloTexto.Text = if item.equipado then "EM CAMPO" else "NOVO!"
@@ -280,7 +342,7 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		fichaFundo.Color = if tem then ColorSequence.new(cor:Lerp(PRETO, 0.15), cor:Lerp(PRETO, 0.75)) else ColorSequence.new(P.cinza[1], P.cinza[2])
 		fotoGrande.ImageColor3 = if tem then BRANCO else PRETO
 		fichaNome.Text = if tem then item.c.nome else "???"
-		local partes = { `<font color="#{cor:Lerp(BRANCO, 0.35):ToHex()}">{item.r.nome}</font>` }
+		local partes = { `<font color="#{cor:Lerp(BRANCO, 0.35):ToHex()}">{item.r.nome}  •  {Config.textoUmEm(item.c.umEm)}</font>` }
 		for _, campo in { "posicao", "selo" } do
 			local valor = item.c[campo]
 			if valor and valor ~= "" and (tem or campo == "posicao") then
@@ -288,8 +350,8 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 			end
 		end
 		fichaInfo.Text = table.concat(partes, "  •  ")
-		fichaFrase.Text = if tem then `"{item.c.bordao}"` else "Faça gols para descobrir quem é!"
-		fichaDados.Text = `Você tem: <b>{item.q}</b>\n<font color="#ffd746">+{math.floor(Config.bonusCraque(item.c) * 100 + 0.5)}% de moedas em campo</font>`
+		fichaFrase.Text = if tem then `"{item.c.bordao}"` else `Faça gols em {item.area.nome} para descobrir quem é!`
+		fichaDados.Text = `{item.area.icone} {item.area.nome}  •  Você tem: {item.q}\n<font color="#ffd746">+{math.floor(Config.bonusCraque(item.c) * 100 + 0.5)}% de moedas em campo</font>`
 		usar.Text = if item.equipado then "EM CAMPO" elseif tem then "COLOCAR EM CAMPO" else "AINDA NÃO TEM"
 		usar.BackgroundColor3 = if tem and not item.equipado then VERDE else CINZA
 	end
@@ -367,8 +429,9 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		fecharFicha.Visible = not fixa
 		local larguraFicha = if not ficha.Visible or estreito then 0 elseif curto then 350 else 290
 		local sobra = w - (if larguraFicha > 0 then larguraFicha + VAO else 0)
-		local alturaUtil = h - RODAPE - 6
-		ui.chances.Size = UDim2.fromOffset(sobra, RODAPE)
+		local rodape = if curto then (if ficha.Visible then 74 else 54) else 62 -- chances; com a ficha aberta no celular quebra em mais linhas
+		local alturaUtil = h - rodape - 6
+		ui.chances.Size = UDim2.fromOffset(sobra, rodape)
 
 		local linhas = if estreito then 2 elseif curto then 4 else 8
 		local colunasFiltro = 8 // linhas
@@ -386,6 +449,11 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 
 		local gx, gy = if estreito then 0 else FILTROS + VAO, if estreito then alturaFiltros + VAO else 0
 		local gw = sobra - gx
+		faixa.Position, faixa.Size = UDim2.fromOffset(gx, gy), UDim2.fromOffset(gw, FAIXA_AREAS)
+		for _, a in abasArea do
+			a.b.Size = UDim2.new(1 / #abasArea, -6 * (#abasArea - 1) / #abasArea, 1, 0)
+		end
+		gy += FAIXA_AREAS + 6
 		alturaGrade = alturaUtil - gy
 		grade.Position, grade.Size = UDim2.fromOffset(gx, gy), UDim2.fromOffset(gw, alturaGrade)
 		vazio.Position, vazio.Size = grade.Position, grade.Size
@@ -415,13 +483,45 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		desenhar(true)
 	end
 
+	-- quantos de cada raridade (na area escolhida) e de cada area o jogador ja tem
+	local function contar()
+		local tem, total = {}, {}
+		local function somar(chave, q)
+			total[chave] = (total[chave] or 0) + 1
+			tem[chave] = (tem[chave] or 0) + (if q > 0 then 1 else 0)
+		end
+		for _, item in itens do
+			somar("tudo", item.q)
+			somar(item.c.campo, item.q)
+			if areaEscolhida == nil or item.c.campo == areaEscolhida then
+				somar("todos", item.q)
+				somar(item.c.raridade, item.q)
+			end
+		end
+		for _, a in abas do
+			local id = a.id or "todos"
+			a.conta.Text = `{tem[id] or 0}/{total[id] or 0}`
+		end
+		for _, a in abasArea do
+			local id = a.id or "tudo"
+			a.conta.Text = `{tem[id] or 0}/{total[id] or 0}`
+		end
+		return tem.tudo or 0, total.tudo or 0
+	end
+	local function acender(a, ativa)
+		a.b.BackgroundColor3 = if ativa then a.cor else a.cor:Lerp(Color3.fromRGB(40, 42, 58), 0.65)
+		a.b.Corpo:FindFirstChildOfClass("UIStroke").Color = if ativa then BRANCO else P.contorno
+	end
+
 	function filtrar(voltarAoTopo)
-		if filtro == nil and posse == 1 then
+		contar()
+		escreverChances()
+		if filtro == nil and areaEscolhida == nil and posse == 1 then
 			lista = itens
 		else
 			lista = {}
 			for _, item in itens do
-				if (filtro == nil or item.c.raridade == filtro) and (posse == 1 or (item.q > 0) == (posse == 2)) then
+				if (filtro == nil or item.c.raridade == filtro) and (areaEscolhida == nil or item.c.campo == areaEscolhida) and (posse == 1 or (item.q > 0) == (posse == 2)) then
 					table.insert(lista, item)
 				end
 			end
@@ -429,9 +529,10 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		vazio.Visible = #lista == 0
 		vazio.Text = if posse == 3 then "Você já tem todos daqui!" else "Nenhum craque por aqui ainda.\nFaça gols para descobrir!"
 		for _, a in abas do
-			local ativa = a.id == filtro
-			a.b.BackgroundColor3 = if ativa then a.cor else a.cor:Lerp(Color3.fromRGB(40, 42, 58), 0.65)
-			a.b.Corpo:FindFirstChildOfClass("UIStroke").Color = if ativa then BRANCO else P.contorno
+			acender(a, a.id == filtro)
+		end
+		for _, a in abasArea do
+			acender(a, a.id == areaEscolhida)
 		end
 		if voltarAoTopo then
 			grade.CanvasPosition = Vector2.zero
@@ -455,22 +556,10 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		end
 		comecou = true
 		table.clear(ganhos)
-		local tem, total = { todos = 0 }, { todos = #itens }
-		for _, item in itens do
-			local id = item.c.raridade
-			total[id] = (total[id] or 0) + 1
-			if item.q > 0 then
-				tem[id] = (tem[id] or 0) + 1
-				tem.todos += 1
-			end
-		end
-		for _, a in abas do
-			local id = a.id or "todos"
-			a.conta.Text = `{tem[id] or 0}/{total[id] or 0}`
-		end
-		local parte = tem.todos / math.max(total.todos, 1)
+		local tem, total = contar()
+		local parte = tem / math.max(total, 1)
 		cheio.Size = UDim2.fromScale(parte, 1)
-		cheio.Visible = tem.todos > 0
+		cheio.Visible = tem > 0
 		parteTexto.Text = `{math.floor(parte * 100)}% da coleção`
 		if aberto then
 			filtrar(false)
@@ -536,6 +625,12 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		if sim then
 			temNovo = false
 			aoNovo(false)
+			-- o jogador pode ter andado para outro campo desde o ultimo aviso
+			local corpoJogador = Players.LocalPlayer.Character
+			local raiz = corpoJogador and corpoJogador:FindFirstChild("HumanoidRootPart")
+			if Areas and raiz then
+				campoAtual = Areas.areaEm(raiz.Position)
+			end
 			conexao = RunService.RenderStepped:Connect(quadro)
 			filtrar(false)
 			return
