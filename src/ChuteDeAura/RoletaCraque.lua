@@ -281,7 +281,7 @@ function RoletaCraque:cartao(r, curto)
 	apagarTextos(t)
 	t.nome.Text = maiusculas(craque.nome)
 	t.grande.Text, t.grandeCor.Color = raridade.nome, degrade(raridade.cor)
-	t.ganhos.Text = `+{TelaExtra.curto(r.moedas)} 💵  +{r.aura} ⚡\n"{craque.bordao}"`
+	t.ganhos.Text = `+{TelaExtra.curto(r.moedas)} 💵  +{r.cristais} 💎\n"{craque.bordao}"`
 	t.seloTexto.Text = if r.novo then "NOVO!" else `x{r.quantidade}`
 	t.selo.BackgroundColor3 = if r.novo then OURO else Color3.fromRGB(205, 215, 230)
 	local function em(segundos, f)

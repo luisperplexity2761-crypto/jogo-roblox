@@ -17,29 +17,46 @@ local PESOS: { { Peso } } = {
 	{ { kg = 500, vezes = 110, poder = 0 }, { kg = 600, vezes = 145, poder = 300000 }, { kg = 800, vezes = 185, poder = 550000 }, { kg = 1000, vezes = 240, poder = 900000 } },
 }
 
--- aparencia da faixa em cada campo e a cor de cada um dos 4 pesos
-type Estilo = { nome: string, grossura: number, faixas: number, corrente: boolean, brilha: boolean }
+-- Aparencia da maquina em cada campo. Depois de mudar aqui, monte de novo com ServerStorage.ConstrutorCadeiras.
+-- Nada de branco puro: a luz do jogo estoura cores claras demais.
+-- quadro = ferro pintado; escuro = base e painel; estofado e detalhe = almofadas; neon = luzes; corrente = elos no lugar do cabo
+local rgb = Color3.fromRGB
+export type Estilo = { nome: string, enfeite: string, quadro: Color3, escuro: Color3, estofado: Color3, detalhe: Color3, neon: Color3, corrente: boolean, brilha: boolean }
 local ESTILOS: { Estilo } = {
-	{ nome = "FAIXA", grossura = 0.16, faixas = 1, corrente = false, brilha = false },
-	{ nome = "FAIXA GROSSA", grossura = 0.3, faixas = 1, corrente = false, brilha = false },
-	{ nome = "FAIXA DUPLA", grossura = 0.24, faixas = 2, corrente = false, brilha = false },
-	{ nome = "CORRENTE", grossura = 0.24, faixas = 1, corrente = true, brilha = false },
-	{ nome = "CORRENTE DUPLA", grossura = 0.24, faixas = 2, corrente = true, brilha = false },
-	{ nome = "CORRENTE DE AURA", grossura = 0.26, faixas = 2, corrente = true, brilha = true },
+	{ nome = "EXTENSORA DO CAMPINHO", enfeite = "bola", quadro = rgb(168, 178, 202), escuro = rgb(38, 46, 82), estofado = rgb(32, 156, 74), detalhe = rgb(196, 204, 220), neon = rgb(120, 255, 140), corrente = false, brilha = false },
+	{ nome = "EXTENSORA DA PRAIA", enfeite = "sol", quadro = rgb(222, 156, 38), escuro = rgb(20, 92, 128), estofado = rgb(24, 160, 178), detalhe = rgb(212, 192, 150), neon = rgb(255, 226, 90), corrente = false, brilha = false },
+	{ nome = "EXTENSORA DE GELO", enfeite = "floco", quadro = rgb(120, 172, 212), escuro = rgb(34, 66, 128), estofado = rgb(48, 120, 230), detalhe = rgb(190, 212, 226), neon = rgb(130, 240, 255), corrente = false, brilha = false },
+	{ nome = "EXTENSORA DE LAVA", enfeite = "fogo", quadro = rgb(74, 58, 68), escuro = rgb(36, 26, 34), estofado = rgb(206, 44, 34), detalhe = rgb(255, 146, 40), neon = rgb(255, 110, 25), corrente = true, brilha = false },
+	{ nome = "EXTENSORA GALÁCTICA", enfeite = "planeta", quadro = rgb(118, 84, 226), escuro = rgb(28, 20, 66), estofado = rgb(60, 40, 140), detalhe = rgb(255, 110, 220), neon = rgb(90, 230, 255), corrente = true, brilha = true },
+	{ nome = "EXTENSORA DA AURA", enfeite = "coroa", quadro = rgb(214, 152, 30), escuro = rgb(62, 26, 110), estofado = rgb(126, 52, 206), detalhe = rgb(212, 200, 172), neon = rgb(255, 226, 110), corrente = true, brilha = true },
 }
-local CORES = { Color3.fromRGB(80, 215, 110), Color3.fromRGB(60, 145, 255), Color3.fromRGB(235, 65, 75), Color3.fromRGB(185, 85, 255) }
-local ACO = Color3.fromRGB(150, 155, 170)
+local CORES = { rgb(80, 215, 110), rgb(60, 145, 255), rgb(235, 65, 75), rgb(185, 85, 255) }
 
-export type Carga = { campo: number, nome: string, kg: number, poder: number, vezes: number, faixa: Color3, grossura: number, faixas: number, corrente: boolean, brilha: boolean, discos: number, raio: number, peso: Color3 }
+-- Medidas da maquina, a partir do centro do Assento (frente = -Z, direita = +X). O construtor e o VisualCadeira usam as mesmas.
+C.Maquina = {
+	chao = -2.435,
+	torre = Vector3.new(-2.85, -1.985, 0.55), -- em cima da borracha onde as placas descansam
+	placas = 10, -- placas na torre; o peso escolhido levanta so as de cima
+	passo = 0.22,
+	placa = Vector3.new(1.35, 0.2, 1),
+	subida = 1.7, -- quanto as placas sobem com a perna esticada
+	teto = 2.72, -- embaixo da cabeca da torre
+	enfeite = Vector3.new(-2.85, 4.5, 0.55),
+	apoio = Vector3.new(1.32, -0.3, -0.45), -- onde o braco da perna se prende no quadro
+	polia = Vector3.new(-1.62, -1.85, -0.75),
+	luzes = 6,
+}
+
+export type Carga = { campo: number, nome: string, kg: number, poder: number, vezes: number, estilo: Estilo, nivel: number, placas: number, discos: number, raio: number, peso: Color3 }
 C.Cargas = {} :: { Carga }
 for campo, pesos in PESOS do
 	local e = ESTILOS[campo]
 	for i, p in pesos do
-		local n = #C.Cargas -- os discos crescem a cada carga
+		local n = #C.Cargas
 		table.insert(C.Cargas, {
 			campo = campo, nome = e.nome, kg = p.kg, poder = p.poder, vezes = p.vezes,
-			faixa = if e.corrente and not e.brilha then ACO else CORES[i], grossura = e.grossura, faixas = e.faixas, corrente = e.corrente, brilha = e.brilha,
-			discos = i, raio = 0.55 + n * 0.031, peso = CORES[i],
+			estilo = e, nivel = i, placas = 1 + i * 2, -- placas que sobem: 3, 5, 7 e 9
+			discos = i, raio = 0.55 + n * 0.031, peso = CORES[i], -- raio = tamanho do impacto
 		})
 	end
 end

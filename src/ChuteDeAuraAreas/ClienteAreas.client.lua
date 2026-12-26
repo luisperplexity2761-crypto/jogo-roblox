@@ -166,6 +166,22 @@ for i, a in C.Areas do
 end
 botaoAreas.Activated:Connect(function() painelBloco.Visible = not painelBloco.Visible end)
 fechar.Activated:Connect(function() painelBloco.Visible = false end)
+-- O controle entra na lista ao abrir o painel e B devolve o foco ao campo.
+local ctxAreas = novo("InputContext",{Name="ControleAreas",Priority=2200,Enabled=false,Sink=true},gui)
+local voltar = novo("InputAction",{Type=Enum.InputActionType.Bool},ctxAreas)
+novo("InputBinding",{KeyCode=Enum.KeyCode.ButtonB},voltar)
+voltar.Pressed:Connect(function() painelBloco.Visible=false end)
+fechar.NextSelectionDown = linhas[1]
+for i,b in linhas do
+	b.NextSelectionUp = linhas[i-1] or fechar
+	b.NextSelectionDown = linhas[i+1] or fechar
+end
+painelBloco:GetPropertyChangedSignal("Visible"):Connect(function()
+	ctxAreas.Enabled = painelBloco.Visible
+	if UserInputService.PreferredInput == Enum.PreferredInput.Gamepad then
+		game:GetService("GuiService").SelectedObject = if painelBloco.Visible then fechar else nil
+	end
+end)
 
 -- a tela nova ja mostra o poder e tem os botoes Areas e Campo
 local telaPrincipal
@@ -182,11 +198,14 @@ task.spawn(function()
 	local function organizar()
 		local janela, listaAberta = tela:GetAttribute("JanelaAberta") == true, painelBloco.Visible
 		tela:SetAttribute("ListaAreas", listaAberta or jogador:GetAttribute("NaCadeira") == true) -- treinando, o menu fica escondido
-		avisoBloco.Visible = not janela
+		local limpo = jogador.PlayerGui:GetAttribute("HUDOculto") or jogador.PlayerGui:GetAttribute("OfertaAberta")
+		avisoBloco.Visible = not janela and not limpo
 		local emotes = jogador.PlayerGui:FindFirstChild("EmoteMenu")
-		direita.Visible = not janela and not listaAberta and not (emotes and emotes:GetAttribute("Ocupado"))
+		direita.Visible = not limpo and not janela and not listaAberta and not (emotes and emotes:GetAttribute("Ocupado"))
 	end
 	avisoBloco.ZIndex = 20
+	jogador.PlayerGui:GetAttributeChangedSignal("HUDOculto"):Connect(organizar)
+	jogador.PlayerGui:GetAttributeChangedSignal("OfertaAberta"):Connect(organizar)
 	tela:GetAttributeChangedSignal("JanelaAberta"):Connect(organizar)
 	painelBloco:GetPropertyChangedSignal("Visible"):Connect(organizar)
 	organizar()
@@ -216,11 +235,26 @@ local function ajustar()
 	for _, b in blocos do
 		local e = s * fator
 		if b.f == painelBloco then
-			e = if Interface.modoToque and Interface.modoToque(altura) then math.max(s, 0.9) else s * 0.85
+			e = math.min(if Interface.modoToque(altura) then math.clamp(s,0.68,1) else s*0.85,(gui.AbsoluteSize.X-22)/620)
 			b.f.Size = UDim2.fromOffset(620, math.min(640, (altura - 16) / e))
 		end
+		local pos = b.posicao(e)
+		local largura = gui.AbsoluteSize.X
+		if b.f == direita and Interface.modoToque(altura) then
+			local base = math.min(largura/1280,altura/720)
+			local retrato = largura < altura
+			local cab = math.max(0.22,math.min(math.max(base,0.5),(largura-(if retrato then 14 else 158))/916))
+			e = math.min(math.clamp(base,0.51,1),largura*0.31/220)
+			pos = UDim2.new(1,-9,0,7+69*cab+3+64*math.min(math.max(cab,0.52),(largura-14)/700)+5+50*e)
+		elseif b.f == direita and (game:GetService("GuiService"):IsTenFootInterface() or UserInputService.PreferredInput == Enum.PreferredInput.Gamepad) then
+			e = math.min(1.2,s)
+			pos = UDim2.new(0.96,0,0.46,0)
+		elseif b.f == avisoBloco then
+			e = math.min(e,(largura-24)/760)
+			pos = UDim2.fromScale(0.5,0.50)
+		end
 		b.escala.Scale = e
-		b.f.Position = b.posicao(e)
+		b.f.Position = pos
 	end
 end
 UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(ajustar)

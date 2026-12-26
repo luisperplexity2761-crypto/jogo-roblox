@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 local Config = require(script.Parent.Config)
 local Modelos = require(script.Parent.Modelos)
+local Index = require(script.Parent.Index)
 
 local Album = {}
 
@@ -83,9 +84,20 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		table.insert(itens, item)
 		porId[c.id] = item
 	end
+	local nomeIndex = {} -- exclusivo -> index que da ele
+	for grupo, id in Index.Exclusivos do
+		local campo = tonumber(grupo:match("^campo(%d)$"))
+		nomeIndex[id] = if campo then dadosArea(campo).nome else Config.Raridades[grupo].nome
+	end
+	local function raro(item) -- "1 em 40", ou de onde vem o exclusivo
+		return if item.c.exclusivo then "PRÊMIO DO INDEX" else Config.textoUmEm(item.c.umEm)
+	end
 	table.sort(itens, function(a, b)
 		if a.c.umEm ~= b.c.umEm then
 			return a.c.umEm < b.c.umEm
+		end
+		if a.c.exclusivo then
+			return Config.bonusCraque(a.c) < Config.bonusCraque(b.c)
 		end
 		return a.c.campo < b.c.campo
 	end)
@@ -250,7 +262,7 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		end
 		p.nome.Text = if tem then item.c.nome else "???"
 		p.raridade.Text, p.raridade.TextColor3 = item.r.nome, cor:Lerp(BRANCO, 0.25)
-		p.umEm.Text = `{item.area.icone} {Config.textoUmEm(item.c.umEm)}`
+		p.umEm.Text = if item.c.exclusivo then raro(item) else `{item.area.icone} {raro(item)}`
 		p.quantos.Text = if item.q > 1 then `x{item.q}` else ""
 		p.selo.Visible = item.equipado or item.novo
 		p.seloTexto.Text = if item.equipado then "EM CAMPO" else "NOVO!"
@@ -342,7 +354,7 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		fichaFundo.Color = if tem then ColorSequence.new(cor:Lerp(PRETO, 0.15), cor:Lerp(PRETO, 0.75)) else ColorSequence.new(P.cinza[1], P.cinza[2])
 		fotoGrande.ImageColor3 = if tem then BRANCO else PRETO
 		fichaNome.Text = if tem then item.c.nome else "???"
-		local partes = { `<font color="#{cor:Lerp(BRANCO, 0.35):ToHex()}">{item.r.nome}  •  {Config.textoUmEm(item.c.umEm)}</font>` }
+		local partes = { `<font color="#{cor:Lerp(BRANCO, 0.35):ToHex()}">{item.r.nome}  •  {raro(item)}</font>` }
 		for _, campo in { "posicao", "selo" } do
 			local valor = item.c[campo]
 			if valor and valor ~= "" and (tem or campo == "posicao") then
@@ -350,7 +362,7 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 			end
 		end
 		fichaInfo.Text = table.concat(partes, "  •  ")
-		fichaFrase.Text = if tem then `"{item.c.bordao}"` else `Faça gols em {item.area.nome} para descobrir quem é!`
+		fichaFrase.Text = if tem then `"{item.c.bordao}"` elseif item.c.exclusivo then `Complete o index {nomeIndex[item.c.id]} para ganhar!` else `Faça gols em {item.area.nome} para descobrir quem é!`
 		fichaDados.Text = `{item.area.icone} {item.area.nome}  •  Você tem: {item.q}\n<font color="#ffd746">+{math.floor(Config.bonusCraque(item.c) * 100 + 0.5)}% moedas  •  Treino x{string.format("%g", Config.treinoCraque(item.c)):gsub("%.", ",")}</font>`
 		usar.Text = if item.equipado then "EM CAMPO" elseif tem then "COLOCAR EM CAMPO" else "AINDA NÃO TEM"
 		usar.BackgroundColor3 = if tem and not item.equipado then VERDE else CINZA
@@ -491,6 +503,9 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 			tem[chave] = (tem[chave] or 0) + (if q > 0 then 1 else 0)
 		end
 		for _, item in itens do
+			if item.c.exclusivo then
+				continue
+			end
 			somar("tudo", item.q)
 			somar(item.c.campo, item.q)
 			if areaEscolhida == nil or item.c.campo == areaEscolhida then

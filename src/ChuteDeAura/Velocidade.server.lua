@@ -26,7 +26,7 @@ local function aplicar(player: Player)
 	local char = player.Character
 	local hum = char and char:FindFirstChildOfClass("Humanoid")
 	if hum then
-		hum.WalkSpeed = V.velocidade(nivel)
+		hum.WalkSpeed = V.final(player, nivel)
 	end
 end
 
@@ -35,6 +35,10 @@ local function entrar(player: Player)
 		return
 	end
 	entrou[player] = true
+	for _, nome in { "PasseVelocidade" } do
+		player:GetAttributeChangedSignal(nome):Connect(function() aplicar(player) end)
+		player:GetAttributeChangedSignal(nome .. "Off"):Connect(function() aplicar(player) end)
+	end
 	player.CharacterAdded:Connect(function(char)
 		char:WaitForChild("Humanoid", 10)
 		aplicar(player)

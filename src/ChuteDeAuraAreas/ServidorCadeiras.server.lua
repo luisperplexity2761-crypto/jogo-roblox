@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local pasta = ReplicatedStorage:WaitForChild("ChuteDeAuraAreas")
 local Areas = require(pasta.ConfigAreas)
 local C = require(pasta.ConfigCadeiras)
+local Passes = require(ReplicatedStorage:WaitForChild("ChuteDeAura"):WaitForChild("Passes"))
 local remoto = pasta.Remotos:WaitForChild("Cadeira") :: RemoteEvent
 local ponte = script.Parent:WaitForChild("PontePoder") :: BindableFunction
 
@@ -181,6 +182,12 @@ while true do
 			t.inicio = agora
 			t.perfeito = false
 			repetir(player, t)
+		elseif not t.perfeito and agora - t.inicio >= C.PerfeitoDe + 0.15 and Passes.ativo(player, "PasseTreinoPerfeito") then
+			t.perfeito = true -- passe: acerta o verde sozinho
+			local ganho = treinar(player, t)
+			if ganho then
+				remoto:FireClient(player, "Perfeito", ganho)
+			end
 		end
 	end
 end

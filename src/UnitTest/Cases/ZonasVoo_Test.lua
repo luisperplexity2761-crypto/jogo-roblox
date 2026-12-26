@@ -41,6 +41,27 @@ return function(t)
 			e.truthy(C.metros(r,area,0,0.9)>0)
 		end
 	end)
+	t.test("Superchute proporcional até um quadrilhão, sem ultrapassar o teto",function()
+		for area=1,6 do
+			for _,bonus in {1,1.45} do
+				for _,barra in {0,0.45,0.85,1} do
+					local anterior = 0
+					for _,poder in {5e7-1,5e7,5e7+1,1e8,5e8,1e9-1,1e9,1e9+1,1e12,7e13,5e14,1e15-1,1e15,2e15} do
+						local f = C.forcaEfetiva(poder*bonus,barra,barra==0.85,area,1,0)
+						local m = C.metros(f,area,3,0.9,poder)
+						e.truthy(m >= anterior and m <= Z.Teto)
+						if poder >= 1e9 then e.equal(m,math.min(poder,Z.Teto)) end
+						if poder < 1e15 then e.truthy(m < Z.Teto) end
+						anterior = m
+					end
+				end
+			end
+		end
+		local fraco = C.metros(5e14,6,3,0.9,1e15)
+		local plano = Z.planejar(fraco,true)
+		e.equal(Z.amostrar(plano,plano.subida),Z.Teto)
+		e.equal(Z.amostrar(plano,plano.total),0)
+	end)
 	t.test("Treino aumenta altitude e duração",function()
 		local anterior = 0
 		for _,f in {500,5000,50000,500000,5000000} do

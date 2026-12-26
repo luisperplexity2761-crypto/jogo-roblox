@@ -39,7 +39,7 @@ function U.iniciar(janela, botao, _, cores, alerta)
 		Kit.flutuar(Kit.icone(c, if grande then "ovoLendario" elseif i % 2 == 0 then "ouro" else "moeda", {
 			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, if grande then 0.38 else 0.36), Size = UDim2.fromOffset(if grande then 116 else 50, if grande then 116 else 50),
 		}))
-		local valor = texto(c, { TextSize = if grande then 18 else 15, TextWrapped = true, Position = if grande then UDim2.new(0, 4, 1, -112) else UDim2.new(0, 2, 1, -66), Size = UDim2.new(1, -8, 0, if grande then 60 else 20) })
+		local valor = texto(c, { TextSize = if grande then 16 else 15, TextWrapped = true, Position = if grande then UDim2.new(0, 4, 1, -112) else UDim2.new(0, 2, 1, -66), Size = UDim2.new(1, -8, 0, if grande then 60 else 20) })
 		local b = botao(c, { Name = "Pegar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -7), Size = UDim2.new(1, -20, 0, if grande then 44 else 37), Selectable = false }, CINZA, if grande then 19 else 16)
 		b.Activated:Connect(function() pedir("Diario") end)
 		if grande then
@@ -95,7 +95,7 @@ function U.iniciar(janela, botao, _, cores, alerta)
 		local pegos = if pode then pode - 1 else serie -- quantos dias da semana ja foram pegos
 		titulo.Text = if pode then `- PRÊMIO DO DIA {pode}: PODE PEGAR! -` else "- VOLTE AMANHÃ PARA O PRÓXIMO -"
 		for i, d in dias do
-			d.valor.Text = `💵 {TelaExtra.curto(P.moedas(d.premio.moedas, campo))}{if d.grande then "\n" else "  "}⚡ {d.premio.aura}{if d.premio.garantia then "\nÉPICO GARANTIDO" else ""}`
+			d.valor.Text = `💵 {TelaExtra.curto(P.moedas(d.premio.moedas, campo))}{if d.grande then "\n" else "  "}💎 {d.premio.cristais}{if d.premio.garantia then "\nSECRETO GARANTIDO" else ""}`
 			local b = d.botao
 			if i <= pegos then
 				b.Text, b.BackgroundColor3 = "PEGO ✓", CINZA

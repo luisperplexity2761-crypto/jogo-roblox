@@ -8,6 +8,6 @@ camera:GetPropertyChangedSignal("CameraType"):Connect(function()
 	local nivel = jogador:GetAttribute("Velocidade")
 	local hum = jogador.Character and jogador.Character:FindFirstChildOfClass("Humanoid")
 	if nivel and hum and camera.CameraType == Enum.CameraType.Custom then
-		hum.WalkSpeed = V.velocidade(nivel)
+		hum.WalkSpeed = V.final(jogador, nivel)
 	end
 end)

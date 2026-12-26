@@ -25,7 +25,7 @@ Config.ArcoIrisGol = 0.9 -- chance de o goleiro nao alcancar a bola, mesmo perto
 Config.ArcoIrisSorte = 1.3 -- vezes na sorte de ganhar craque raro
 Config.ForcaMinima = 0.35 -- abaixo disso a bola nao chega
 
-Config.ChanceDourada = 0.1
+Config.ChanceDourada = 0 -- ovo dourado (moedas x3) desligado; 0.1 = 10% dos chutes
 Config.GarantiaEpico = 20 -- gols seguidos sem Epico ou melhor
 Config.ChanceEclipse = 1000 -- no Eclipse, cada gol tem 1 chance em tantas de revelar o Secreto do campo
 Config.SorteMaxima = 20
@@ -44,11 +44,12 @@ Config.Raridades = {
 	Lendario = { nome = "LENDÁRIO", peso = 4, cor = Color3.fromRGB(255, 190, 40), bonus = 0.6, ordem = 4 },
 	Mitico = { nome = "MÍTICO", peso = 0.9, cor = Color3.fromRGB(255, 65, 95), bonus = 1.2, ordem = 5 },
 	Secreto = { nome = "SECRETO", peso = 0.1, cor = Color3.fromRGB(60, 255, 200), bonus = 3, ordem = 6 },
+	Exclusivo = { nome = "EXCLUSIVO", peso = 0, cor = Color3.fromRGB(255, 80, 190), bonus = 3, ordem = 6 }, -- so se ganha completando um index
 } :: { [string]: Raridade }
 Config.OrdemRaridades = { "Comum", "Raro", "Epico", "Lendario", "Mitico", "Secreto" }
 
 -- Parodias: apelidos e bichos inventados. Nao use nome real, escudo ou foto de jogador.
-export type Craque = { id: string, nome: string, raridade: string, camisa: Color3, detalhe: Color3, numero: string, bordao: string, posicao: string?, selo: string?, festa: string?, visual: any?, campo: number, umEm: number }
+export type Craque = { id: string, nome: string, raridade: string, camisa: Color3, detalhe: Color3, numero: string, bordao: string, posicao: string?, selo: string?, festa: string?, visual: any?, campo: number, umEm: number, exclusivo: boolean?, bonus: number? }
 Config.Craques = require(script.Parent.Elenco) :: { Craque } -- os 120 craques ficam no Elenco
 
 -- Cada area tem 20 craques, do mais facil ao mais raro, e cada area pega craques melhores que a anterior.
@@ -59,7 +60,7 @@ Config.Campos = {
 	{ "rachaforte", "davicachos", "estrelim", "giru", "musical", "dibala", "virtuoso", "folego", "gabigolaco", "rulqui", "casemuro", "sacarrolha", "martelotaro", "molar", "pogbacana", "sonhoheung", "kantodo", "grizemao", "marcelocura", "endricaco" },
 	{ "lampada", "gerador", "seniorceni", "croassante", "gaviaoreal", "ronca", "davisao", "iguanita", "valderrajuba", "alibloqueia", "curtoalto", "rodriro", "harryquem", "vandique", "casinhas", "socratico", "baile", "dragao", "etooutro", "zicoria" },
 	{ "pirulito", "badjo", "gulitao", "robem", "moldurini", "enricado", "taffarelo", "naoer", "ramalho", "belingue", "debrunch", "mordidita", "levandobola", "bufao", "salao", "cafune", "bequem", "ibraincrivel", "martarela", "lamineanimal" },
-	{ "xavisa", "modritico", "iniestante", "robertocarros", "rivalto", "kakau", "romarmota", "garrancha", "vinisapeca", "raaalando", "embape", "neymaravilha", "cruyfao", "zizouca", "baiucho", "fenomenaldo", "maradonut", "mexe", "reinaldo", "peleco" },
+	{ "xavisa", "modritico", "iniestante", "robertocarros", "rivalto", "kakau", "romarmota", "garrancha", "vinisapeca", "raaalando", "embape", "neymaravilha", "cruyfao", "zizouca", "baiucho", "fenomenaldo", "maradonut", "mexe", "reinaldo", "puskanhao" },
 }
 -- "1 em N" com sorte 1x. A soma da 100%, entao o numero que aparece na tela e a chance de verdade.
 Config.Escada = { 4, 5, 6, 8, 12, 15, 30, 40, 50, 75, 100, 250, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000 }
@@ -81,9 +82,24 @@ for campo, ids in Config.Campos do
 	end
 end
 
+-- EXCLUSIVOS: nunca saem em gol nem podem ser trocados; cada um e o premio de um index (modulo Index).
+-- >>> AJUSTE AQUI <<< campo = ilha dele; treino = vezes na forca do treino. O bonus de moedas sai desse numero.
+Config.Exclusivos = {
+	tostaozinho = { campo = 1, treino = 3 }, bebetorrao = { campo = 2, treino = 3.5 }, arshavinverno = { campo = 3, treino = 4.1 },
+	adrivulcao = { campo = 4, treino = 5 }, platinave = { campo = 5, treino = 6 }, bequenbauer = { campo = 6, treino = 7 },
+	riquelento = { campo = 6, treino = 5 }, batistouro = { campo = 6, treino = 5.5 }, cantonante = { campo = 6, treino = 6 },
+	vanbastao = { campo = 6, treino = 6.5 }, estefoguete = { campo = 6, treino = 7.2 },
+	peleco = { campo = 6, treino = 9 },
+} :: { [string]: { campo: number, treino: number } }
+for id, e in Config.Exclusivos do
+	local c = porId[id]
+	c.campo, c.umEm, c.raridade, c.exclusivo = e.campo, math.huge, "Exclusivo", true
+	c.bonus = (e.treino - 1) ^ 2 -- o inverso de Config.treinoCraque com bonus 1 e curva 0.5
+end
+
 -- Quanto o craque em campo aumenta as moedas: 1 = +100%. Craques das areas de cima valem mais.
 function Config.bonusCraque(c: Craque): number
-	return Config.Raridades[c.raridade].bonus * 1.6 ^ (c.campo - 1)
+	return c.bonus or Config.Raridades[c.raridade].bonus * 1.6 ^ (c.campo - 1)
 end
 
 -- Quanto o craque em campo (o capitao) multiplica a forca ganha no treino. Quem da mais moedas tambem treina melhor.
@@ -132,9 +148,9 @@ end
 Config.ResetRede = 5 -- segundos para a rede furada se consertar sozinha
 
 -- Sorte do jogador (atributo MultSorte): comeca em 1.0 e sobe com o upgrade, a aura e o craque em campo.
-function Config.multSorte(nivelSorte: number, nivelAura: number, craque: Craque?): number
+function Config.multSorte(nivelSorte: number, bonusAura: number, craque: Craque?): number
 	local pet = if craque then 0.04 * Config.Raridades[craque.raridade].ordem + 0.08 * (craque.campo - 1) else 0
-	return math.floor((1 + nivelSorte * 0.1 + (nivelAura - 1) * 0.1 + pet) * 100 + 0.5) / 100
+	return math.floor((1 + nivelSorte * 0.1 + bonusAura + pet) * 100 + 0.5) / 100
 end
 
 function Config.resistencia(area: number): number
@@ -197,15 +213,27 @@ function Config.fatorSorte(multSorte: number): number
 	return 1 + 9 * math.clamp((multSorte - 1) / (Config.SorteCheia - 1), 0, 1) ^ Config.CurvaSorte
 end
 
--- Distancia proporcional a forca do chute. Ajuste em ZonasVoo.MetrosNaRede.
--- acaso: 0.9 a 1.1, sorteado no servidor
-Config.BonusAnel = 0.25 -- cada anel aumenta a distancia
+-- Nos campos, a barra, os anéis e a sorte determinam os metros por ponto.
+-- No fim do jogo, a distância converge para um metro por ponto de poder treinado.
+Config.BonusAnel = 0.25
 local melhorChute = Config.ResistenciaRede[1] * Config.BarraPerfeita * (1 + #Config.PosicaoAneis * Config.BonusAnel) * 1.1
-function Config.metros(forcaEfetiva: number, area: number, aneis: number, acaso: number): number
+local inicioEscala = 5e7 -- 50 milhões: o melhor chute sem renascimento alcança o último patamar de sorte
+local escalaDireta = 1e9 -- a partir de um bilhão, 1 de poder = 1 metro
+local faixa = math.log(escalaDireta / inicioEscala)
+function Config.metros(forcaEfetiva: number, area: number, aneis: number, acaso: number, poderNoChute: number?): number
 	if forcaEfetiva / Config.resistencia(area) < Config.LimiteRuptura then
 		return 0
 	end
-	return math.min(Voo.MetrosNaRede * forcaEfetiva * (1 + aneis * Config.BonusAnel) * acaso / melhorChute, Voo.Teto)
+	local poder = poderNoChute or forcaEfetiva
+	if poder >= escalaDireta then
+		return math.min(poder, Voo.Teto)
+	end
+	local base = Voo.MetrosNaRede * forcaEfetiva * (1 + aneis * Config.BonusAnel) * acaso / melhorChute
+	if poder <= inicioEscala then return math.min(base, Voo.Teto) end
+	-- Interpolação suave entre as escalas, sem salto na distância.
+	local t = math.log(poder / inicioEscala) / faixa
+	local peso = t * t * (3 - 2 * t)
+	return math.min(base + (poder - base) * peso, Voo.Teto)
 end
 
 -- sorte da bola: a altura da ate 10X; o fator do jogador pesa cada vez mais conforme ela sobe.
@@ -232,12 +260,19 @@ end
 
 -- Chance final (0 a 1) de cada craque da area. Do mais raro ao mais facil, cada um leva sorte/N
 -- e os faceis dividem o que sobrar: com 10x de sorte, "1 em 100.000" vira 1 em 10.000.
+-- Ninguem some: com muita sorte, quem nao e Secreto fica com pelo menos PisoChance. Sem isso o index seria impossivel.
+Config.PisoChance = 0.01 -- >>> AJUSTE AQUI <<<
 function Config.chancesCampo(campo: number, sorte: number, soEpico: boolean?): { [string]: number }
-	local r, sobra, total = {}, 1, 0
+	local r, piso, sobra, total = {}, {}, 1, 0
+	for i, n in Config.Escada do
+		piso[i] = if i < #Config.Escada then math.min(Config.PisoChance, sorte / n) else 0
+		sobra -= piso[i]
+	end
 	for i = #Config.Escada, 1, -1 do
 		local c = porId[Config.Campos[campo][i]]
-		local p = if i == 1 then sobra else math.min(sorte / Config.Escada[i], sobra)
+		local p = if i == 1 then sobra else math.min(math.max(sorte / Config.Escada[i] - piso[i], 0), sobra)
 		sobra -= p
+		p += piso[i]
 		if soEpico and Config.Raridades[c.raridade].ordem < 3 then
 			p = 0
 		end
@@ -249,15 +284,6 @@ function Config.chancesCampo(campo: number, sorte: number, soEpico: boolean?): {
 	end
 	return r
 end
-
-Config.Auras = {
-	{ nome = "Sem aura", minimo = 0, cor = Color3.fromRGB(200, 205, 220) },
-	{ nome = "Faísca", minimo = 30, cor = Color3.fromRGB(255, 205, 70) },
-	{ nome = "Chama Azul", minimo = 150, cor = Color3.fromRGB(60, 150, 255) },
-	{ nome = "Aura Suprema", minimo = 500, cor = Color3.fromRGB(200, 80, 255) },
-	{ nome = "Aura Cósmica", minimo = 1500, cor = Color3.fromRGB(255, 70, 150) },
-	{ nome = "Aura Divina", minimo = 5000, cor = Color3.fromRGB(255, 225, 120), arco = true },
-} :: { { nome: string, minimo: number, cor: Color3, arco: boolean? } }
 
 -- Quanto tempo o ovo treme antes de abrir. Cliente e servidor usam o mesmo numero.
 function Config.tempoOvo(ordem: number): number
@@ -277,16 +303,6 @@ end
 
 function Config.craque(id: string): Craque?
 	return porId[id]
-end
-
-function Config.nivelAura(aura: number): number
-	local nivel = 1
-	for i, a in Config.Auras do
-		if aura >= a.minimo then
-			nivel = i
-		end
-	end
-	return nivel
 end
 
 function Config.custoSorte(nivel: number): number

@@ -14,6 +14,7 @@ local Donos = require(script.Parent.Donos)
 local Clube = require(pasta.Clube)
 local Festival = require(script.Parent.Festival)
 local Liga = require(script.Parent.Liga)
+local IndexServidor = require(script.Parent.IndexServidor)
 local Extras = require(script.Parent.Extras)
 local Cristais = require(script.Parent.Parent:WaitForChild("SistemaAuras"):WaitForChild("Cristais"))
 local LojaAuras = require(script.Parent.Parent.SistemaAuras:WaitForChild("LojaServidor"))
@@ -35,6 +36,7 @@ type Chute = {
 type Dados = {
 	jogador: Player, -- dono destes dados: os passes ficam em atributos dele
 	edicoes:{[string]:number}, banco:{string}, renascimentos:number, negociando:boolean?,
+	mochila:number, maxTime:number?, mochilaPasse:boolean?,
 	cristais: number, cristaisTotal: number, auras: { [string]: boolean }, auraEquipada: string?, -- loja de auras (SistemaAuras)
 	moedas: number, gols: number, sequencia: number, sorte: number, semEpico: number, recorde: number,
 	colecao: { [string]: number }, equipado: string?, carregando: number?, ocupadoAte: number, chute: Chute?, ultimoGigante: number,
@@ -120,7 +122,7 @@ local function entrar(player: Player)
 		jogador = player,
 		cristais = salvo.cristais, cristaisTotal = salvo.cristaisTotal, auras = table.clone(salvo.auras), auraEquipada = salvo.auraEquipada,
 		moedas = salvo.moedas, gols = salvo.gols, sequencia = 0, sorte = math.min(salvo.sorte, Config.SorteMaxima), semEpico = salvo.semEpico, recorde = salvo.recorde,
-		banco=table.clone(salvo.banco), edicoes=table.clone(salvo.edicoes), renascimentos=salvo.renascimentos,
+		mochila=salvo.mochila, banco=table.clone(salvo.banco), edicoes=table.clone(salvo.edicoes), renascimentos=salvo.renascimentos,
 		colecao = table.clone(salvo.colecao), equipado = salvo.equipado, ocupadoAte = 0, ultimoGigante = 0, extras = Premios.limpar(salvo.extras),
 	}
 	jogadores[player] = d
@@ -128,7 +130,7 @@ local function entrar(player: Player)
 		return {
 			cristais = d.cristais, cristaisTotal = d.cristaisTotal, auras = d.auras, auraEquipada = d.auraEquipada or false,
 			moedas = d.moedas, gols = d.gols, sorte = d.sorte, semEpico = d.semEpico, recorde = d.recorde,
-			colecao = d.colecao, equipado = d.equipado or false, edicoes=d.edicoes, banco=d.banco,renascimentos=d.renascimentos, extras = d.extras,
+			colecao = d.colecao, equipado = d.equipado or false, edicoes=d.edicoes, mochila=d.mochila, banco=d.banco,renascimentos=d.renascimentos, extras = d.extras,
 		}
 	end)
 	for id, quantos in d.colecao do
@@ -141,6 +143,14 @@ local function entrar(player: Player)
 	else
 		d.equipado = nil
 	end
+	for _,nome in {"PasseTime7","PasseMochila750"} do
+		player:GetAttributeChangedSignal(nome):Connect(function()
+			if jogadores[player]~=d then return end
+			Liga.atualizar(player,d)
+			publicar(player)
+		end)
+	end
+	IndexServidor.entrar(player, d) -- antes da Liga: quem ja jogava comeca com o que tem
 	Liga.atualizar(player,d)
 	publicar(player)
 	Extras.entrar(player, d)
@@ -289,6 +299,7 @@ pontePainel.OnInvoke = function(player: Player, v: { [string]: any }): boolean
 	if v.renascimentos then d.renascimentos=v.renascimentos end
 	if v.edicoes then d.edicoes=table.clone(v.edicoes) end
 	if v.banco then d.banco=table.clone(v.banco) end
+	if v.mochila then d.mochila=Clube.mochilaSalva(v.mochila,d.colecao) end
 	if v.extras then
 		d.extras = Premios.limpar(v.extras)
 		Extras.publicar(player, d)
@@ -298,6 +309,7 @@ pontePainel.OnInvoke = function(player: Player, v: { [string]: any }): boolean
 			for k=2,#Clube.Edicoes do d.edicoes[Clube.chave(id,k)]=nil end
 		end
 		d.colecao[id] = if quantos > 0 then quantos else nil
+		if quantos > 0 and not v.extras then IndexServidor.marcar(d, id, 1) end -- teste do painel tambem preenche o index
 		if Config.craque(id) then
 			player:SetAttribute("Tem_" .. id, d.colecao[id])
 		end
@@ -362,6 +374,10 @@ local function sortear(d: Dados, area: number, sorte: number): Config.Craque
 			end
 		end
 	end
+	if not escolhido and d.extras.diario.secreto then -- premio do dia 7: o Secreto deste campo, uma vez so
+		d.extras.diario.secreto = nil
+		escolhido = Config.craque(lista[#lista])
+	end
 	if not escolhido then
 		local n = rng:NextNumber()
 		for id, chance in Config.chancesCampo(area, sorte, garantido) do
@@ -421,8 +437,23 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	local mult = Config.sorteBola(furo, metros, fatorSorte)
 	local recorde = metros > d.recorde
 	d.recorde = math.max(d.recorde, metros)
-	local eclipse=c.evento==4 and not d.proximo and rng:NextInteger(1,Config.ChanceEclipse)==1
-	local craque = if eclipse then Config.craque(Config.Campos[c.area][20]) :: Config.Craque else sortear(d,c.area,sorte*mult)
+	-- Decide quantas cartas cabem antes do sorteio, sem gastar a garantia com a mochila cheia.
+	local vagas=Clube.sorteios(d,Passes.tem(player,"PasseTriplo"))
+	local eclipse=vagas>0 and c.evento==4 and not d.proximo and rng:NextInteger(1,Config.ChanceEclipse)==1
+	local craques: {Config.Craque} = {}
+	if vagas>0 then
+		craques[1]=if eclipse then Config.craque(Config.Campos[c.area][20]) :: Config.Craque else sortear(d,c.area,sorte*mult)
+	end
+	if vagas>1 then
+		for _ = 2, vagas do
+			table.insert(craques, sortear(d, c.area, sorte * mult))
+		end
+		table.sort(craques, function(a, b)
+			local x, y = Config.Raridades[a.raridade].ordem, Config.Raridades[b.raridade].ordem
+			return if x == y then (a.umEm or 0) > (b.umEm or 0) else x > y
+		end)
+	end
+	local craque = craques[1]
 	if eclipse then d.semEpico=0 end
 	local bonus = 1 + math.min(d.sequencia - 1, 10) * 0.1 + aneis * 0.25
 	local _,bonusTime=Clube.bonus(d)
@@ -433,33 +464,47 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	moedas = math.floor(moedas * Passes.ganho(player) * Boosts.vezes(player, "Moedas"))
 	local cristais = Cristais.somar(d, Cristais.premioGol(c.perfeito, aneis, d.sequencia))
 	d.moedas += moedas
-	local novo = d.colecao[craque.id] == nil
-	d.colecao[craque.id] = (d.colecao[craque.id] or 0) + 1
-	local tempoOvo = Config.tempoOvo(Config.Raridades[craque.raridade].ordem)
+	local trio = {}
+	for i, x in craques do
+		local primeiro = d.colecao[x.id] == nil
+		d.colecao[x.id] = (d.colecao[x.id] or 0) + 1
+		IndexServidor.marcar(d, x.id, 1) -- a tela so fica sabendo depois da revelacao (Liga.atualizar)
+		trio[i] = { craque = x.id, novo = primeiro, quantidade = d.colecao[x.id] }
+	end
+	local novo = if craque then trio[1].novo else false
+	local ordem = if craque then Config.Raridades[craque.raridade].ordem else 0
+	local tempoOvo = if craque then Config.tempoOvo(ordem) else 0
 	-- craque repetido pode ter a revelacao pulada: nao segura o proximo chute
 	d.ocupadoAte = os.clock() + duracaoGol + (if novo then tempoOvo else 0.2)
-	Extras.gol(player, d, { perfeito = c.perfeito, aneis = aneis, ordem = Config.Raridades[craque.raridade].ordem })
+	Extras.gol(player, d, { perfeito = c.perfeito, aneis = aneis, ordem = ordem })
 	remotos.Evento:FireClient(player, "Resultado", {
-		gol = true, moedas = moedas, cristais = cristais, craque = craque.id, novo = novo,
-		quantidade = d.colecao[craque.id], sequencia = d.sequencia, aneis = aneis,
-		furo = furo, quase = c.quase, forcaEfetiva = c.forcaEfetiva, resistencia = Config.resistencia(c.area), metros = metros, plano = plano, mult = mult, fatorSorte = fatorSorte, super = c.super, recorde = recorde, umEm = craque.umEm,
+		gol = true, moedas = moedas, cristais = cristais, craque = if craque then craque.id else nil, novo = novo,
+		cheia = Clube.usados(d.colecao)>=Clube.capacidade(d),
+		trio = if #trio > 1 then trio else nil,
+		quantidade = if craque then trio[1].quantidade else 0, sequencia = d.sequencia, aneis = aneis,
+		furo = furo, quase = c.quase, forcaEfetiva = c.forcaEfetiva, resistencia = Config.resistencia(c.area), metros = metros, plano = plano, mult = mult, fatorSorte = fatorSorte, super = c.super, recorde = recorde, umEm = if craque then craque.umEm else nil,
 	})
 	-- so mostra o premio depois da revelacao, para nao estragar a surpresa
-	task.delay(duracaoGol + tempoOvo + Config.tempoSilhueta(Config.Raridades[craque.raridade].ordem) + 1.1, function()
+	local revelacao=if craque then tempoOvo + Config.tempoSilhueta(ordem) + 1.1 + (if #craques > 1 then 2.4 else 0) else 0
+	task.delay(duracaoGol + revelacao, function()
 		if jogadores[player] ~= d then
 			return
 		end
 		d.revelando = (d.revelando or 1) - 1
 		local atual = d.equipado and Config.craque(d.equipado)
-		if not atual then
+		if craque and not atual then
 			d.equipado = craque.id
 			player:SetAttribute("Craque", craque.id)
 		end
-		player:SetAttribute("Tem_" .. craque.id, d.colecao[craque.id])
+		for _, x in craques do
+			player:SetAttribute("Tem_" .. x.id, d.colecao[x.id])
+		end
 		Liga.atualizar(player,d)
 		publicar(player)
-		if Config.Raridades[craque.raridade].ordem >= 4 then
-			remotos.Evento:FireAllClients("Anuncio", { nome = player.DisplayName, craque = craque.id })
+		for _, x in craques do
+			if Config.Raridades[x.raridade].ordem >= 4 then
+				remotos.Evento:FireAllClients("Anuncio", { nome = player.DisplayName, craque = x.id })
+			end
 		end
 	end)
 end
@@ -548,3 +593,8 @@ pasta:GetAttributeChangedSignal("EventoId"):Connect(function()
 end)
 -- Eventos ao vivo desligados. Para voltar: Festival.iniciar(jogadores,publicar,rodadaGigante) e a tela do ServerStorage.Backup_Eventos_ao_Vivo
 Liga.iniciar(jogadores,publicar)
+IndexServidor.iniciar(jogadores, function(player, d)
+	Liga.atualizar(player, d)
+	publicar(player)
+	Salvar.logo(player)
+end)

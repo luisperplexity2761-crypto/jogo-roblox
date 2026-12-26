@@ -5,8 +5,11 @@ local pasta=game.ReplicatedStorage.ChuteDeAura
 local M=require(pasta.Clube)
 local C=require(pasta.Config)
 local Salvar=require(script.Parent.Salvar)
+local IndexServidor=require(script.Parent.IndexServidor)
 local Liga={}
 local porPessoa,ultimo,convites={},{},{}
+local recusas={} -- quem recusou -> { [quem convidou] = ate quando nao pode insistir }
+local ESPERA_RECUSA=120
 local remoto
 local function avisar(p,msg)
 	if p.Parent and msg then pasta.Remotos.Evento:FireClient(p,"Aviso",msg) end
@@ -21,13 +24,22 @@ local function pode(p,d)
 	return livre(p,d) and not Salvar.foto(p) and not p:GetAttribute("ModoTeste")
 end
 function Liga.atualizar(p,d)
-	M.organizar(d)
+	d.maxTime=if p:GetAttribute("PasseTime7")==true then M.TimeMax else M.TimeBase
+	d.mochilaPasse=p:GetAttribute("PasseMochila750")==true
+	-- A consulta ao Roblox pode ainda estar em andamento ao carregar o time.
+	M.organizar(d,true)
+	p:SetAttribute("MaxTime",d.maxTime)
+	p:SetAttribute("MochilaMax",M.capacidade(d))
+	p:SetAttribute("MochilaUsada",M.usados(d.colecao))
 	p:SetAttribute("Renascimentos",d.renascimentos)
 	p:SetAttribute("Edicoes",Http:JSONEncode(d.edicoes))
+	IndexServidor.publicar(p,d)
 	p:SetAttribute("Craque",d.equipado)
-	p:SetAttribute("Reserva1",d.banco[1])
-	p:SetAttribute("Reserva2",d.banco[2])
-	for i,id in {d.equipado or false,d.banco[1] or false,d.banco[2] or false} do
+	p:SetAttribute("TimesSalvos",Http:JSONEncode(d.extras and d.extras.times or {}))
+	local ativos=M.lista(d)
+	for i=1,M.TimeMax do
+		local id=ativos[i]
+		if i>1 then p:SetAttribute("Reserva"..(i-1),id) end
 		p:SetAttribute("Grau"..i,if id then M.melhor(d,id) else 0)
 	end
 end
@@ -44,6 +56,13 @@ local function encerrar(t,mensagem)
 			porPessoa[p]=nil
 			if p.Parent==Players then remoto:FireClient(p,"Troca",nil) avisar(p,mensagem) end
 		end
+	end
+end
+-- t.b foi convidado e ainda nao ofereceu nada: sair da troca conta como recusa
+local function recusar(t)
+	if not t[t.b] then
+		recusas[t.b]=recusas[t.b] or {}
+		recusas[t.b][t.a]=os.clock()+ESPERA_RECUSA
 	end
 end
 local function etapa(t)
@@ -69,7 +88,8 @@ function Liga.iniciar(jogadores,publicar)
 	Players.PlayerRemoving:Connect(function(p)
 		local t=porPessoa[p]
 		if t and not t.fechando then encerrar(t,"Troca cancelada. Jogador saiu.") end
-		ultimo[p],convites[p]=nil,nil
+		ultimo[p],convites[p],recusas[p]=nil,nil,nil
+		for _,lista in recusas do lista[p]=nil end
 	end)
 	remoto.OnServerEvent:Connect(function(p,acao,x,y,z)
 		local d=jogadores[p]
@@ -78,13 +98,20 @@ function Liga.iniciar(jogadores,publicar)
 		ultimo[p]=agora
 		local t=porPessoa[p]
 		if t and t.fechando then return end
-		if acao=="Cancelar" and t and x==t.token then encerrar(t,"Troca cancelada.") return end
+		if acao=="Cancelar" and t and x==t.token then
+			if t.b==p then recusar(t) end
+			encerrar(t,"Troca cancelada.")
+			return
+		end
 		if not livre(p,d) then avisar(p,"Aguarde o fim do chute ou da operação.") return end
 		if acao=="Convidar" then
 			if not pode(p,d) then avisar(p,"Saia do modo de teste para trocar.") return end
 			if t or type(x)~="number" or x%1~=0 or math.abs(x)>9e15 or not M.valido(y,z) then return end
+			if C.craque(y).exclusivo then avisar(p,"Craques exclusivos não podem ser trocados.") return end
 			local outro=Players:GetPlayerByUserId(x)
 			local item={id=y,k=z}
+			if outro and outro:GetAttribute("SemConvites") then avisar(p,"Esse jogador não está aceitando trocas.") return end
+			if outro and recusas[outro] and (recusas[outro][p] or 0)>agora then avisar(p,"Esse jogador recusou. Tente de novo mais tarde.") return end
 			if not outro or outro==p or not tem(d,item) or porPessoa[outro] or not pode(outro,jogadores[outro]) then
 				avisar(p,"Jogador ou carta indisponível.") return
 			end
@@ -103,6 +130,7 @@ function Liga.iniciar(jogadores,publicar)
 			if not pode(a,da) or not pode(b,db) or not tem(da,t[a]) then encerrar(t,"Oferta indisponível.") return end
 			if acao=="Oferecer" then
 				if p~=b or t[b] or not M.valido(y,z) then return end
+				if C.craque(y).exclusivo then avisar(p,"Craques exclusivos não podem ser trocados.") return end
 				if y==t[a].id and z==t[a].k then avisar(p,"Escolha uma carta diferente.") return end
 				t[b]={id=y,k=z}
 				if not tem(db,t[b]) then encerrar(t,"Carta indisponível.") return end
@@ -127,19 +155,69 @@ function Liga.iniciar(jogadores,publicar)
 			encerrar(t,if ok then "Troca concluída!" else "Troca não concluída. Confira a coleção.")
 			return
 		end
-		if t then avisar(p,"Conclua ou cancele a troca primeiro.") return end
-		if acao=="Fundir" then
-			if not M.fundir(d,x,y) then avisar(p,"Junte cinco cópias da mesma edição.") return end
+		if t then
+			-- um convite sem resposta nao prende ninguem: seguir jogando recusa
+			if t.b==p and not t[p] then
+				recusar(t)
+				encerrar(t,"Convite de troca recusado.")
+			else
+				avisar(p,"Conclua ou cancele a troca primeiro.") return
+			end
+		end
+		if acao=="Mochila" then
+			local ok,msg=M.ampliar(d,x)
+			if ok then atualizar(p,d) end
+			avisar(p,msg)
+		elseif acao=="Fundir" then
+			local raiz=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+			local maquina=workspace.ChuteDeAura:FindFirstChild("MaquinaFusao")
+			local toque=maquina and maquina:FindFirstChild("Toque")
+			local prompt=toque and toque:FindFirstChildOfClass("ProximityPrompt")
+			if z~="maquina" or not raiz or not prompt or (raiz.Position-toque.Position).Magnitude>prompt.MaxActivationDistance+4 then
+				avisar(p,"Aproxime-se da máquina de fusão.")
+				return
+			end
+			if not M.fundir(d,x,y) then avisar(p,if M.valido(x,y) then "Junte "..M.custo(y).." cópias da mesma edição." else nil) return end
+			IndexServidor.marcar(d,x,y+1)
 			atualizar(p,d,x)
-			avisar(p,C.craque(x).nome.." • "..M.Edicoes[y+1].."!")
+			remoto:FireClient(p,"Fundiu",{id=x,k=y+1})
 		elseif acao=="Time" and type(x)=="string" and d.colecao[x] and C.craque(x) then
 			local i=table.find(d.banco,x)
 			if d.equipado==x then d.equipado=nil
 			elseif i then table.remove(d.banco,i)
 			elseif not d.equipado then d.equipado=x
-			elseif #d.banco<2 then table.insert(d.banco,x)
-			else avisar(p,"Time cheio. Retire um craque antes.") return end
+			elseif #d.banco<M.limiteTime(d)-1 then table.insert(d.banco,x)
+			else avisar(p,"Time cheio. Escolha quem sai.") return end
 			atualizar(p,d)
+		elseif acao=="Capitao" and type(x)=="string" and d.equipado then
+			if M.substituir(d,d.equipado,x) then
+				atualizar(p,d)
+				avisar(p,C.craque(x).nome.." é o novo capitão!")
+			end
+		elseif acao=="Substituir" and type(x)=="string" and type(y)=="string" then
+			if M.substituir(d,x,y) then atualizar(p,d) else avisar(p,"Craque indisponível.") end
+		elseif acao=="MelhorTime" and type(x)=="string" then
+			local ids=M.melhorTime(d,x)
+			if not ids then avisar(p,"Marque um gol para ganhar seu primeiro craque!") return end
+			local antes=table.concat(M.lista(d),",")
+			M.escalar(d,ids)
+			if table.concat(M.lista(d),",")==antes then avisar(p,"Seu time já é o melhor para isso!") return end
+			atualizar(p,d)
+			avisar(p,"Melhor time escalado!")
+		elseif acao=="SalvarTime" and type(x)=="number" and x%1==0 and x>=1 and x<=M.Vagas then
+			local time=M.lista(d)
+			if #time==0 then avisar(p,"Escale alguém antes de salvar.") return end
+			d.extras.times=d.extras.times or {}
+			d.extras.times[tostring(x)]=time
+			atualizar(p,d)
+			avisar(p,"Time "..x.." salvo!")
+		elseif acao=="UsarTime" and type(x)=="number" and x%1==0 and x>=1 and x<=M.Vagas then
+			local time=d.extras.times and d.extras.times[tostring(x)]
+			if not time then return end
+			local ok,quantos=M.escalar(d,time)
+			if not ok then avisar(p,"Você não tem mais os craques desse time.") return end
+			atualizar(p,d)
+			avisar(p,if quantos<#time then "Time "..x.." em campo, mas faltou quem você não tem mais." else "Time "..x.." em campo!")
 		elseif acao=="Renascer" and type(x)=="number" then
 			d.negociando=true
 			local ok,msg=pcall(R.renascer,p,d,x)

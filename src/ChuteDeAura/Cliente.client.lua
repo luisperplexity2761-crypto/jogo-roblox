@@ -287,6 +287,69 @@ local MOTIVOS = {
 	DEFENDEU = "O goleiro pegou! Ele segue a bola: mude de lado na última hora.",
 }
 
+-- passe CRAQUES EM TRIPLO: depois da revelacao, os tres aparecem lado a lado (o mais raro no meio)
+local function mostrarTrio(trio, centro)
+	local BRANCO = Color3.new(1, 1, 1)
+	local modelos, cores, sair = {}, {}, false
+	for i, info in trio do
+		local craque = Config.craque(info.craque)
+		local r = Config.Raridades[craque.raridade]
+		local m = Modelos.craque(craque.id, 0.2)
+		local g = Instance.new("BillboardGui")
+		g.Size, g.StudsOffsetWorldSpace, g.AlwaysOnTop, g.LightInfluence = UDim2.fromScale(4.6, 2.1), Vector3.new(0, 7.1, 0), true, 0
+		for k, linha in { { if info.novo then "NOVO!" else `x{info.quantidade}`, if info.novo then Color3.fromRGB(255, 215, 60) else BRANCO }, { craque.nome, BRANCO }, { r.nome, r.cor } } do
+			local t = Instance.new("TextLabel")
+			t.BackgroundTransparency, t.TextScaled, t.FontFace = 1, true, Interface.FONTE
+			t.Position, t.Size = UDim2.fromScale(0, (k - 1) / 3), UDim2.fromScale(1, 0.32)
+			t.Text, t.TextColor3 = linha[1], linha[2]
+			local traco = Instance.new("UIStroke")
+			traco.Thickness, traco.Color = 2.5, Color3.fromRGB(12, 12, 30)
+			traco.Parent = t
+			t.Parent = g
+		end
+		g.Adornee, g.Parent = m.PrimaryPart, efeitos -- fora do modelo: o ScaleTo aumentaria o texto junto
+		m.Parent = efeitos
+		table.insert(cores, r.cor)
+		modelos[i] = { m = m, g = g, x = (if #trio==2 then (if i==1 then -2.7 else 2.7) else ({ 0, -5.4, 5.4 })[i] or 0), atraso = (i - 1) * 0.18, festa = AnimaCraque.festa(craque.id), cor = r.cor, pousou = false }
+	end
+	table.insert(cores, BRANCO)
+	ui.cinema(true)
+	clarao(BRANCO, if ui.calmo then 0.08 else 0.45)
+	ui.confete(cores, 30)
+	tocar("torcida", 1.1)
+	local toque = UserInputService.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 or i.KeyCode == Enum.KeyCode.E or i.KeyCode == Enum.KeyCode.ButtonX then
+			sair = true
+		end
+	end)
+	local tela = cam().ViewportSize
+	local longe = math.max(1, 1.45 / (tela.X / math.max(tela.Y, 1))) -- celular em pe: afasta para caber os tres
+	local t = 0
+	while t < 3.4 and not (sair and t > 1) do
+		local dt = RunService.RenderStepped:Wait()
+		t += dt
+		tremor = math.max(tremor - dt * 2, 0)
+		for _, x in modelos do
+			local k = math.clamp((t - x.atraso) / 0.45, 0, 1)
+			x.m:ScaleTo(0.2 + 0.85 * TweenService:GetValue(k, Enum.EasingStyle.Back, Enum.EasingDirection.Out))
+			AnimaCraque.comemorar(x.m, CFrame.new(centro + Vector3.new(x.x, -5.2 + 5 * k * (1 - k), 0)) * CFrame.Angles(0, math.pi * (3 - 2 * k), 0), x.festa, math.max(t - x.atraso - 0.45, 0))
+			if k == 1 and not x.pousou then
+				x.pousou = true
+				tremor = math.max(tremor, 0.3)
+				tocar("racha", 0.8 + x.atraso)
+				onda(centro + Vector3.new(x.x, -5, 0), Vector3.yAxis, x.cor, 12)
+			end
+		end
+		posicionar(centro + Vector3.new(0, 1.5, (17 - t * 0.35) * longe), centro + Vector3.new(0, -0.9, 0), 52)
+	end
+	toque:Disconnect()
+	for _, x in modelos do
+		x.g:Destroy()
+		x.m:Destroy()
+	end
+	ui.cinema(false)
+end
+
 -- O ovo treme e racha: a luz cresce com a raridade, mas nada na tela conta qual e. Depois abre numa silhueta preta
 -- numa roleta com as raridades, para na dele e so entao mostra o craque. placar (opcional) e o PlacarSorte da subida ao espaco.
 local function revelar(r, placar)
@@ -518,6 +581,9 @@ local function revelar(r, placar)
 	cena:limpar()
 	modelo:Destroy()
 	fundo:Destroy()
+	if r.trio then
+		mostrarTrio(r.trio, centro)
+	end
 	if jogador.Character then
 		Poses.tocar(jogador.Character, "comemorar")
 	end
@@ -886,8 +952,15 @@ local function voar(dados)
 			end
 		end
 		bola:Destroy()
-		revelar(r, placar)
-		Ofertas.gol(r.moedas)
+		if r.craque then
+			revelar(r, placar)
+			Ofertas.gol(r.moedas)
+			if r.cheia then ui.mostrarFaixa("Mochila cheia! Amplie em Time > Cartas.") end
+		else
+			if placar then placar:esconder() end
+			ui.mostrarTitulo("GOL!",`+{r.moedas} moedas  •  +{r.cristais} cristais\nMochila cheia! Amplie em Time > Cartas.`,Color3.fromRGB(255,207,77),3)
+			task.wait(0.9)
+		end
 		-- a rede furada se costura sozinha (ou antes, se vier outro chute)
 		if rede and rede.furou then
 			local furada = rede
@@ -917,13 +990,14 @@ local function atualizar()
 	local maxima = sorte >= Config.SorteMaxima
 	ui.sorte.Text = if maxima then "🍀 SORTE MÁXIMA" else `🍀 SORTE Nv {sorte}\n💵 {TelaExtra.curto(Config.custoSorte(sorte))}`
 	ui.podeMelhorar(not maxima and moedas >= Config.custoSorte(sorte))
-	local tem, equipado = 0, jogador:GetAttribute("Craque")
+	local tem, total, equipado = 0, 0, jogador:GetAttribute("Craque")
 	for _, c in Config.Craques do
 		local q = jogador:GetAttribute("Tem_" .. c.id) or 0
 		ui.cartas[c.id].mostrar(q, equipado == c.id)
-		tem += if q > 0 then 1 else 0
+		total += if c.exclusivo then 0 else 1
+		tem += if q > 0 and not c.exclusivo then 1 else 0
 	end
-	ui.painelTitulo.Text = `ÁLBUM DE CRAQUES  {tem}/{#Config.Craques}`
+	ui.painelTitulo.Text = `ÁLBUM DE CRAQUES  {tem}/{total}`
 	ui.mostrarChances(campo or 1, jogador:GetAttribute("MultSorte") or 1, Config.GarantiaEpico - (jogador:GetAttribute("SemEpico") or 0))
 end
 -- varios atributos mudam juntos (a colecao inteira ao entrar): redesenha uma vez so
@@ -1011,7 +1085,13 @@ local bolas = mapa:WaitForChild("Bolas")
 bolas.ChildAdded:Connect(esconderMinha)
 
 -- a cada quadro: barra, botao, goleiro e craques que seguem ---------
-local pets = {{},{},{}}
+local posicoesPets = {
+	CFrame.new(4.5,-2.9,1.9), CFrame.new(-4.5,-2.9,1.9), CFrame.new(-0.4,-2.9,-4.4),
+	CFrame.new(7.6,-2.9,5.7), CFrame.new(-7.6,-2.9,5.7),
+	CFrame.new(2.5,-2.9,6.6), CFrame.new(-2.5,-2.9,6.6),
+}
+local pets = {}
+for i=1,Clube.TimeMax do pets[i]={} end
 local function removerPet(p,slot)
 	for i,grupo in pets do
 		if (not slot or i==slot) and grupo[p] then
@@ -1153,10 +1233,11 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 		if id and raiz then
 			local _, giroDono = raiz.CFrame:ToEulerAnglesYXZ()
-			local alvo = CFrame.new(raiz.Position) * CFrame.Angles(0, giroDono, 0) * CFrame.new(if slot==1 then 4.5 elseif slot==2 then -4.5 else -0.4,-2.9,if slot==3 then -4.4 else 1.9)
+			local alvo = CFrame.new(raiz.Position) * CFrame.Angles(0, giroDono, 0) * posicoesPets[slot]
 			if not pet then
 				local m = Modelos.craque(id, 0.75)
 				if m then
+					Modelos.edicao(m, grau)
 					etiqueta(m,id,grau)
 					m.Parent = efeitos
 					pet = { grau=grau,id = id, modelo = m, cf = alvo, t = 0, giro = giroDono, andando = false, quieto = 0, proxima = math.random(8, 15), festa = AnimaCraque.festa(id) }

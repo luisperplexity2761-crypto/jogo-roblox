@@ -25,6 +25,11 @@
 - **Línguas (26/12/2026):** o jogo abre sempre em **inglês dos EUA**, para o público global. Em Ajustes o jogador troca para português do Brasil, português de Portugal, espanhol ou francês, e a escolha fica salva. Língua padrão em `Tradutor.PADRAO`.
   - No código, os textos continuam em português. **Todo texto novo que o jogador vê precisa de uma linha em `TextosJogo`**; fala de craque vai em `TextosCraques`. Sem isso, aparece em português para todos.
   - Os nomes dos craques não são traduzidos, e o painel do dono fica em português.
+- **Index do Stars (26/12/2026):** aba INDEX com Normal, Gold e Diamond (6 ilhas e 5 raridades em cada) e Secret. Secreto não conta nos indexes comuns.
+  - Cada index dá moedas, cristais e um **craque exclusivo**; o mesmo index em Gold ou Diamond dá o mesmo craque nessa edição. Os 6 secretos dão o **Rei Peleco**, que saiu do sorteio. O secreto do Reino agora é o **Puskanhão**.
+  - O que já foi descoberto fica salvo para sempre. Craque recebido em troca não conta, e exclusivo não pode ser trocado.
+  - **Chance mínima:** com sorte alta, quem não é secreto fica com pelo menos 1% por gol. Antes, os comuns sumiam. Número em `Config.PisoChance`.
+  - Prêmios e badges em `Index`; força dos exclusivos em `Config.Exclusivos`. Imagens das 15 badges em `assets/badges`.
 - **Painel do dono:** o dono e as contas liberadas em `Donos.PAINEL` mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")

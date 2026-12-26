@@ -42,6 +42,10 @@ local U = {
 	GAM = { C(255, 205, 50), PR, PR, C(255, 205, 50), e = "diagonal" },
 	GCI = { C(95, 100, 115), C(255, 140, 40), C(95, 100, 115), C(95, 100, 115) },
 	GRX = { C(140, 80, 220), BR, C(60, 35, 110), C(140, 80, 220) },
+	HUN = { C(205, 30, 45), BR, BR, C(30, 130, 75), e = "gola" },
+	RUS = { C(225, 240, 255), C(60, 150, 235), C(60, 150, 235), BR, e = "faixas" },
+	VUL = { C(45, 25, 30), C(255, 95, 30), C(45, 25, 30), C(255, 95, 30), e = "diagonal" },
+	GLX = { C(60, 35, 130), C(190, 130, 255), C(35, 20, 80), C(190, 130, 255), e = "metade", n = BR },
 	IGU = { C(60, 200, 90), C(255, 80, 160), C(255, 210, 50), C(60, 200, 90), e = "xadrez" },
 }
 local GL = { "luvas", "mangalonga" }
@@ -56,7 +60,21 @@ local function J(raridade, id, nome, posicao, numero, selo, bordao, visual)
 end
 
 -- SECRETO
-J("Secreto", "peleco", "Rei Peleco", "Atacante", "10", "BRA", "Entende? Mais um!", { p = 6, c = "fade", r = "dentes", u = U.BRA, a = { "coroa" }, t = 0.97, festa = "soco" })
+J("Secreto", "puskanhao", "Ferenc Puskanhão", "Atacante", "10", "HUN", "Canhota de canhão. Bum!", { p = 2, c = "lado", cc = "preto", r = "canto", s = "grossa", u = U.HUN, a = { "capitao" }, t = 0.93, l = 1.12, festa = "soco" })
+
+-- EXCLUSIVOS: premios do Index, fora do sorteio. Forca de cada um em Config.Exclusivos
+J("Exclusivo", "tostaozinho", "Tostãozinho", "Atacante", "9", "BRA", "Valho cada centavo!", { p = 3, c = "raspado", cc = "preto", r = "sorriso", u = U.BRA, t = 0.92, festa = "dedos_ceu" })
+J("Exclusivo", "bebetorrao", "Bebetorrão", "Atacante", "7", "BRA", "Balancei o bebê e a rede!", { p = 3, c = "surfista", cc = "castanho", r = "feliz", u = U.BRA, a = { "oculos" }, t = 0.95, l = 0.95, festa = "coracao" })
+J("Exclusivo", "arshavinverno", "Andrey Arshavinverno", "Meia", "23", "RUS", "Gelei o goleiro.", { p = 1, c = "franja", cc = "claro", r = "canto", u = U.RUS, a = { "luvas" }, t = 0.9, festa = "bracos_cruzados" })
+J("Exclusivo", "adrivulcao", "Adrivulcão", "Atacante", "10", "BRA", "Cuidado: entrei em erupção!", { p = 5, c = "maquina", r = "grito", s = "brava", u = U.VUL, a = { "tatuagens" }, t = 1.06, l = 1.18, festa = "soco" })
+J("Exclusivo", "platinave", "Michel Platinave", "Meia", "10", "FRA", "Falta batida em órbita.", { p = 2, c = "cachos", cc = "castanho", r = "leve", u = U.GLX, a = { "capitao" }, festa = "aviao" })
+J("Exclusivo", "bequenbauer", "Kaiser Bequenbáuer", "Zagueiro", "5", "ALE", "Cabeça erguida, coroa também.", { p = 1, c = "charme", cc = "castanho", r = "serio", u = U.ALE, a = { "coroa", "capitao" }, t = 1.05, festa = "bracos_cruzados" })
+J("Exclusivo", "riquelento", "Román Riquelento", "Meia", "10", "ARG", "Sem pressa. Já foi gol.", { p = 3, c = "maquina", r = "serio", u = U.ARG, t = 1.02, festa = "meditar" })
+J("Exclusivo", "batistouro", "Gabriel Batistouro", "Atacante", "9", "ARG", "Touro solto na área!", { p = 2, c = "medio", cc = "loiro", b = "rala", bc = "claro", r = "bravo", u = U.ARG, t = 1.05, l = 1.08, festa = "soco" })
+J("Exclusivo", "cantonante", "Eric Cantonante", "Atacante", "7", "FRA", "Gola em pé, gol de pé.", { p = 2, c = "raspado", cc = "castanho", b = "rala", r = "canto", s = "brava", u = U.VER, t = 1.05, l = 1.05, festa = "bracos_cruzados" })
+J("Exclusivo", "vanbastao", "Marco Van Bastão", "Atacante", "9", "HOL", "Sem ângulo? Perfeito.", { p = 1, c = "charme", cc = "castanho", r = "sorriso", u = U.HOL, t = 1.08, l = 0.95, festa = "aviao" })
+J("Exclusivo", "estefoguete", "Di Estefoguete", "Atacante", "9", "ARG", "3, 2, 1... decolei!", { p = 2, c = "coroinha", cc = "loiro", r = "grito", u = { BR, C(255, 205, 60), BR, BR, e = "gola" }, festa = "aviao" })
+J("Exclusivo", "peleco", "Rei Peleco", "Atacante", "10", "BRA", "Entende? Mais um!", { p = 6, c = "fade", r = "dentes", u = U.BRA, a = { "coroa" }, t = 0.97, festa = "soco" })
 J("Secreto", "maradonut", "Dieguito Maradonut", "Meia", "10", "ARG", "Foi a mão... do cozinheiro!", { p = 3, c = "cachinhos", r = "grito", s = "grossa", u = U.ARG, a = { "capitao" }, t = 0.9, l = 1.1, festa = "deslize" })
 J("Secreto", "mexe", "Lionel Mexe", "Atacante", "10", "ARG", "Anda pra lá, bobão!", { p = 2, c = "franja", cc = "castanho", b = "cheia", bc = "claro", r = "leve", u = U.ARG, a = { "capitao", "tatuagem" }, t = 0.92, festa = "dedos_ceu" })
 J("Secreto", "reinaldo", "Cristiano Reinaldo", "Atacante", "7", "POR", "SIIIIIU... per!", { p = 3, c = "lado", r = "canto", s = "brava", u = U.POR, a = { "capitao" }, t = 1.04, festa = "salto" })

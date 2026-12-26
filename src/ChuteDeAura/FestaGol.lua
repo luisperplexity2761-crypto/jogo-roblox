@@ -197,7 +197,7 @@ function FestaGol:letras(sequencia, resultado)
 		barra.Size = UDim2.fromScale(0, 1)
 		barra.Parent = trilho
 		TweenService:Create(barra, TweenInfo.new(0.38), {Size = UDim2.fromScale(proporcao, 1)}):Play()
-		local poder = Players.LocalPlayer:GetAttribute("Poder") or Config.ForcaInicial
+		local poder = require(script.Parent.Passes).poderDoChute(Players.LocalPlayer, Config.ForcaInicial)
 		linha(if poder * Config.BarraPerfeita >= alvo then "Solte no verde para furar a rede!" else "Treine na cadeira extensora!", 0.77, 0.26, BRANCO)
 	end
 	g.Parent = Players.LocalPlayer.PlayerGui

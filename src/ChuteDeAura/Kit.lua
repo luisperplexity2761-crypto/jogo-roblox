@@ -345,7 +345,7 @@ end
 local pilha = nil
 local PALAVRAS = {
 	{ "troca", "troca" }, { "missão", "trofeu" }, { "missões", "trofeu" }, { "código", "presente" }, { "prêmio", "presente" }, { "sorte", "trevo" }, { "chuteira", "subir" },
-	{ "correr", "subir" }, { "velocidade", "subir" }, { "abert", "chave" }, { "abra", "cadeado" }, { "aura", "estrela" }, { "faltam", "moeda" }, { "moeda", "moeda" }, { "treine", "fogo" },
+	{ "correr", "subir" }, { "velocidade", "subir" }, { "abert", "chave" }, { "abra", "cadeado" }, { "cristais", "cristal" }, { "aura", "estrela" }, { "faltam", "moeda" }, { "moeda", "moeda" }, { "treine", "fogo" },
 	{ "poder", "fogo" }, { "craque", "livro" }, { "tirou", "livro" },
 }
 function Kit.pilhaDeAvisos(area)

@@ -135,7 +135,8 @@ RunService.Heartbeat:Connect(function(dt)
 end)
 
 -- TELOES -----------------------------------------------------------
--- So numeros reais: atributos Gols e Aura (ou leaderstats) de quem esta no servidor.
+-- Rankings do mundo todo: a lista vem pronta do script Ranking (atributos RankForca e RankDinheiro).
+local Areas = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas"))
 local sujo = true
 local festa: string? = nil
 local festaAte = 0
@@ -151,15 +152,6 @@ local function valorDe(player: Player, campo: string): number
 	return if n and n:IsA("IntValue") then n.Value else 0
 end
 
-local function curto(n: number): string
-	if n >= 1e6 then
-		return string.format("%.1fM", n / 1e6)
-	elseif n >= 1e4 then
-		return string.format("%.1fK", n / 1e3)
-	end
-	return tostring(math.floor(n))
-end
-
 local function texto(pai: Instance?, nome: string, valor: string)
 	local t = pai and pai:FindFirstChild(nome)
 	if t and t:IsA("TextLabel") and t.Text ~= valor then
@@ -167,29 +159,46 @@ local function texto(pai: Instance?, nome: string, valor: string)
 	end
 end
 
+local pastaJogo = game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAura")
+local TITULOS: { [string]: string } = { Forca = "FORÇA", Dinheiro = "DINHEIRO" }
+for campo in TITULOS do
+	pastaJogo:GetAttributeChangedSignal("Rank" .. campo):Connect(function()
+		sujo = true
+	end)
+end
+
+local function ranking(campo: string): (boolean, { any })
+	local bruto = pastaJogo:GetAttribute("Rank" .. campo)
+	if typeof(bruto) ~= "string" then
+		return false, {}
+	end
+	local ok, r = pcall(function()
+		return game:GetService("HttpService"):JSONDecode(bruto)
+	end)
+	if not ok or typeof(r) ~= "table" or typeof(r.lista) ~= "table" then
+		return false, {}
+	end
+	return r.mundo == true, r.lista
+end
+
 local function pintar()
 	local teloes = arena:FindFirstChild("Teloes")
 	if not teloes then
 		return
 	end
-	for _, campo in { "Gols", "Aura" } do
-		local lista = {}
-		for _, p in Players:GetPlayers() do
-			table.insert(lista, { nome = p.DisplayName, id = p.UserId, valor = valorDe(p, campo) })
-		end
-		table.sort(lista, function(a, b)
-			return if a.valor == b.valor then a.id < b.id else a.valor > b.valor
-		end)
+	for campo, nome in TITULOS do
+		local mundo, lista = ranking(campo)
 		for _, m in teloes:GetChildren() do
 			local tela = m:FindFirstChild("Tela")
 			local gui = tela and tela:FindFirstChild("Placar")
 			if gui and m:GetAttribute("Campo") == campo then
-				local topo = gui:FindFirstChild("Topo")
-				texto(topo, "Titulo", if festa and campo == "Gols" then "GOOOL! " .. festa else "TOP " .. string.upper(campo))
+				-- o grito de gol aparece so no telao grande; as placas ficam sempre no ranking
+				local grito = festa and m.Name == "TelaoGols"
+				texto(gui:FindFirstChild("Topo"), "Titulo", if grito then "GOOOL! " .. tostring(festa) elseif mundo then "TOP MUNDO: " .. nome else "TOP " .. nome)
 				for i = 1, (m:GetAttribute("Linhas") :: number?) or 3 do
 					local linha, dado = gui:FindFirstChild("L" .. i), lista[i]
-					texto(linha, "Nome", if dado then dado.nome else "---")
-					texto(linha, "Valor", if dado then curto(dado.valor) else "")
+					texto(linha, "Nome", if dado then tostring(dado.n) else "---")
+					texto(linha, "Valor", if dado then Areas.curto(tonumber(dado.v) or 0) else "")
 				end
 			end
 		end
@@ -199,9 +208,6 @@ end
 local function ouvir(player: Player)
 	golsAntes[player] = valorDe(player, "Gols")
 	sujo = true
-	player:GetAttributeChangedSignal("Aura"):Connect(function()
-		sujo = true
-	end)
 	player:GetAttributeChangedSignal("Gols"):Connect(function()
 		local agora = valorDe(player, "Gols")
 		if agora > (golsAntes[player] or 0) then

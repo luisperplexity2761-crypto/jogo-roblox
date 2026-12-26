@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 27-index-do-stars
-ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude (nao publicar o jogo ate a entrega; 17 a 26 com o Luis)
+ETAPA: entrega v1
+ATUALIZADO: 2026-12-26 por Claude (faltam as badges e um jeito de vender repetidos; 17 a 26 com o Luis)

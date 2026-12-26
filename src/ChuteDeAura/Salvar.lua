@@ -69,7 +69,7 @@ local function limpar(bruto)
 	end
 	if type(bruto.banco)=="table" then
 		for _,id in bruto.banco do
-			if #banco<2 and colecao[id] and id~=bruto.equipado and not table.find(banco,id) then table.insert(banco,id) end
+			if #banco<M.TimeMax-1 and colecao[id] and id~=bruto.equipado and not table.find(banco,id) then table.insert(banco,id) end
 		end
 	end
 	-- auras compradas. Um id que saiu do catalogo continua guardado, para ninguem perder o que comprou
@@ -82,6 +82,7 @@ local function limpar(bruto)
 	end
 	return {
 		versao = VERSAO,
+		mochila = M.mochilaSalva(bruto.mochila,colecao),
 		edicoes=edicoes,banco=banco,renascimentos=math.floor(numero(bruto.renascimentos,0)),
 		moedas = math.floor(numero(bruto.moedas, 0)),
 		-- quem jogava antes da loja recebe os pontos de aura antigos em Cristais (uma vez so: o campo antigo nao e mais gravado)

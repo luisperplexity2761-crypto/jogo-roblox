@@ -1,4 +1,4 @@
--- Renascimento, Time e Eventos no desenho do HUD Kit. Escala e controles vem da Interface.
+-- Renascimento e Time no desenho do HUD Kit. Escala e controles vem da Interface.
 local Players = game:GetService("Players")
 local p = Players.LocalPlayer
 local pasta = script.Parent
@@ -9,7 +9,6 @@ local TimeUI = require(pasta.TimeUI)
 local rgb = Color3.fromRGB
 local OURO, AZUL, VERDE, CINZA, LARANJA = rgb(255, 215, 90), rgb(30, 140, 235), rgb(40, 185, 75), rgb(95, 100, 125), rgb(234, 117, 37)
 local BRANCO, PRETO, MEIO = Color3.new(1, 1, 1), Color3.new(), Vector2.new(0.5, 0.5)
-local ICONE_EVENTO = { "fogo", "trevo", "ovo", "cristal", "trofeu", "bandeira", "moeda" }
 local ICONE_MUNDO = { "vulcao", "estrela" }
 local Central = {}
 
@@ -17,7 +16,6 @@ function Central.iniciar(janela, ui, botao, fonte, cores, botoes)
 	local texto, esquerda = Kit.texto, Enum.TextXAlignment.Left
 	local r, lista = janela("renascer", "RENASCIMENTO", "renascer", cores.rosa)
 	local t, time = janela("time", "MEU TIME", "mochila", cores.laranja)
-	local e, eventos = janela("eventos", "EVENTOS DO SERVIDOR", "presente", cores.roxo)
 	local remoto
 	local confirmar, render
 	local function nivel()
@@ -104,58 +102,6 @@ function Central.iniciar(janela, ui, botao, fonte, cores, botoes)
 	end)
 	render()
 
-	-- eventos -------------------------------------------------------------------
-	local principal = Kit.placa(eventos, { rgb(255, 120, 200), rgb(110, 90, 255) }, { Name = "Agora", LayoutOrder = 1, Size = UDim2.new(1, -10, 0, 158) }, { studs = 0.6, borda = 4, anel = 3, raio = 10 })
-	Kit.raios(principal, 170, UDim2.fromOffset(78, 79))
-	local grande = Kit.flutuar(Kit.icone(principal, "presente", { Position = UDim2.fromOffset(20, 21), Size = UDim2.fromOffset(116, 116) }))
-	local nome = texto(principal, { TextSize = 25, Position = UDim2.fromOffset(154, 8), Size = UDim2.new(1, -166, 0, 34), TextXAlignment = esquerda, TextColor3 = rgb(255, 245, 130) })
-	local regra = texto(principal, { TextSize = 17, TextWrapped = true, Position = UDim2.fromOffset(154, 44), Size = UDim2.new(1, -170, 0, 46), TextXAlignment = esquerda })
-	local lider = texto(principal, { TextSize = 16, TextWrapped = true, Position = UDim2.fromOffset(154, 96), Size = UDim2.new(1, -400, 0, 50), TextXAlignment = esquerda, TextColor3 = rgb(190, 240, 255) })
-	local ir = botao(principal, { Name = "Participar", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -12), Size = UDim2.fromOffset(204, 54) }, VERDE, 21)
-	ir.Activated:Connect(function()
-		if remoto and (pasta:GetAttribute("EventoId") or 0) > 0 then
-			remoto:FireServer("Evento")
-			e.Visible = false
-		end
-	end)
-	Kit.secao(eventos, 2, "TODOS OS EVENTOS")
-	local fichas = {}
-	for i, d in M.Eventos do
-		local f = Kit.placa(eventos, cores.carta, { Name = "Evento" .. i, LayoutOrder = i + 2, Size = UDim2.new(1, -10, 0, 80) }, { studs = 0.85, raio = 10 })
-		Kit.icone(f, ICONE_EVENTO[i] or "presente", { Position = UDim2.fromOffset(12, 10), Size = UDim2.fromOffset(60, 60) })
-		texto(f, { Text = d[1], TextSize = 20, TextColor3 = OURO, Position = UDim2.fromOffset(84, 6), Size = UDim2.new(1, -96, 0, 26), TextXAlignment = esquerda })
-		texto(f, { Text = d[2], TextSize = 15, TextWrapped = true, Position = UDim2.fromOffset(84, 32), Size = UDim2.new(1, -96, 0, 42), TextXAlignment = esquerda })
-		fichas[i] = f:FindFirstChildOfClass("UIStroke")
-	end
-	local visto = nil
-	local function relogio()
-		local id = pasta:GetAttribute("EventoId") or 0
-		local tempo = math.max(0, math.ceil((pasta:GetAttribute("EventoFim") or 0) - workspace:GetServerTimeNow()))
-		local hora = string.format("%02d:%02d", math.floor(tempo / 60), tempo % 60)
-		local d = M.Eventos[id]
-		local l = pasta:GetAttribute("LiderEvento") or ""
-		nome.Text = (if d then d[1] else "Próximo evento") .. "  •  " .. hora
-		regra.Text = if d then d[2] else "Um sorteio a cada 10 minutos. Os sete eventos passam antes de repetir."
-		lider.Text = if l ~= "" then "Na liderança: " .. l elseif d then "Ativo para todo o servidor" else "Confira as regras abaixo"
-		ir.Text = if d then "PARTICIPAR" else "EM BREVE"
-		ir.BackgroundColor3 = if d then VERDE else CINZA
-		if visto ~= id then
-			visto = id
-			local n = Kit.ICONES[ICONE_EVENTO[id] or "presente"]
-			grande.ImageRectOffset = Vector2.new(n % 8 * 128, n // 8 * 128)
-			for i, s in fichas do
-				s.Color = if i == id then OURO else Kit.CONTORNO
-			end
-		end
-		botoes.eventos.Corpo.Nome.Text = if d then hora else "Eventos"
-		botoes.eventos.Corpo.Nome.TextColor3 = if d then OURO else BRANCO
-	end
-	task.spawn(function()
-		while e.Parent do
-			relogio()
-			task.wait(0.45)
-		end
-	end)
 	task.spawn(function()
 		remoto = pasta.Remotos:WaitForChild("Clube")
 		TimeUI.iniciar(t, time, ui, botao, fonte, remoto)

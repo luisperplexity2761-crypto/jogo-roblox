@@ -27,6 +27,63 @@ local APOIOS = {
 -- tempos do pulo, em segundos; 0 e a hora em que a bola chega no gol
 local ARMAR, SALTAR, GRAVIDADE, LEVANTAR = 0.6, 0.36, 70, 0.65
 
+-- Luvas articuladas. Os eixos locais acompanham a mão R15, inclusive durante a queda.
+local function equipar(self)
+	self.dedos = {}
+	local escala = self.escala
+	for _, lado in {"Left", "Right"} do
+		local mao = self.modelo[lado.."Hand"]
+		local cor, detalhe = mao.Color, Color3.fromRGB(255,191,68)
+		local sinal = if lado == "Right" then 1 else -1
+		for _, extra in self.extras do
+			if extra.membro == mao and extra.p.Name == "LuvaPalma" then detalhe = extra.p.Color end
+		end
+		local function peca(nome, tamanho, tinta, redondo)
+			local p = Instance.new("Part")
+			p.Name, p.Size, p.Color = nome, tamanho * escala, tinta
+			p.Anchored, p.Massless, p.CastShadow = true, true, false
+			p.CanCollide, p.CanTouch, p.CanQuery = false, false, false
+			p.Material = Enum.Material.SmoothPlastic
+			if redondo then p.Shape = Enum.PartType.Ball end
+			p.Parent = self.modelo
+			return p
+		end
+		for i, nome in {"Indicador","Medio","Anelar","Minimo","Polegar"} do
+			local comp = ({0.88, 1.04, 0.9, 0.69, 0.76})[i]
+			local ang = ({-0.19, -0.035, 0.09, 0.25, -0.94})[i] * sinal
+			local x = ({-0.415, -0.135, 0.145, 0.415, -0.49})[i] * sinal
+			local base = CFrame.new(V(x, if i==5 then -0.3 else -0.78, if i==5 then -0.15 else 0)*escala)
+				* CFrame.Angles(0,0,ang)
+			local largura = if i==5 then 0.34 else 0.26
+			local osso = peca(lado..nome, V(largura, comp*0.63, 0.36), cor)
+			table.insert(self.extras, {p=osso, membro=mao, offset=base*CFrame.new(0,-comp*0.28*escala,0)})
+			local d = {
+				mao=mao, i=i, base=base*CFrame.new(0,-comp*0.54*escala,0),
+				ponta=peca("Ponta"..nome, V(1,1,1)*(comp*0.37), detalhe, true),
+				falange=peca("Dobra"..nome,V(largura,comp*0.49,0.35),cor),
+				comp=comp*escala,
+			}
+			table.insert(self.dedos,d)
+			if i==2 then self[lado.."Dedo"]=d end
+		end
+	end
+end
+
+local function pontaDoDedo(d, dobra)
+	return d.base * CFrame.Angles(dobra,0,0) * CFrame.new(0,-d.comp*0.63,0)
+end
+
+-- A distância é medida em relação ao alcance que valeu para este chute.
+function Goleiro.raspao(dados, distancia, poder, nivel, normal)
+	if dados.super or dados.defesa.certeiro then return false end
+	local alcance = dados.alcance
+	if distancia < alcance then return false end
+	if alcance > 0 and distancia <= alcance + 0.85 then return true end
+	if not dados.arcoIris then return false end
+	return distancia <= 3 or math.abs(distancia-normal) <= 0.85
+		or (poder <= 1.25*nivel and distancia <= 8)
+end
+
 function Goleiro.novo(modelo, pai, chao, z, centroX)
 	local self = setmetatable({}, Goleiro)
 	self.modelo = modelo:Clone()
@@ -47,6 +104,7 @@ function Goleiro.novo(modelo, pai, chao, z, centroX)
 		end
 	end
 	self.modelo.HumanoidRootPart.Transparency = 1
+	equipar(self)
 	self.modelo.Parent = pai
 	return self
 end
@@ -73,12 +131,13 @@ end
 
 -- Prepara ou corrige o pulo. falta: segundos ate a bola chegar; alvo: onde ela vai chegar;
 -- xChegada: posicao lateral do goleiro nessa hora (a partir do meio do gol); pega: se ele defende.
-function Goleiro:mirar(falta, alvo, xChegada, pega)
+function Goleiro:mirar(falta, alvo, xChegada, pega, toque)
 	local s = self.salto
 	if not s or s.t >= 0 then
 		s = { d = 0 }
 		self.salto = s
 	end
+	s.toque = toque
 	s.t, s.alvo, s.xc, s.pega = -math.max(falta, 0.001), alvo, self.centroX + xChegada, pega
 end
 
@@ -133,7 +192,7 @@ function Goleiro:atualizar(dt, x, segurando)
 	if s then
 		-- quando nao pega, a mao passa perto e fica curta
 		local d = s.alvo.X - s.xc
-		if not s.pega then
+		if not s.pega and not s.toque then
 			d = math.sign(d) * math.clamp(math.abs(d) - 2.4, 0.6, 8.5)
 		end
 		if t <= 0 then
@@ -142,6 +201,9 @@ function Goleiro:atualizar(dt, x, segurando)
 		lado = if s.d >= 0 then 1 else -1
 		deita = suave((math.abs(s.d) - 1.3) / 2.4)
 		alvo = V(s.xc + s.d, s.alvo.Y + (if s.pega then 0 else 0.5), s.alvo.Z)
+		if s.toque then
+			deita, lado = 1, s.toque.lado
+		end
 		local caido = deita > 0.3
 		local noChao = if caido then (if s.pega then 0.9 else 1.05) else 0.4
 		armar = suave((t + ARMAR) / 0.2) * (1 - suave((t + SALTAR) / 0.14))
@@ -203,6 +265,11 @@ function Goleiro:atualizar(dt, x, segurando)
 
 	-- olha para +Z (para quem chuta); inclina para o lado da bola
 	local giro = CFrame.Angles(0, 0, -lado * theta - v * 0.006 * solto) * CFrame.Angles(0, math.pi, 0)
+	local guinada = 0
+	if s and s.toque then
+		guinada = -lado * math.acos(math.clamp((math.abs(s.alvo.X-s.xc)-0.55)/6.1,0.02,1)) * suave((t+0.48)/0.44) * (1-levanta)
+		giro = CFrame.Angles(0,guinada,0)*giro
+	end
 	local cf = self:montar(giro, ang)
 	local piso = self.chao - self:maisBaixo(cf) -- altura da raiz com o corpo encostado no gramado
 	local pos = V(x, piso, self.z)
@@ -233,7 +300,29 @@ function Goleiro:atualizar(dt, x, segurando)
 				self.salto = nil
 			end
 		end
-		if estica > 0.01 and t < 0.6 then
+		if s.toque and t < 0.55 then
+			local nome = if s.toque.lado == 1 then "Right" else "Left"
+			local dedo = self[nome.."Dedo"]
+			local k = suave((t+0.35)/0.32) * (1-suave(t/0.48))
+			local dir = CFrame.Angles(0,guinada,0):VectorToWorldSpace(V(s.toque.lado,0.42,0.23).Unit)
+			local function mira(base, sx)
+				if sx == s.toque.lado then return dir end
+				return CFrame.Angles(0,guinada,0):VectorToWorldSpace(V(s.toque.lado*0.55,-0.12,0.55))
+			end
+			cf = self:montar(giro,ang,mira,k)
+			-- A luva segue o pulso; o impulso do corpo alinha o dedo com a casca.
+			local mao = dedo.mao
+			local pulso = mao[nome.."WristRigAttachment"].CFrame
+			local eixo = (-dir):Cross(CFrame.Angles(0,guinada,0).ZVector).Unit
+			local orientacao = CFrame.fromMatrix((cf[mao]*pulso).Position,eixo,-dir)
+			cf[mao] = cf[mao]:Lerp(orientacao*pulso:Inverse(),k)
+			if t <= 0 then
+				local encosta = s.toque.ponto - (cf[mao]*pontaDoDedo(dedo,0)).Position
+				pos = pos:Lerp(encosta,suave((t+0.34)/0.34))
+				pos = V(pos.X,math.max(pos.Y,self.chao-self:maisBaixo(cf)),pos.Z)
+				if t == 0 then s.contato = pos end
+			end
+		elseif estica > 0.01 and t < 0.6 then
 			local function mira(base, sx)
 				return alvo + base.RightVector * sx * 0.75 * self.escala - (base.Position + pos)
 			end
@@ -252,6 +341,18 @@ function Goleiro:atualizar(dt, x, segurando)
 	for _, e in self.extras do
 		table.insert(self.partes, e.p)
 		table.insert(self.cfs, cf[e.membro] * e.offset)
+	end
+	for _,d in self.dedos do
+		local dobra = 0.12
+		if s and s.toque and t < 0.55 then
+			local flex = if d.i==2 then 0.85 elseif d.i<=3 then 0.38 else 0.12
+			dobra = 0.12*(1-suave((t+0.2)/0.2)) + flex*suave(t/0.035)*(1-suave((t-0.045)/0.18))
+		end
+		local junta = cf[d.mao]*d.base*CFrame.Angles(dobra,0,0)
+		table.insert(self.partes,d.falange)
+		table.insert(self.cfs,junta*CFrame.new(0,-0.205*d.comp,0))
+		table.insert(self.partes,d.ponta)
+		table.insert(self.cfs,junta*CFrame.new(0,-0.445*d.comp,0))
 	end
 	workspace:BulkMoveTo(self.partes, self.cfs, Enum.BulkMoveMode.FireCFrameChanged)
 	self.maos = self:meioDasMaos(cf)

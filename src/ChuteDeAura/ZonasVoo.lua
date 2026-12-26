@@ -32,7 +32,7 @@ Z.Reentrada = Z.Zonas[3].metros -- abaixo desta altitude, só na descida
 Z.Fogo, Z.Faisca = rgb(255,86,15), rgb(255,222,73)
 -- >>> AJUSTE AQUI A DISTÂNCIA <<<
 -- Metros do melhor chute possível (verde, todos os anéis e sorte no acaso) com a força que fura a rede do campo 1 (500).
--- Daí em diante é proporcional à força: o dobro de força, o dobro de metros. A conta está em Config.metros.
+-- Config.metros preserva a escala inicial e faz a transição para 1 m por ponto em forças altas.
 -- As zonas acima seguem esta escala: quem fura a rede do campo N chega na zona N.
 Z.MetrosNaRede = 100
 Z.Teto = 1e15

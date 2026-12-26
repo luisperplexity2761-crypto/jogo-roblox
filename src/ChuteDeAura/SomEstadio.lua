@@ -28,6 +28,7 @@ local fontes = {
 	publico = {"9120974507", nil, -5, -12},
 	tecido = {"action_get_up.mp3", nil, -3, -12},
 	passo = {"action_jump_land.mp3", nil, -5, -16},
+	ferro = {"9116673771", "action_jump_land.mp3", -3, -11},
 }
 -- Fonte, volume, velocidade, intervalo minimo, duracao e prioridade.
 local efeitos = {
@@ -43,6 +44,7 @@ local efeitos = {
 	abre     = {"brilho", .13, 1.01, .38, .31, 3},
 	quebra   = {"ar", .14, 1.24, .46, .42, 2},
 	peso     = {"passo", .13, .8, .45, .24, 1},
+	ferro    = {"ferro", .10, 1.05, .45, .34, 1}, -- placas da cadeira extensora batendo
 	perfeito = {"brilho", .115, 1.22, .32, .26, 3},
 	carga    = {"tecido", .105, 1.24, .27, .23, 1},
 	clique   = {"toque", .135, .96, .065, .065, 4},

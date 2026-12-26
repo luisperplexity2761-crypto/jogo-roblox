@@ -1,4 +1,4 @@
--- Painel do time e propostas de troca. Os dados são projeções do servidor.
+-- Aba Time: escalação, bônus, times salvos, cartas e propostas de troca. Os dados são projeções do servidor.
 -- Nenhum clique aqui altera a posse ou quantidade de cartas localmente.
 local Players = game:GetService("Players")
 local Http = game:GetService("HttpService")
@@ -11,6 +11,17 @@ local rgb = Color3.fromRGB
 local AZUL,VERDE,ROXO,CINZA,VERMELHO = rgb(33,138,227),rgb(23,168,99),rgb(131,77,222),rgb(74,85,113),rgb(206,55,79)
 local MARINHO,GELO,OURO = rgb(22,31,55),rgb(235,245,255),rgb(255,214,93)
 local POR_PAGINA = 3
+local ORDENS={{"moedas","MOEDAS"},{"raridade","RARIDADE"},{"edicao","EDIÇÃO"},{"copias","REPETIDAS"},{"nome","NOME"}}
+
+-- 0.15 vira "+0,15"; porcentagem sem casas
+local function mais(n) return "+"..(string.format("%.2f",n):gsub("%.",",")) end
+local function pct(n) return "+"..math.floor(n*100+0.5).."%" end
+-- para a busca achar "cassiao" em "Cassião"
+local SEM={["á"]="a",["à"]="a",["ã"]="a",["â"]="a",["é"]="e",["ê"]="e",["í"]="i",["ó"]="o",["õ"]="o",["ô"]="o",["ú"]="u",["ü"]="u",["ç"]="c",
+	["Á"]="a",["À"]="a",["Ã"]="a",["Â"]="a",["É"]="e",["Ê"]="e",["Í"]="i",["Ó"]="o",["Õ"]="o",["Ô"]="o",["Ú"]="u",["Ç"]="c"}
+local function simples(t)
+	return string.lower((t:gsub("[\194-\244][\128-\191]*",SEM)))
+end
 
 local function criar(classe,pai,t)
 	local o = Instance.new(classe)
@@ -25,9 +36,10 @@ local function moldura(f,cor) -- cartao do HUD Kit, puxado para a cor da edicao
 end
 
 -- Só instancia os retratos na página em exibição.
-local function retrato(f,id,x,y,l)
+local function retrato(f,id,x,y,l,k)
 	local modelo = Modelos.craque(id,1)
 	if not modelo then return end
+	Modelos.edicao(modelo,k)
 	local alvo = Vector3.new(0,2.28,0)
 	local v = criar("ViewportFrame",f,{BackgroundTransparency=1,Position=UDim2.fromOffset(x,y),
 		Size=UDim2.fromOffset(l,l),Ambient=rgb(190,190,203),LightColor=GELO,
@@ -39,13 +51,28 @@ end
 function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 	local p=Players.LocalPlayer
 	local pagina, filtro, modo = 1,1,"lista"
+	local aba, ordenar, busca = "time",1,""
+	local sai -- craque que vai dar lugar a outro, escolhido no botão MUDAR da escalação
+	local salvos={}
 	local proposta, item
 	local desenhar
 	local geracao=0
 	local elementos={}
 	local ordem=0
 	local dados,cartas,time
-	local filtros={"Todas","Evoluir","Escalados"}
+	local filtros={"Todas","Escalados"}
+	local Passes=require(script.Parent.Passes)
+	local function disponivel(nome)
+		return Passes.achar(nome).id>0 or game:GetService("RunService"):IsStudio()
+	end
+	local function passe(nome)
+		local id=Passes.achar(nome).id
+		if id>0 then
+			game:GetService("MarketplaceService"):PromptGamePassPurchase(p,id)
+		elseif game:GetService("RunService"):IsStudio() then
+			script.Parent.Remotos:WaitForChild("Extras"):FireServer("Passe",nome)
+		end
+	end
 	local function texto(pai,msg,x,y,w,h,tam,cor,centro)
 		local t=criar("TextLabel",pai,{BackgroundTransparency=1,FontFace=fonte,Text=msg,
 			TextColor3=cor or GELO,TextScaled=true,TextWrapped=false,
@@ -64,7 +91,7 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 		return f
 	end
 	local function acao(f,msg,x,w,cor,executar,h,y)
-		local b=botao(f,{Name=msg,Text=msg,Position=UDim2.fromOffset(x,y or 8),Size=UDim2.fromOffset(w,h or 54)},if executar then cor else CINZA,17)
+		local b=botao(f,{Name=msg,Text=msg,Position=UDim2.fromOffset(x,y or 8),Size=UDim2.fromOffset(w,h or 54)},if executar then cor else CINZA,if w<90 and #msg>2 then 13 else 17)
 		b.Selectable=executar~=nil
 		local v=geracao
 		if executar then
@@ -80,86 +107,256 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 		desenhar()
 	end
 	local function voltar()
-		item=nil
+		item,sai=nil,nil
 		ir("lista")
+	end
+	local function abrir(nova)
+		aba,pagina=nova,1
+		voltar()
 	end
 	local function ler()
 		local ok,ed=pcall(Http.JSONDecode,Http,p:GetAttribute("Edicoes") or "{}")
+		local ok2,ts=pcall(Http.JSONDecode,Http,p:GetAttribute("TimesSalvos") or "{}")
+		salvos=if ok2 and type(ts)=="table" then ts else {}
 		dados={edicoes=if ok and type(ed)=="table" then ed else {},colecao={}}
-		time={p:GetAttribute("Craque"),p:GetAttribute("Reserva1"),p:GetAttribute("Reserva2")}
+		dados.maxTime=p:GetAttribute("MaxTime") or Clube.TimeBase
+		dados.equipado=p:GetAttribute("Craque")
+		dados.banco={}
+		for i=1,dados.maxTime-1 do dados.banco[i]=p:GetAttribute("Reserva"..i) end
+		time=Clube.lista(dados)
 		cartas={}
+		local procura=simples(busca)
 		for _,c in Config.Craques do
 			local q=p:GetAttribute("Tem_"..c.id)
 			if q and q>0 then
 				dados.colecao[c.id]=q
+				if procura~="" and not simples(c.nome):find(procura,1,true) then continue end
 				for k=#Clube.Edicoes,1,-1 do
 					local n=Clube.qtd(dados,c.id,k)
-					if n>0 and (filtro==1 or filtro==2 and k<#Clube.Edicoes and n>=Clube.Copias or filtro==3 and table.find(time,c.id)) then
-						table.insert(cartas,{id=c.id,k=k,n=n,c=c})
+					if n>0 and (filtro==1 or table.find(time,c.id)) then
+						table.insert(cartas,{id=c.id,k=k,n=n,c=c,v=Config.bonusCraque(c)*(1+(k-1)*0.4)})
 					end
 				end
 			end
 		end
+		local por=ORDENS[ordenar][1]
+		table.sort(cartas,function(a,b)
+			local x,y=a.v,b.v
+			if por=="raridade" then x,y=Config.Raridades[a.c.raridade].ordem,Config.Raridades[b.c.raridade].ordem
+			elseif por=="edicao" then x,y=a.k,b.k
+			elseif por=="copias" then x,y=a.n,b.n
+			elseif por=="nome" then x,y=simples(b.c.nome),simples(a.c.nome) end
+			if x~=y then return x>y end
+			if a.v~=b.v then return a.v>b.v end
+			if a.id~=b.id then return a.id<b.id end
+			return a.k>b.k
+		end)
 	end
-	local function cabecalho()
-		local f=linha("Escalação",76)
-		for i=1,3 do
+	local function abas()
+		local f=linha("Abas",46)
+		acao(f,"MEU TIME",2,356,if aba=="time" then ROXO else CINZA,function() abrir("time") end,46,0)
+		acao(f,"CARTAS",366,356,if aba=="cartas" then ROXO else CINZA,function() abrir("cartas") end,46,0)
+	end
+
+	-- aba MEU TIME ------------------------------------------------------
+	local function escalacao()
+		local f
+		for i=1,dados.maxTime do
+			if (i-1)%3==0 then f=linha("Escalação"..i,164) end
 			local id=time[i]
 			local c=id and Config.craque(id)
 			local cor=if c then Clube.Cores[Clube.melhor(dados,id)] or GELO else rgb(102,137,156)
-			local slot=criar("Frame",f,{Position=UDim2.fromOffset((i-1)*241,0),Size=UDim2.fromOffset(232,76),
+			local slot=criar("Frame",f,{Position=UDim2.fromOffset(((i-1)%3)*241+(if i==7 then 241 else 0),0),Size=UDim2.fromOffset(232,164),
 				BackgroundColor3=if c then MARINHO:Lerp(cor,0.15) else MARINHO})
-			moldura(slot,cor)
-			if c then retrato(slot,id,2,2,72) else texto(slot,"+",4,6,59,60,42,cor,true) end
-			texto(slot,if i==1 then "CAPITÃO" else "RESERVA "..(i-1),70,6,152,18,14,cor)
-			texto(slot,if c then c.nome else "Vaga livre",70,26,152,25,20)
-			local edicao=if c then Clube.Edicoes[Clube.melhor(dados,id)] or "Normal" else "Escale abaixo"
-			-- só o capitão multiplica o treino
-			if c and i==1 then edicao..="  •  Treino x"..string.format("%g",Config.treinoCraque(c)):gsub("%.",",") end
-			texto(slot,edicao,70,52,152,18,14,cor)
+			moldura(slot,if i==1 and c then OURO else cor)
+			if c then retrato(slot,id,2,4,88,Clube.melhor(dados,id)) else texto(slot,"+",12,14,66,66,46,cor,true) end
+			texto(slot,if i==1 then "★ CAPITÃO" else "RESERVA "..(i-1),90,8,134,18,14,if i==1 then OURO else cor)
+			texto(slot,if c then c.nome else "Vaga livre",90,27,134,25,20)
+			if c then
+				local r=Config.Raridades[c.raridade]
+				texto(slot,r.nome,90,53,134,17,13,r.cor)
+				texto(slot,Clube.Edicoes[Clube.melhor(dados,id)] or "Normal",90,71,134,17,13,cor)
+				local s,m=Clube.rende(dados,id,i==1)
+				if i==1 then s+=Config.multSorte(0,0,c)-1 end
+				texto(slot,pct(m).." moedas  •  "..mais(s).." sorte",8,93,216,18,14,GELO,true)
+				if i==1 then
+					acao(slot,"MUDAR",6,107,AZUL,function() sai=id aba,pagina="cartas",1 filtro=1 ir("lista") end,42,116)
+					acao(slot,"TIRAR",119,107,CINZA,function() remoto:FireServer("Time",id) end,42,116)
+				else
+					acao(slot,"CAPITÃO",6,84,rgb(214,142,24),function() remoto:FireServer("Capitao",id) end,42,116)
+					acao(slot,"MUDAR",93,70,AZUL,function() sai=id aba,pagina="cartas",1 filtro=1 ir("lista") end,42,116)
+					acao(slot,"TIRAR",166,60,CINZA,function() remoto:FireServer("Time",id) end,42,116)
+				end
+			else
+				texto(slot,"Mais um craque, mais bônus",8,93,216,18,14,cor,true)
+				acao(slot,"ESCALAR",6,220,VERDE,if next(dados.colecao) then function() abrir("cartas") end else nil,42,116)
+			end
+		end
+		if dados.maxTime<Clube.TimeMax and disponivel("PasseTime7") then
+			local extra=criar("Frame",f,{Name="MaisVagas",Position=UDim2.fromOffset(241,0),Size=UDim2.fromOffset(473,164),BackgroundColor3=MARINHO})
+			moldura(extra,ROXO)
+			texto(extra,"EM CAMPO  "..#time.."/"..dados.maxTime,8,10,457,30,20,OURO,true)
+			texto(extra,"Equipe mais 3 craques, até 7 com o capitão.",8,44,457,29,17,GELO,true)
+			acao(extra,"+3 Equip",16,441,ROXO,function() passe("PasseTime7") end,60,88)
 		end
 	end
+	local function bonus()
+		local s,m=Clube.bonus(dados)
+		local cap=time[1] and Config.craque(time[1])
+		if cap then s+=Config.multSorte(0,0,cap)-1 end
+		local f=linha("Bônus",54,OURO)
+		for i,v in {{"MOEDAS POR GOL",pct(m),rgb(120,240,140)},{"SORTE",mais(s),rgb(121,237,252)},{"TREINO DE FORÇA","x"..string.format("%g",Config.treinoCraque(cap)):gsub("%.",","),OURO}} do
+			texto(f,v[1],(i-1)*241+6,5,226,17,13,GELO,true)
+			texto(f,v[2],(i-1)*241+6,22,226,28,24,v[3],true)
+		end
+	end
+	local function entrosamento()
+		local f=linha("Entrosamento",58)
+		local combinam=Clube.combinam(dados)
+		for i,e in Clube.Entrosamentos do
+			local n=math.min(combinam[e.id],3)
+			local ativo=n>=3
+			local cor=if ativo then rgb(90,240,130) else rgb(102,117,150)
+			local q=criar("Frame",f,{Position=UDim2.fromOffset((i-1)*241,0),Size=UDim2.fromOffset(232,58),BackgroundColor3=if ativo then rgb(18,74,52) else MARINHO})
+			moldura(q,cor)
+			texto(q,e.nome.."  "..n.."/3",6,6,220,22,16,if ativo then GELO else rgb(178,190,215),true)
+			texto(q,(if ativo then "ATIVO: " else "")..pct(e.moedas).." moedas, "..mais(e.sorte).." sorte",6,31,220,19,14,cor,true)
+		end
+	end
+	local function melhorTime()
+		local f=linha("MelhorTime",50)
+		texto(f,"MELHOR TIME PARA",4,4,170,42,17,OURO)
+		local tem=next(dados.colecao)~=nil
+		for i,v in {{"moedas","MOEDAS",VERDE},{"sorte","SORTE",AZUL},{"treino","TREINO",rgb(214,142,24)}} do
+			acao(f,v[2],180+(i-1)*181,174,v[3],if tem then function() remoto:FireServer("MelhorTime",v[1]) end else nil,50,0)
+		end
+	end
+	local function timesSalvos()
+		local f=linha("TimesSalvos",104)
+		for n=1,Clube.Vagas do
+			local ids=salvos[tostring(n)]
+			local q=criar("Frame",f,{Position=UDim2.fromOffset((n-1)*241,0),Size=UDim2.fromOffset(232,104),BackgroundColor3=MARINHO})
+			local emCampo=ids~=nil and table.concat(ids,",")==table.concat(Clube.lista(dados),",")
+			moldura(q,if emCampo then rgb(90,240,130) elseif ids then ROXO else rgb(74,85,113))
+			texto(q,"TIME "..n..(if emCampo then "  •  EM CAMPO" else ""),8,5,216,18,14,if emCampo then rgb(120,250,150) else OURO)
+			local nomes={}
+			for _,id in ids or {} do
+				local c=Config.craque(id)
+				if c then table.insert(nomes,c.nome:match("%S+$") or c.nome) end -- só o último nome, para caber
+			end
+			if #nomes>3 then nomes={nomes[1],nomes[2],"+"..(#nomes-2)} end
+			texto(q,if ids then table.concat(nomes,", ") else "Vazio",8,25,216,22,14)
+			acao(q,"USAR",6,107,VERDE,if ids and not emCampo then function() remoto:FireServer("UsarTime",n) end else nil,44,54)
+			acao(q,"SALVAR",119,107,AZUL,if time[1] and not emCampo then function()
+				if ids then item=n ir("regravar") else remoto:FireServer("SalvarTime",n) end
+			end else nil,44,54)
+		end
+	end
+
+	-- aba CARTAS --------------------------------------------------------
 	local function barra()
 		local f=linha("Páginas",42)
 		local max=math.max(1,math.ceil(#cartas/POR_PAGINA))
 		pagina=math.clamp(pagina,1,max)
-		acao(f,filtros[filtro].."  ("..#cartas..")",2,155,AZUL,function()
-			filtro=filtro%#filtros+1
-			pagina=1
-			ir("lista")
-		end,42,0)
-		texto(f,if proposta then "Escolha uma carta para oferecer" else "A melhor edição joga pelo time",167,2,319,36,16,GELO,true)
-		acao(f,"<",497,56,AZUL,if pagina>1 then function() pagina-=1 ir("lista") end else nil,42,0)
+		local fundo=criar("Frame",f,{Name="FundoBusca",Position=UDim2.fromOffset(2,0),Size=UDim2.fromOffset(262,42),BackgroundColor3=rgb(12,18,36)})
+		moldura(fundo,AZUL)
+		local caixa=criar("TextBox",fundo,{Name="Busca",Position=UDim2.fromOffset(10,0),Size=UDim2.new(1,-20,1,0),BackgroundTransparency=1,TextXAlignment=Enum.TextXAlignment.Left,
+			FontFace=fonte,Text=busca,PlaceholderText="Buscar craque...",TextColor3=GELO,PlaceholderColor3=rgb(165,180,210),TextSize=18,ClearTextOnFocus=false,TextTruncate=Enum.TextTruncate.AtEnd})
+		caixa.FocusLost:Connect(function()
+			local novo=caixa.Text:sub(1,30)
+			if novo~=busca then busca,pagina=novo,1 desenhar() end
+		end)
+		acao(f,"LIMPAR",272,96,VERMELHO,if busca~="" then function() busca,pagina="",1 desenhar() end else nil,42,0)
+		acao(f,"<",497,56,AZUL,if pagina>1 then function() pagina-=1 desenhar() end else nil,42,0)
 		texto(f,pagina.." / "..max,555,0,99,41,18,nil,true)
-		acao(f,">",656,56,AZUL,if pagina<max then function() pagina+=1 ir("lista") end else nil,42,0)
+		acao(f,">",656,56,AZUL,if pagina<max then function() pagina+=1 desenhar() end else nil,42,0)
+		texto(f,#cartas..(if #cartas==1 then " carta" else " cartas"),374,0,118,41,16,GELO,true)
+	end
+	local function ferramentas()
+		if proposta or sai then
+			local f=linha("Escolha",42,OURO)
+			local c=sai and Config.craque(sai)
+			texto(f,if proposta then "Escolha uma carta para oferecer" else "Quem entra no lugar de "..(if c then c.nome else "?").."?",14,3,540,36,20,OURO)
+			if not proposta then acao(f,"CANCELAR",570,150,VERMELHO,function() abrir("time") end,36,3) end
+			return
+		end
+		local f=linha("Ferramentas",42)
+		acao(f,"VER: "..filtros[filtro]:upper(),2,206,AZUL,function() filtro=filtro%#filtros+1 pagina=1 desenhar() end,42,0)
+		acao(f,"ORDEM: "..ORDENS[ordenar][2],216,236,AZUL,function() ordenar=ordenar%#ORDENS+1 pagina=1 desenhar() end,42,0)
+		local usado=p:GetAttribute("MochilaUsada") or Clube.usados(dados.colecao)
+		local max=p:GetAttribute("MochilaMax") or Clube.MochilaBase
+		local oferta=Clube.Expansoes[max]
+		local comprar
+		if oferta then
+			comprar=function() item=oferta.vagas ir("mochila") end
+		elseif max<Clube.MochilaPasse and disponivel("PasseMochila750") then
+			comprar=function() passe("PasseMochila750") end
+		end
+		local rotulo="MOCHILA "..usado.."/"..max
+		if comprar then rotulo..=if oferta then "  +" else "  → 750" end
+		acao(f,rotulo,460,252,if usado>=max then VERMELHO else ROXO,comprar,42,0).Name="Mochila"
 	end
 	local function carta(a)
 		local cor=Clube.Cores[a.k]
 		local f=linha("Carta_"..a.id.."_"..a.k,76,cor)
-		retrato(f,a.id,2,2,72)
-		texto(f,a.c.nome,80,9,202,28,21)
-		texto(f,Clube.Edicoes[a.k].."   ×"..a.n,80,40,200,26,18,cor)
+		local r=Config.Raridades[a.c.raridade]
+		retrato(f,a.id,2,2,72,a.k)
+		texto(f,a.c.nome,80,5,202,26,21)
+		texto(f,Clube.Edicoes[a.k].."   ×"..a.n,80,31,200,20,16,cor)
+		texto(f,r.nome.."  •  "..pct(a.v).." moedas",80,52,200,18,14,r.cor)
 		if proposta then
 			acao(f,"OFERECER 1",501,200,AZUL,function()
 				remoto:FireServer("Oferecer",proposta.token,a.id,a.k)
 			end,54,11)
 			return
 		end
+		if sai then
+			local jaJoga=table.find(time,a.id)~=nil
+			acao(f,if a.id==sai then "É ELE QUE SAI" elseif jaJoga then "TROCAR DE LUGAR" else "ENTRAR",480,232,VERDE,if a.id==sai then nil else function()
+				remoto:FireServer("Substituir",sai,a.id)
+				abrir("time")
+			end,54,11)
+			return
+		end
 		local escalado=table.find(time,a.id)
-		local cheio=time[3]~=nil and not escalado
-		acao(f,if escalado then "RETIRAR" elseif cheio then "LOTADO" else "ESCALAR",288,120,if escalado then CINZA else VERDE,
-			if cheio then nil else function() remoto:FireServer("Time",a.id) end,54,11)
-		local max=a.k==#Clube.Edicoes
-		local pronto=not max and a.n>=Clube.Copias
-		acao(f,if max then "MÁXIMO" elseif pronto then "EVOLUIR" else "FUSÃO "..a.n.."/"..Clube.Copias,422,144,ROXO,
-			if pronto then function() item=a ir("fusao") end else nil,54,11)
-		acao(f,"TROCAR",580,121,AZUL,function() item=a ir("parceiro") end,54,11)
+		local cheio=#time>=dados.maxTime and not escalado
+		acao(f,if escalado then "RETIRAR" else "ESCALAR",290,201,if escalado then CINZA else VERDE,
+			if cheio then function() item=a ir("quemsai") end else function() remoto:FireServer("Time",a.id) end,54,11)
+		acao(f,"TROCAR",501,200,AZUL,function() item=a ir("parceiro") end,54,11)
+	end
+	-- pergunta antes de algo que não dá para desfazer
+	local function perguntar(titulo,detalhe,botaoSim,cor,sim)
+		local f=linha("Pergunta",150,cor)
+		texto(f,titulo,14,22,694,48,28,nil,true)
+		texto(f,detalhe,14,84,694,40,18,OURO,true)
+		local b=linha("Confirmar",78)
+		acao(b,"VOLTAR",3,205,CINZA,voltar,64)
+		acao(b,botaoSim,226,484,VERDE,function() sim() voltar() end,64)
+	end
+	local function quemSai()
+		local a=item
+		texto(linha("Título",44,OURO),"Time cheio! Quem sai para "..a.c.nome.." entrar?",10,4,700,36,22,OURO,true)
+		local f
+		for i=1,#time do
+			if (i-1)%3==0 then f=linha("Saída"..i,196) end
+			local id=time[i]
+			local c=id and Config.craque(id)
+			if c then
+				local cor=Clube.Cores[Clube.melhor(dados,id)] or GELO
+				local q=criar("Frame",f,{Position=UDim2.fromOffset(((i-1)%3)*241+(if i==7 then 241 else 0),0),Size=UDim2.fromOffset(232,196),BackgroundColor3=MARINHO:Lerp(cor,0.15)})
+				moldura(q,cor)
+				retrato(q,id,68,2,96)
+				texto(q,(if i==1 then "★ " else "")..c.nome,8,100,216,26,20,nil,true)
+				acao(q,"TIRAR ESTE",16,200,VERMELHO,function() remoto:FireServer("Substituir",id,a.id) voltar() end,52,134)
+			end
+		end
+		acao(linha("Voltar",56),"VOLTAR",258,205,CINZA,voltar,52,2)
 	end
 	local function resumo(oferta,titulo)
 		local c=Config.craque(oferta.id)
 		local cor=Clube.Cores[oferta.k]
 		local f=linha("Proposta",94,cor)
-		retrato(f,c.id,14,2,90)
+		retrato(f,c.id,14,2,90,oferta.k)
 		texto(f,titulo,119,9,563,30,18,cor)
 		texto(f,"1× "..c.nome.."   •   "..Clube.Edicoes[oferta.k],119,42,571,39,25)
 	end
@@ -185,19 +382,19 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 	end
 	local function selecionado()
 		local a=item
-		if modo=="fusao" then
-			local f=linha("Evolução",198,Clube.Cores[a.k+1])
-			retrato(f,a.id,8,8,181)
-			texto(f,a.c.nome,203,18,488,51,33)
-			texto(f,Clube.Copias.."× "..Clube.Edicoes[a.k].."  →  1× "..Clube.Edicoes[a.k+1],203,76,488,46,27,Clube.Cores[a.k+1])
-			texto(f,"A fusão consome as cópias e não pode ser desfeita.",203,132,497,41,17)
-			local b=linha("ConfirmarFusão",78)
-			acao(b,"VOLTAR",3,205,CINZA,voltar,64)
-			acao(b,"CONFIRMAR EVOLUÇÃO",226,484,VERDE,function()
-				remoto:FireServer("Fundir",a.id,a.k)
-				filtro=1
-				voltar()
-			end,64)
+		if modo=="regravar" then
+			perguntar("Salvar por cima do Time "..a.."?","O time guardado nessa vaga será trocado pelo atual.","SALVAR",AZUL,function() remoto:FireServer("SalvarTime",a) end)
+			return
+		elseif modo=="mochila" then
+			local max=p:GetAttribute("MochilaMax") or Clube.MochilaBase
+			local oferta=Clube.Expansoes[max]
+			if not oferta or oferta.vagas~=a then voltar() return end
+			perguntar("Ampliar de "..max.." para "..a.." vagas?","Cada cópia ocupa uma vaga. Saldo de "..(p:GetAttribute("Moedas") or 0).." moedas.","COMPRAR • "..oferta.preco.." MOEDAS",ROXO,function()
+				remoto:FireServer("Mochila",a)
+			end)
+			return
+		elseif modo=="quemsai" then
+			quemSai()
 			return
 		end
 		resumo(a,"OFERECER EM TROCA")
@@ -232,18 +429,27 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 		ler()
 		if proposta then
 			if revisar() then return end
-		elseif modo~="lista" and item and Clube.qtd(dados,item.id,item.k)>0 then
+		elseif modo~="lista" and item and (type(item)=="number" or Clube.qtd(dados,item.id,item.k)>0) then
 			selecionado()
 			return
 		else
-			cabecalho()
+			abas()
+			if aba=="time" then
+				escalacao()
+				bonus()
+				entrosamento()
+				melhorTime()
+				timesSalvos()
+				return
+			end
 		end
+		ferramentas()
 		barra()
 		if #cartas==0 then
 			local f=linha("Ajuda",149,AZUL)
-			local msg = if filtro==1 then "Marque um gol para ganhar seu primeiro craque!" elseif filtro==2 then "Junte "..Clube.Copias.." cópias da mesma edição para evoluir." else "Você ainda não escalou ninguém."
+			local msg = if busca~="" then "Nenhum craque com esse nome." elseif filtro==1 then "Marque um gol para ganhar seu primeiro craque!" else "Você ainda não escalou ninguém."
 			texto(f,msg,10,21,692,46,22,OURO,true)
-			texto(f,if filtro==1 then "Escale até três craques e evolua os repetidos." else "Toque no filtro acima para mudar a lista.",10,80,692,39,19,nil,true)
+			texto(f,if busca~="" then "Toque em LIMPAR para ver todas as cartas." elseif filtro==1 then "Escale os melhores craques do seu time." else "Toque no filtro acima para mudar a lista.",10,80,692,39,19,nil,true)
 		end
 		for i=(pagina-1)*POR_PAGINA+1,math.min(pagina*POR_PAGINA,#cartas) do carta(cartas[i]) end
 	end
@@ -253,7 +459,7 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 	remoto.OnClientEvent:Connect(function(tipo,info)
 		if tipo~="Troca" then return end
 		proposta=info or nil
-		filtro,pagina=1,1
+		filtro,pagina,busca=1,1,""
 		voltar()
 	end)
 	local pendente=false
@@ -263,13 +469,13 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 		task.defer(function() pendente=false desenhar() end)
 	end
 	p.AttributeChanged:Connect(function(nome)
-		if nome=="Edicoes" or nome=="Craque" or nome=="Reserva1" or nome=="Reserva2" or nome:sub(1,4)=="Tem_" then atualizar() end
+		if nome=="Edicoes" or nome=="TimesSalvos" or nome=="Craque" or nome:sub(1,7)=="Reserva" or nome=="MaxTime" or nome=="MochilaMax" or nome=="MochilaUsada" or (modo=="mochila" and nome=="Moedas") or nome:sub(1,4)=="Tem_" then atualizar() end
 	end)
 	Players.PlayerAdded:Connect(function() if modo=="parceiro" then atualizar() end end)
 	Players.PlayerRemoving:Connect(function() if modo=="parceiro" then atualizar() end end)
 	janela:GetPropertyChangedSignal("Visible"):Connect(function()
 		if janela.Visible then
-			filtro,pagina=1,1
+			aba,filtro,pagina,busca="time",1,1,""
 			voltar()
 		else
 			limpar()

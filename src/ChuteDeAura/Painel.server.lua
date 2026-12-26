@@ -123,7 +123,7 @@ end
 
 function acoes.Zerar(player)
 	return testar(player, {
-		extras={},renascimentos=0,banco={},edicoes={},moedas = 0, poder = Config.ForcaInicial, cristais = 0, cristaisTotal = 0, auras = {}, auraEquipada = false, gols = 0, sequencia = 0, sorte = 0, semEpico = 0, recorde = 0, area = 1, velocidade = 0, craques = nadaDeCraques(),
+		extras={},renascimentos=0,mochila=10,banco={},edicoes={},moedas = 0, poder = Config.ForcaInicial, cristais = 0, cristaisTotal = 0, auras = {}, auraEquipada = false, gols = 0, sequencia = 0, sorte = 0, semEpico = 0, recorde = 0, area = 1, velocidade = 0, craques = nadaDeCraques(),
 	})
 end
 
@@ -143,7 +143,7 @@ function acoes.Voltar(player)
 		craques[id] = q
 	end
 	local ok = aplicar(player, {
-		extras=foto.extras,renascimentos=foto.renascimentos,banco=foto.banco,edicoes=foto.edicoes,moedas = foto.moedas, poder = foto.poder, cristais = foto.cristais, cristaisTotal = foto.cristaisTotal, auras = foto.auras, auraEquipada = foto.auraEquipada or false, gols = foto.gols, sequencia = 0, sorte = foto.sorte,
+		extras=foto.extras,mochila=foto.mochila,renascimentos=foto.renascimentos,banco=foto.banco,edicoes=foto.edicoes,moedas = foto.moedas, poder = foto.poder, cristais = foto.cristais, cristaisTotal = foto.cristaisTotal, auras = foto.auras, auraEquipada = foto.auraEquipada or false, gols = foto.gols, sequencia = 0, sorte = foto.sorte,
 		semEpico = foto.semEpico, recorde = foto.recorde, area = foto.area, velocidade = foto.velocidade, craques = craques, equipado = foto.equipado or false, proximo = false,
 	})
 	if not ok then

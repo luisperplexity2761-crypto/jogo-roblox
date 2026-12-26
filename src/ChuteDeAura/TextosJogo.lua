@@ -5,6 +5,34 @@ local D, PADROES = {}, {}
 local function T(br, en, es, fr, pt) D[br] = { en = en, es = es, fr = fr, ["pt-pt"] = pt } end
 local function P(br, en, es, fr, pt) table.insert(PADROES, { "^" .. br .. "$", { en = en, es = es, fr = fr, ["pt-pt"] = pt } }) end
 
+T("GOL!","GOAL!","¡GOL!","BUT !")
+P("(%+%S+) moedas  •  (%+%S+) cristais","%1 coins  •  %2 crystals","%1 monedas  •  %2 cristales","%1 pièces  •  %2 cristaux")
+-- Time e mochila
+T("+3 Equip","+3 Equip","+3 Equip","+3 Equip")
+T("More Stars Space","More Stars Space","More Stars Space","More Stars Space")
+T("Equipe mais 3 craques, até 7 com o capitão.","Equip 3 more stars, up to 7 including your captain.","Equipa 3 cracks más, hasta 7 con el capitán.","Équipe 3 stars de plus, jusqu’à 7 avec le capitaine.")
+T("Libere 750 vagas para craques, incluindo as cópias.","Unlock 750 star slots, including duplicates.","Desbloquea 750 espacios, incluidas las copias.","Débloque 750 places, doubles compris.")
+T("Até 3 craques por gol, conforme as vagas na mochila.","Up to 3 stars per goal, depending on free slots.","Hasta 3 cracks por gol según el espacio libre.","Jusqu’à 3 stars par but selon la place libre.")
+T("Escale os melhores craques do seu time.","Pick your best stars.","Elige a tus mejores cracks.","Aligne tes meilleures stars.")
+T("Mochila cheia! Amplie em Time > Cartas.","Inventory full! Expand in Team > Cards.","¡Mochila llena! Amplía en Equipo > Cartas.","Sac plein ! Agrandis-le dans Équipe > Cartes.")
+T("Aproxime-se da máquina de fusão.","Move closer to the fusion machine.","Acércate a la máquina de fusión.","Approche-toi de la machine de fusion.")
+T("Confira o tamanho da mochila.","Check your inventory size.","Revisa el tamaño de la mochila.","Vérifie la taille de ton sac.")
+P("MOCHILA (.+)","INVENTORY %1","MOCHILA %1","SAC %1")
+P("EM CAMPO  (.+)","EQUIPPED  %1","EN CAMPO  %1","EN JEU  %1")
+P("Ampliar de (%d+) para (%d+) vagas%?","Expand from %1 to %2 slots?","¿Ampliar de %1 a %2 espacios?","Passer de %1 à %2 places ?")
+P("Cada cópia ocupa uma vaga%. Saldo de (%d+) moedas%.","Each copy uses one slot. Balance of %1 coins.","Cada copia ocupa un espacio. Tienes %1 monedas.","Chaque double prend une place. Solde de %1 pièces.")
+P("COMPRAR • (%d+) MOEDAS","BUY • %1 COINS","COMPRAR • %1 MONEDAS","ACHETER • %1 PIÈCES")
+P("Mochila ampliada para (%d+) vagas!","Inventory expanded to %1 slots!","¡Mochila ampliada a %1 espacios!","Sac agrandi à %1 places !")
+-- index e craques exclusivos
+T("INDEX","INDEX","INDEX","INDEX") T("NORMAL","NORMAL","NORMAL","NORMAL") T("GOLD","GOLD","ORO","OR") T("DIAMOND","DIAMOND","DIAMANTE","DIAMANT") T("SECRET","SECRET","SECRETO","SECRET")
+T("Todos os craques","All stars","Todos los cracks","Toutes les stars") T("IMPOSSÍVEL","IMPOSSIBLE","IMPOSIBLE","IMPOSSIBLE") T("CONTINUAR","CONTINUE","CONTINUAR","CONTINUER")
+T("EXCLUSIVO","EXCLUSIVE","EXCLUSIVO","EXCLUSIF") T("PRÊMIO DO INDEX","INDEX REWARD","PREMIO DEL INDEX","CADEAU D'INDEX") T("BADGE RARA","RARE BADGE","BADGE RARA","BADGE RARE") T("PRÊMIO ESPECIAL","SPECIAL REWARD","PREMIO ESPECIAL","CADEAU SPÉCIAL")
+T("Complete as três versões","Complete all three versions","Completa las tres versiones","Termine les trois versions") T("Complete as seis ilhas","Complete all six islands","Completa las seis islas","Termine les six îles")
+T("INDEX COMPLETO!","INDEX COMPLETE!","¡INDEX COMPLETO!","INDEX TERMINÉ !") T("Craques exclusivos não podem ser trocados.","Exclusive stars can't be traded.","Los cracks exclusivos no se pueden cambiar.","Les stars exclusives ne s'échangent pas.")
+P("Faltam (%d+) craques","%1 stars left","Faltan %1 cracks","Encore %1 stars")
+P("Faltam (%d+)  •  (%d+) iguais fazem 1","%1 left  •  %2 copies make 1","Faltan %1  •  %2 iguales hacen 1","Encore %1  •  %2 pareils en font 1")
+P("Complete o index (.+) para ganhar!","Complete the %1 index to win!","¡Completa el index %1 para ganarlo!","Termine l'index %1 pour l'avoir !")
+
 -- maquina de fusao e passe de tres craques
 T("CRAQUES EM TRIPLO","TRIPLE STARS","TRIPLE CRACK","STARS EN TRIPLE") T("Todo gol revela 3 craques de uma vez, iguais ou diferentes!","Every goal reveals 3 stars at once, same or different!","¡Cada gol revela 3 cracks a la vez, iguales o diferentes!","Chaque but révèle 3 stars d'un coup, pareilles ou non !")
 T("MÁQUINA DE FUSÃO","FUSION MACHINE","MÁQUINA DE FUSIÓN","MACHINE À FUSION") T("Máquina de fusão","Fusion machine","Máquina de fusión","Machine à fusion") T("FUNDIR","FUSE","FUSIONAR","FUSIONNER")

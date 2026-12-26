@@ -134,7 +134,7 @@ local animar, botao = Kit.animar, Kit.botao -- pecas do HUD Kit
 -- a tela das areas usa o mesmo botao, a mesma letra e o mesmo tamanho
 Interface.botao, Interface.FONTE = botao, FONTE
 local function modoToque(altura)
-	return UserInputService.PreferredInput == Enum.PreferredInput.Touch or (UserInputService.TouchEnabled and altura < ESTILO.alturaCelular)
+	return UserInputService.PreferredInput == Enum.PreferredInput.Touch or (UserInputService.PreferredInput ~= Enum.PreferredInput.Gamepad and UserInputService.TouchEnabled and altura < ESTILO.alturaCelular)
 end
 function Interface.fator(altura)
 	return if modoToque(altura) then 1.3 elseif GuiService:IsTenFootInterface() then 1 else ESTILO.fatorPC
@@ -374,7 +374,7 @@ function Interface.criar()
 		for _, t in tarjas do
 			TweenService:Create(t, TweenInfo.new(0.35), { Size = UDim2.fromScale(1, if ligado then 0.09 else 0) }):Play()
 		end
-		placar.Visible, caixa.Visible = not ligado, not ligado
+		gui:SetAttribute("Cinema",ligado)
 	end
 	function ui.confete(cores, quantos)
 		if ui.calmo then
@@ -461,7 +461,13 @@ function Interface.criar()
 		novo = novo, texto = texto, canto = canto, borda = borda, placa = placa, botao = botao, icone = icone, animar = animar,
 		contorno = ESTILO.contorno, cinza = CORES.carta,
 	}, ui.painel.Fundo, ui.painel.Fundo.Topo, ui, function(tem) seloNovo.Visible = tem end)
-	ui.painel:GetPropertyChangedSignal("Visible"):Connect(function() album.abrir(ui.painel.Visible) end)
+	local alertaIndex = alertaEm("album")
+	alertaIndex.Position = UDim2.fromOffset(6, 6) -- do outro lado do selo NOVO
+	local index = require(script.Parent.IndexUI).criar(ui.painel.Fundo, ui.painel.Fundo.Topo, ui, alertaIndex)
+	ui.painel:GetPropertyChangedSignal("Visible"):Connect(function()
+		album.abrir(ui.painel.Visible)
+		index.abrir(ui.painel.Visible)
+	end)
 	function ui.abrirPainel(sim)
 		ui.painel.Visible = sim
 	end
@@ -548,6 +554,16 @@ function Interface.criar()
 			end
 			local b, _, cartao = produto(grade, i, passe.icone, `{passe.nome}\n{passe.texto}`, CORES[passe.cor])
 			cartao.Name = passe.atributo
+			if passe.bonecos then -- tres craques lado a lado no lugar do icone
+				cartao.Icone.Visible = false
+				local grupo = novo("Model", {}, nil)
+				for lugar, id in passe.bonecos do
+					local boneco = Modelos.craque(id, 1)
+					boneco:PivotTo(CFrame.new(({ 2.9, 0.5, -2.9 })[lugar], 0, ({ 1.4, -1.2, -0.2 })[lugar]) * boneco:GetPivot())
+					boneco.Parent = grupo
+				end
+				Kit.flutuar(retrato(cartao, grupo, Vector3.new(0, 2.5, 0), 12.5, { Name = "Bonecos", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 56), Size = UDim2.fromOffset(210, 106) }))
+			end
 			local preco = nil -- o preco vem do Roblox, para nunca ficar diferente do real
 			local function pintar()
 				local tem = Passes.tem(jogador, passe.atributo)
@@ -589,6 +605,8 @@ function Interface.criar()
 	end
 	-- boosts da tela de treino: quem abre e o botao da cadeira (ClienteCadeiras)
 	require(script.Parent.BoostsUI).iniciar(janela, gradeDeProdutos, produto, CORES, function() ui.abrirPainel(true) end)
+
+	require(script.Parent.FusaoUI).iniciar(janela, ui, CORES) -- maquina de fusao: abre pelo prompt da maquina
 
 	-- boost de velocidade: o servidor (Velocidade) confere as moedas e o nivel
 	do
@@ -823,17 +841,56 @@ function Interface.criar()
 		end
 		return nil
 	end
+	-- Uma tecla independente mantém a seta acessível mesmo com o HUD recolhido.
+	local ctxHUD, alternarHUD = atalho("AlternarHUD", Enum.KeyCode.ButtonR3, 900)
+	novo("InputBinding", {Name="Teclado", KeyCode=Enum.KeyCode.H}, alternarHUD)
+	local seta = novo("TextButton", {
+		Name="AlternarInterface", Text="", BackgroundTransparency=1, AutoButtonColor=false,
+		Size=UDim2.fromOffset(44,44), ZIndex=35, Selectable=false,
+	}, gui)
+	local disco = novo("Frame", {
+		Name="Disco", AnchorPoint=Vector2.new(0.5,0.5), Position=UDim2.fromScale(0.5,0.5),
+		Size=UDim2.fromOffset(28,28), BackgroundColor3=Color3.fromRGB(19,28,58),
+		BackgroundTransparency=0.12, BorderSizePixel=0,
+	}, seta)
+	canto(disco,24)
+	borda(disco,1.6,Color3.fromRGB(133,210,252))
+	local chevron = novo("Frame",{Name="Seta", Size=UDim2.fromOffset(18,12),AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromScale(0.5,0.5),BackgroundTransparency=1},disco)
+	for _, lado in {-1,1} do
+		local traco = novo("Frame",{AnchorPoint=Vector2.new(0.5,0.5),Position=UDim2.fromOffset(9+lado*3.3,6),Size=UDim2.fromOffset(11,3),BorderSizePixel=0,BackgroundColor3=BRANCO,Rotation=lado*42},chevron)
+		canto(traco,2)
+	end
+	local dicaHUD = texto(seta,{Position=UDim2.new(0,0,1,-2),Size=UDim2.fromOffset(44,17),Text="R3",TextSize=15})
+	local function alternar()
+		if not seta.Visible or UserInputService:GetFocusedTextBox() then return end
+		local recolher = not jogadorGui:GetAttribute("HUDOculto")
+		if recolher then GuiService.SelectedObject = nil end
+		jogadorGui:SetAttribute("HUDOculto",recolher)
+	end
+	seta.Activated:Connect(alternar)
+	alternarHUD.Pressed:Connect(alternar)
 	local function atualizarVisivel()
 		local aberta = janelaAberta()
 		-- ao carregar o chute, no voo e na revelacao a tela fica livre
 		local lojaAuras = gui:GetAttribute("LojaAuras") == true
+		local oferta = jogadorGui:GetAttribute("OfertaAberta") == true
+		local oculto = jogadorGui:GetAttribute("HUDOculto") == true
 		local livre = aberta == nil and not lojaAuras and not gui:GetAttribute("ListaAreas")
-		menu.Visible = ui.chutar.Visible and not ui.barra.Visible and livre
+		local emJogo = ui.chutar.Visible and not ui.barra.Visible and livre and not gui:GetAttribute("Cinema")
+		seta.Visible = emJogo and not oferta
+		ctxHUD.Enabled = seta.Visible
+		chevron.Rotation = if oculto then 180 else 0
+		dicaHUD.Visible = noControle()
+		menu.Visible = emJogo and not oculto and not oferta
+		placar.Visible = not oculto and not oferta and livre and not gui:GetAttribute("Cinema")
+		caixa.Visible = placar.Visible
+		faixaArea.Visible = not oculto and not oferta
 		abas.Visible, atalhos.Visible = menu.Visible, menu.Visible and not atalhosFora
 		Kit.desfocar("janela", aberta ~= nil)
-		baixo.Visible = livre and not gui:GetAttribute("NasAreas") -- nas areas vale o botao de chutar ovo
+		baixo.Visible = livre and not gui:GetAttribute("NasAreas") and not oferta and (not oculto or ui.barra.Visible)
 		gui:SetAttribute("JanelaAberta", aberta ~= nil or lojaAuras)
 		dicaMenu.Visible = menu.Visible and noControle()
+		gui:SetAttribute("EmChute", not ui.chutar.Visible or ui.barra.Visible)
 		ctxMenu.Enabled = menu.Visible
 		ctxFechar.Enabled = aberta ~= nil or (GuiService.SelectedObject ~= nil and GuiService.SelectedObject:IsDescendantOf(gui))
 	end
@@ -873,6 +930,9 @@ function Interface.criar()
 			GuiService.SelectedObject = nil
 		end
 	end)
+	jogadorGui:GetAttributeChangedSignal("HUDOculto"):Connect(atualizarVisivel)
+	jogadorGui:GetAttributeChangedSignal("OfertaAberta"):Connect(atualizarVisivel)
+	gui:GetAttributeChangedSignal("Cinema"):Connect(atualizarVisivel)
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(atualizarVisivel)
 	gui:GetAttributeChangedSignal("NasAreas"):Connect(atualizarVisivel)
 	gui:GetAttributeChangedSignal("ListaAreas"):Connect(atualizarVisivel)
@@ -895,28 +955,44 @@ function Interface.criar()
 		if tela.X < 1 or tela.Y < 1 then
 			return
 		end
-		-- o arranjo e o mesmo em todo aparelho; so o tamanho e a margem mudam
 		local toque = modoToque(tela.Y)
-		local tv = GuiService:IsTenFootInterface()
+		local tv = noControle() and not toque
 		local base = math.min(tela.X / ESTILO.telaBase.X, tela.Y / ESTILO.telaBase.Y)
-		local s = math.clamp(if toque or tv then base else base * ESTILO.fatorPC, if toque then ESTILO.escalaMinimaToque else ESTILO.escalaMinima, ESTILO.escalaMaxima)
-		for _, e in escalas do
-			e.Scale = s
+		local s = math.clamp(base * (if tv then 0.82 else ESTILO.fatorPC), 0.50, 1.6)
+		if toque then s = math.min(math.clamp(base,0.6,1.15),(tela.X-14)/500) end
+		for _, e in escalas do e.Scale = s end
+		local mx = if tv then tela.X * ESTILO.margemTV elseif toque then 8 else ESTILO.margem
+		local my = if tv then tela.Y * ESTILO.margemTV elseif toque then 8 else ESTILO.margem
+		local topo = if tv then my elseif toque then 7 else 4
+		local retrato = toque and tela.X < tela.Y
+		local cabecalho = if toque then math.min(math.max(base,0.5),(tela.X - (if retrato then 14 else 158))/916) else s
+		cabecalho = math.max(0.22,cabecalho)
+		local pontos = if toque then math.min(math.max(cabecalho,0.52),(tela.X-14)/700) else s
+		abas.UIScale.Scale, placar.UIScale.Scale = cabecalho,pontos
+		local yPlacar = topo + 69*cabecalho + 3
+		local abaixo = yPlacar + 64*pontos + 5
+		abas.Position = UDim2.new(0.5, if toque and not retrato then -14 else 0, 0, topo)
+		placar.AnchorPoint, placar.Position, placar.Size = Vector2.new(0.5,0), UDim2.new(0.5,0,0,yPlacar), UDim2.fromOffset(880,66)
+		-- Uma faixa de sete blocos deixa o analógico e o pulo livres no celular.
+		local colunas = if not toque then 2 elseif retrato then 4 else 7
+		local larguraMenu = 110*colunas-8
+		local alturaMenu = 110*math.ceil(#MENU/colunas)-8
+		local sm = if toque then math.min(math.clamp(base*0.92,0.44,0.76),(tela.X*(if retrato then 0.61 else 0.66)-mx)/larguraMenu) else s
+		menu.UIScale.Scale = sm
+		menu.UIGridLayout.FillDirectionMaxCells = colunas
+		local yMenu = if toque then abaixo else math.max(66*s,(tela.Y-alturaMenu*s)/2-8)
+		menu.Size, menu.Position = UDim2.fromOffset(larguraMenu,alturaMenu), UDim2.fromOffset(mx,yMenu)
+		dicaMenu.Position = UDim2.fromOffset(mx, yMenu+(alturaMenu+8)*sm)
+		seta.AnchorPoint = Vector2.new(if toque then 0 else 1,0)
+		seta.Position = if toque then UDim2.fromOffset(0,if retrato then abaixo+alturaMenu*sm+4 else 0) else UDim2.new(1,-mx,0,topo)
+		local diametro = if toque then 32 elseif tv then 30 else 24
+		disco.Size = UDim2.fromOffset(diametro,diametro)
+		if toque then
+			baixo.UIScale.Scale = math.min(math.clamp(base,0.60,1.14),tela.X/(if retrato then 660 else 610))
+			ui.setas.UIScale.Scale = math.min(s,(tela.X-32)/500)
+			centro.UIScale.Scale = math.min(s,(tela.X-18)/900)
+			faixaArea.UIScale.Scale = math.min(s,(tela.X-20)/700)
 		end
-		local mx = if tv then tela.X * ESTILO.margemTV else ESTILO.margem
-		local my = if tv then tela.Y * ESTILO.margemTV else ESTILO.margem
-
-		-- placar no topo e menu logo abaixo: o canto de baixo fica livre para o analogico e o pulo
-		local topo = if tv then my else 2
-		local yPlacar = topo + 70 * s
-		local abaixo = yPlacar + 66 * s + 8
-		abas.Position = UDim2.new(0.5, 0, 0, topo)
-		placar.AnchorPoint, placar.Position, placar.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, yPlacar), UDim2.fromOffset(880, 66)
-		-- no celular os blocos ficam em duas fileiras de quatro; no resto, em duas colunas no meio da esquerda
-		local larguraMenu, alturaMenu = if toque then 432 else 212, if toque then 212 else 432
-		local yMenu = if toque then abaixo else math.max(66 * s, (tela.Y - alturaMenu * s) / 2 - 8)
-		menu.Size, menu.Position = UDim2.fromOffset(larguraMenu, alturaMenu), UDim2.fromOffset(mx, yMenu)
-		dicaMenu.Position = UDim2.fromOffset(mx, yMenu + (alturaMenu + 6) * s)
 		linhaMoedas.Parent = if toque then placar else caixa
 		linhaMoedas.Size = if toque then UDim2.fromOffset(170, 50) else UDim2.fromOffset(380, 64)
 		linhaMoedas.Icone.Size = if toque then UDim2.fromOffset(50, 50) else UDim2.fromOffset(64, 64)
@@ -926,10 +1002,10 @@ function Interface.criar()
 		caixa.Position, atalhos.Position = UDim2.new(0, mx, 1, -my), UDim2.new(1, -mx, 1, -my)
 		baixo.Position = UDim2.new(0.5, 0, 1, -my)
 		ui.setas.Position = UDim2.new(0.5, 0, 1, -my)
-		faixaArea.Position = UDim2.new(0.5, 0, 0, abaixo)
+		faixaArea.Position = UDim2.new(0.5,0,0,if toque then abaixo+alturaMenu*sm+4 else abaixo)
 
 		-- a janela usa toda a altura que tiver e rola o que nao couber
-		local sj = math.min(if toque then math.max(s, 0.78) elseif tv then s else base * 0.9, (tela.X - 16) / ESTILO.janela.X)
+		local sj = math.min(if toque then math.clamp(s,0.68,1) elseif tv then s else base*0.9, (tela.X-2*mx)/ESTILO.janela.X)
 		for _, j in escalasJanela do
 			j.escala.Scale = sj
 			j.area.Size = UDim2.fromOffset(ESTILO.janela.X, math.min(ESTILO.janela.Y, (tela.Y - 20) / sj))
@@ -937,6 +1013,7 @@ function Interface.criar()
 				local w, h = math.min(1080, (tela.X - 16) / sj), math.min(640, (tela.Y - 20) / sj)
 				j.area.Size, ui.escalaJanela = UDim2.fromOffset(w, h), sj
 				album.redimensionar(w, h)
+				index.redimensionar(w, h)
 			end
 		end
 		atualizarVisivel()

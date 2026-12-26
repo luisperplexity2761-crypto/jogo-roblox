@@ -302,7 +302,7 @@ RunService.Heartbeat:Connect(function()
 		local x = p.X - C.localChute(area).X
 		local a = antes[player]
 		antes[player] = { area = area, x = x }
-		if not a or a.area ~= area or math.abs(p.Z - C.RuaZ) > 10 or p.Y < -5 or p.Y > 26 or math.abs(x - a.x) > 30 then
+		if not a or a.area ~= area or math.abs(p.Z - C.PortalZ) > 10 or p.Y < -5 or p.Y > 26 or math.abs(x - a.x) > 30 then
 			continue
 		end
 		for _, lado in { 1, -1 } do

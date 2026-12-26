@@ -140,7 +140,6 @@ local function construirPortal(id: number)
 	end
 
 	-- Aderecos 3D exclusivos de cada mapa no corpo do cadeado
-	local anelGalaxia: { p: Part, ang: number, r: number }? = nil
 	if tema.tipo == "neve" then
 		for _, cr in {
 			{ CF(-0.45, 1.75, -2.35) * ANG(-0.45, 0.2, 0.28), V(0.85, 1.95, 0.85) },
@@ -158,7 +157,6 @@ local function construirPortal(id: number)
 		addCorpo(peca(raizModelo, "VeioLava1", V(2.3, 0.22, 4.5), rgb(255, 98, 22), M.Neon), CF(0, 1.22, 0))
 		addCorpo(peca(raizModelo, "VeioLava2", V(2.3, 0.22, 4.5), rgb(255, 98, 22), M.Neon), CF(0, -1.22, 0))
 	elseif tema.tipo == "galaxia" then
-		anelGalaxia = {} :: any
 		for k = 1, 16 do
 			local a0 = (k / 16) * math.pi * 2
 			local seg = peca(raizModelo, "AnelOrbital", V(0.22, 0.22, 1.55), rgb(125, 232, 255), M.Neon)
@@ -197,7 +195,6 @@ local function construirPortal(id: number)
 		local p1 = V(0, 1.35 + math.sin(a1) * R_ARCO, -1.45 + math.cos(a1) * R_ARCO)
 		local meio = (p0 + p1) / 2
 		local comp = (p1 - p0).Magnitude + 0.06
-		-- Cylinder tem comprimento no eixo X local: alinhamos X local ao vetor (p1 - p0)
 		local dir = (p1 - p0).Unit
 		local cima = V(1, 0, 0)
 		local cfSeg = CFrame.fromMatrix(meio, dir, cima, dir:Cross(cima))
@@ -218,7 +215,6 @@ local function construirPortal(id: number)
 				local torcao = if s % 2 == 0 then 0.15 else 1.15
 				local baseElo = CF(centroPortal.X - 1.35, centroPortal.Y + y, centroPortal.Z + z) * ANG(diag * 0.72, 0, 0) * ANG(0, 0, torcao)
 				local subPecas = {}
-				-- 2 hastes laterais + 2 fechos formando um elo 3D vazado real!
 				local l1 = peca(raizModelo, "Elo", V(0.32, 1.55, 0.32), corCorrente, M.Metal)
 				local l2 = peca(raizModelo, "Elo", V(0.32, 1.55, 0.32), corCorrente, M.Metal)
 				local t1 = peca(raizModelo, "Elo", V(0.32, 0.34, 0.96), corCorrente, M.Metal)
@@ -260,7 +256,6 @@ local function construirPortal(id: number)
 	return registro
 end
 
--- Posiciona o cadeado 3D (com escala squash/stretch, elevacao e giro 3D do arco) e as correntes usando BulkMoveTo
 function CadeadoPortal.posar(
 	id: number,
 	desvioCorpo: CFrame,
@@ -288,7 +283,6 @@ function CadeadoPortal.posar(
 		table.insert(cfs, cfCorpo * (item.cf.Rotation + item.cf.Position * escalaCorpo))
 	end
 
-	-- Arco 3D gira no pivo da haste direita e sobe
 	local pivoMundo = cfCorpo * (CF(d.pivoArcoOffset.Position * escalaCorpo + V(0, subidaArco, 0)) * ANG(0, giroArcoRad, 0))
 	for _, item in d.arcoPecas do
 		if (item.p.Size - item.tam).Magnitude > 0.005 then
@@ -298,7 +292,6 @@ function CadeadoPortal.posar(
 		table.insert(cfs, pivoMundo * item.cf)
 	end
 
-	-- Rachaduras 3D Neon
 	local mostrarRacha = progressoRachadura > 0.02 and (tempoExplosao == nil)
 	for idx, r in d.rachaduras do
 		local limiar = (idx - 1) * 0.3
@@ -313,7 +306,6 @@ function CadeadoPortal.posar(
 		end
 	end
 
-	-- Fechadura e PointLight
 	local g = math.clamp(brilhoFechadura, 0, 1)
 	local corMiolo = rgb(14, 12, 28):Lerp(d.cor:Lerp(BRANCO, 0.65), g)
 	d.mioloTopo.Color = corMiolo
@@ -322,7 +314,6 @@ function CadeadoPortal.posar(
 	d.mioloBase.Material = if g > 0.35 then M.Neon else M.SmoothPlastic
 	d.luz.Brightness = g * 5.5
 
-	-- Correntes 3D (presas vibrando ou voando com gravidade apos o estouro!)
 	for idx, elo in d.elos do
 		local cfElo: CFrame
 		if tempoExplosao and tempoExplosao > 0 then
@@ -415,7 +406,6 @@ function CadeadoPortal.encerrarCena(id: number, areaMax: number, campoEmCena: nu
 	CadeadoPortal.sincronizar(areaMax, campoEmCena, revelada)
 end
 
--- Curva elastica Back.Out usada na destrava do arco 3D
 function CadeadoPortal.backOut(k: number, s: number?): number
 	k = math.clamp(k, 0, 1)
 	local o = s or 2.2

@@ -3,9 +3,10 @@
 local Areas = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas"))
 local Config = require(script.Parent.Config)
 local Clube = require(script.Parent.Clube)
+local Index = require(script.Parent.Index)
 local P = {}
 
--- um premio por dia seguido; o setimo garante um Epico ou melhor no proximo gol e a semana recomeca
+-- um premio por dia seguido; o setimo garante o Secreto do campo no proximo gol e a semana recomeca
 P.Dias = {
 	{ moedas = 100, cristais = 10 }, { moedas = 150, cristais = 15 }, { moedas = 200, cristais = 20 }, { moedas = 300, cristais = 30 },
 	{ moedas = 400, cristais = 40 }, { moedas = 500, cristais = 50 }, { moedas = 1000, cristais = 100, garantia = true },
@@ -100,7 +101,7 @@ function P.limpar(bruto)
 		end
 	end
 	return {
-		diario = { dia = inteiro(diario.dia, 1e6), serie = inteiro(diario.serie, #P.Dias) },
+		diario = { dia = inteiro(diario.dia, 1e6), serie = inteiro(diario.serie, #P.Dias), secreto = if diario.secreto == true then true else nil }, -- secreto: garantido do dia 7, ate marcar o gol
 		missoes = { dia = inteiro(missoes.dia, 1e6), p = p, pegas = pegas },
 		codigos = codigos,
 		ajustes = P.limparAjustes(bruto.ajustes),
@@ -108,6 +109,7 @@ function P.limpar(bruto)
 		guia = bruto.guia == true,
 		desligados = desligados, -- passes que o dono desligou por enquanto
 		times = Clube.limparTimes(bruto.times), -- times salvos da aba Time
+		index = Index.limpar(bruto.index), -- descobertas e premios do Index
 	}
 end
 

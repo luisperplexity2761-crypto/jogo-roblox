@@ -1,7 +1,8 @@
--- Efeitos visuais do cliente: chute, rastro, gol, torcida e aura estilo anime.
+-- Efeitos visuais do cliente: chute, rastro, gol, e torcida. As auras ficam em ReplicatedStorage.SistemaAuras.
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Lighting = game:GetService("Lighting")
+local Areas = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas"))
 local Config = require(script.Parent.Config)
 
 local Efeitos = {}
@@ -217,7 +218,7 @@ function Efeitos.gol(pos, cor)
 	Efeitos.particulas(pos, cor, 70, 1.6, 55)
 	local cores = { Color3.fromRGB(255, 80, 95), Color3.fromRGB(70, 175, 255), Color3.fromRGB(255, 215, 70), Color3.fromRGB(120, 235, 140), Color3.fromRGB(200, 110, 255) }
 	for _, s in { -1, 1 } do
-		local p = fantasma(CFrame.new(Config.LocalChute.X + math.round((pos.X - Config.LocalChute.X) / 200) * 200 + s * 21, 2, pos.Z + 4) * CFrame.Angles(0, 0, s * 0.35))
+		local p = fantasma(CFrame.new(Areas.localChute(Areas.areaEm(pos)).X + s * 21, 2, pos.Z + 4) * CFrame.Angles(0, 0, s * 0.35))
 		for _, c in cores do
 			emissor(p, {
 				Texture = T .. "SquareParticle.png", Color = ColorSequence.new(c), LightInfluence = 0.3, Lifetime = NumberRange.new(1.8, 3), Speed = NumberRange.new(35, 70), Drag = 2,
@@ -233,150 +234,6 @@ end
 function Efeitos.torcidaPula(torcida, _centro, tempo)
 	-- quem mexe a torcida e o TorcidaViva; aqui so avisa ate quando vai a festa
 	torcida:SetAttribute("FestaAte", os.clock() + tempo)
-end
-
--- AURA -------------------------------------------------------------
--- nivel 2 Faisca, 3 Chama Azul, 4 Aura Suprema
-local Aura = {}
-Aura.__index = Aura
-
-function Efeitos.aura(char, nivel, corFixa)
-	local raiz = char:FindFirstChild("HumanoidRootPart")
-	local hum = char:FindFirstChildOfClass("Humanoid")
-	if not raiz or not hum or nivel < 2 then
-		return nil
-	end
-	local self = setmetatable({}, Aura)
-	self.char, self.raiz, self.nivel = char, raiz, nivel
-	self.cor = corFixa or Config.Auras[nivel].cor
-	self.pe = -(raiz.Size.Y / 2 + (if hum.RigType == Enum.HumanoidRigType.R6 then 2 else hum.HipHeight))
-	self.emissores, self.raios, self.pedras = {}, {}, {}
-	self.relogioOnda, self.relogioRaio, self.t = 0, 0, 0
-	local base = fantasma(raiz.CFrame, Vector3.new(3.4, 0.2, 3.4))
-	base.Name = "AuraBase"
-	self.base = base
-	local g = 0.75 + nivel * 0.18
-	local function chama(nome, taxa, tamanho, vel, corDentro, corFora, brilho, transp, z)
-		local e = emissor(base, {
-			Name = nome, Texture = FOGO, Rate = taxa, LockedToPart = true, EmissionDirection = Enum.NormalId.Top, Orientation = Enum.ParticleOrientation.FacingCameraWorldUp,
-			Shape = Enum.ParticleEmitterShape.Cylinder, ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume, ShapeInOut = Enum.ParticleEmitterShapeInOut.Outward,
-			Color = ColorSequence.new({ ColorSequenceKeypoint.new(0, corDentro), ColorSequenceKeypoint.new(0.4, corFora), ColorSequenceKeypoint.new(1, corFora:Lerp(Color3.new(), 0.35)) }),
-			LightEmission = 0.75, Brightness = brilho, Lifetime = NumberRange.new(0.4, 0.75), Speed = NumberRange.new(vel * 0.75, vel), SpreadAngle = Vector2.new(4, 4),
-			Rotation = NumberRange.new(-12, 12), Squash = ns({ 0, 0.3 }, { 1, 1.1 }), Size = ns({ 0, tamanho * 0.7 }, { 0.3, tamanho }, { 1, 0.15 }), Transparency = ns({ 0, 1 }, { 0.12, transp }, { 0.6, transp + 0.1 }, { 1, 1 }), ZOffset = z,
-		})
-		table.insert(self.emissores, { e = e, taxa = taxa })
-	end
-	self.chama = chama
-	local cor = self.cor
-	chama("Fora", 34 + nivel * 8, 4.2 * g, 11 * g, cor, cor, 2.5, 0.35, -1.6)
-	chama("Dentro", 26 + nivel * 5, 2.6 * g, 9 * g, BRANCO, cor:Lerp(BRANCO, 0.45), 4, 0.35, -1.2)
-	chama("Frente", 9, 2.2 * g, 10 * g, cor:Lerp(BRANCO, 0.3), cor, 2, 0.72, 1.2)
-	local function solto(taxa, props)
-		props.Rate = taxa
-		table.insert(self.emissores, { e = emissor(base, props), taxa = taxa })
-	end
-	solto(6 + nivel * 5, {
-		Name = "Riscos", Texture = BRILHO, LockedToPart = true, Color = ColorSequence.new(BRANCO, cor), LightEmission = 0.8, Brightness = 6, Orientation = Enum.ParticleOrientation.VelocityParallel,
-		Rotation = NumberRange.new(90), Squash = NumberSequence.new(2), Lifetime = NumberRange.new(0.3, 0.6), Speed = NumberRange.new(14, 26), EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(5, 5),
-		Size = ns({ 0, 0.5 }, { 1, 0 }),
-	})
-	solto(5 + nivel * 4, {
-		Name = "Brilhos", Texture = BRILHO, Color = ColorSequence.new(cor:Lerp(BRANCO, 0.4)), LightEmission = 0.9, Brightness = 5, Lifetime = NumberRange.new(0.7, 1.4), Speed = NumberRange.new(2, 6),
-		EmissionDirection = Enum.NormalId.Top, SpreadAngle = Vector2.new(35, 35), Acceleration = Vector3.new(0, 4, 0), RotSpeed = NumberRange.new(-120, 120), Size = ns({ 0, 0 }, { 0.2, 0.55 }, { 1, 0 }),
-	})
-	local h = Instance.new("Highlight") -- contorno brilhante do desenho
-	h.Name = "AuraContorno"
-	h.FillColor, h.OutlineColor = cor, cor:Lerp(BRANCO, 0.35)
-	h.FillTransparency, h.OutlineTransparency = 0.82, 0
-	h.DepthMode = Enum.HighlightDepthMode.Occluded
-	h.Adornee = char
-	h.Parent = base
-	self.contorno = h
-	local luz = Instance.new("PointLight")
-	luz.Color, luz.Range, luz.Shadows = cor, 9 + nivel * 3, false
-	luz.Parent = base
-	self.luz = luz
-	if nivel >= 3 then
-		for i = 1, nivel * 2 do
-			local p = fantasma(raiz.Position, Vector3.new(0.35, 0.3, 0.4) * rng:NextNumber(0.6, 1.2))
-			p.Transparency, p.Color, p.Material = 0, Color3.fromRGB(95, 92, 88), Enum.Material.Slate
-			self.pedras[i] = { p = p, a = i / (nivel * 2) * math.pi * 2, f = rng:NextNumber(), r = rng:NextNumber(2.4, 3.8) }
-		end
-	end
-	self.forca = 1
-	return self
-end
-
--- Raio curto e quebrado em volta do corpo.
-function Aura:raio()
-	local a = rng:NextNumber(0, math.pi * 2)
-	local centro = self.base.Position
-	local ponto = centro + Vector3.new(math.cos(a) * 2, rng:NextNumber(0.5, 2), math.sin(a) * 2)
-	for i = 1, 4 do
-		local prox = ponto + Vector3.new(rng:NextNumber(-1, 1), rng:NextNumber(0.4, 1.4), rng:NextNumber(-1, 1))
-		local p = fantasma(CFrame.lookAt((ponto + prox) / 2, prox), Vector3.new(0.09, 0.09, (prox - ponto).Magnitude + 0.05))
-		p.Transparency, p.Material, p.Color = 0, Enum.Material.Neon, self.cor:Lerp(BRANCO, 0.7)
-		task.delay(rng:NextNumber(0.05, 0.12), p.Destroy, p)
-		ponto = prox
-	end
-end
-
-function Aura:atualizar(dt)
-	if not self.raiz.Parent then
-		return
-	end
-	self.t += dt
-	local f = self.forca
-	self.base.CFrame = CFrame.new(self.raiz.Position + Vector3.new(0, self.pe + 0.2, 0))
-	local pulso = math.sin(self.t * 7) * 0.5 + 0.5
-	self.luz.Brightness = (1 + self.nivel * 0.7 + pulso * 0.8) * f
-	self.contorno.FillTransparency = 0.88 - pulso * 0.1 - (f - 1) * 0.1
-	if self.taxaAtual ~= f then
-		self.taxaAtual = f
-		for _, e in self.emissores do
-			e.e.Rate = e.taxa * f
-		end
-	end
-	if self.nivel >= 3 or f > 1.2 then
-		self.relogioOnda += dt * f
-		if self.relogioOnda > 0.95 then
-			self.relogioOnda = 0
-			Efeitos.onda(self.base.Position, Vector3.yAxis, self.cor, 9 + self.nivel * 2, 0.6, 0.6)
-		end
-	end
-	if self.nivel >= 4 or f > 1.6 then
-		self.relogioRaio -= dt
-		if self.relogioRaio <= 0 then
-			self.relogioRaio = rng:NextNumber(0.08, 0.3)
-			self:raio()
-		end
-	end
-	for _, d in self.pedras do
-		d.f = (d.f + dt * 0.45) % 1
-		local a = d.a + self.t * 0.8
-		d.p.CFrame = CFrame.new(self.base.Position + Vector3.new(math.cos(a) * d.r, d.f * 5, math.sin(a) * d.r)) * CFrame.Angles(self.t * 2, a, 0)
-		d.p.Transparency = math.max(d.f * 3 - 2, 0)
-	end
-end
-
-function Aura:mudarCor(cor)
-	if cor == self.cor then
-		return
-	end
-	self.cor = cor
-	local claro = cor:Lerp(BRANCO, 0.4)
-	for _, e in self.emissores do
-		local n = e.e.Name
-		e.e.Color = if n == "Dentro" or n == "Riscos" then ColorSequence.new(BRANCO, claro) else ColorSequence.new(claro, cor)
-	end
-	self.contorno.FillColor, self.contorno.OutlineColor, self.luz.Color = cor, claro, cor
-end
-
-function Aura:destruir()
-	self.base:Destroy()
-	for _, d in self.pedras do
-		d.p:Destroy()
-	end
 end
 
 return Efeitos

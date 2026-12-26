@@ -123,7 +123,7 @@ function TelaExtra.completar(ui)
 	end
 	if not ui.atualizarPlacar then
 		local moedasValor
-		function ui.atualizarPlacar(moedas, nivel, sequencia)
+		function ui.atualizarPlacar(moedas, cristais, sequencia)
 			if not moedasValor then
 				moedasValor = novo("NumberValue", { Value = moedas }, ui.gui)
 				moedasValor.Changed:Connect(function(v) ui.moedas.Text = TelaExtra.curto(v) end)
@@ -131,8 +131,7 @@ function TelaExtra.completar(ui)
 			end
 			animar(moedasValor, TweenInfo.new(0.7), { Value = moedas })
 			ui.sequencia.Text = `{sequencia}x`
-			local a = Config.Auras[nivel]
-			ui.aura.Text, ui.aura.TextColor3, ui.auraBarra.BackgroundColor3 = a.nome, a.cor, a.cor
+			ui.cristais.Text = TelaExtra.curto(cristais)
 		end
 	end
 	if not ui.podeMelhorar then

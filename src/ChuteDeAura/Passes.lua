@@ -10,9 +10,12 @@ local Boosts = require(script.Parent:WaitForChild("Boosts")) -- niveis comprados
 local Passes = {}
 
 Passes.Lista = {
+	{ atributo = "PasseTime7", id = 2133814670, preco = 49, icone = "coroa", cor = "dourado", nome = "+3 Equip", texto = "Equipe mais 3 craques, até 7 com o capitão." },
+	{ atributo = "PasseMochila750", id = 2133496127, preco = 39, icone = "mochila", cor = "laranja", nome = "More Stars Space", texto = "Libere 750 vagas para craques, incluindo as cópias." },
 	{ atributo = "PasseAura", id = 0, preco = 49, icone = "coroa", cor = "rosa", sorte = true, foraDoPacote = true, nome = "AURA SUPREMA", texto = "A melhor aura! Sorte +100%, força x1,5, moedas e cristais x1,5." },
-	{ atributo = "PassePacote", id = 0, preco = 79, icone = "presente", cor = "dourado", sorte = true, foraDoPacote = true, pacote = true, nome = "PACOTE COMPLETO", texto = "Todos os passes desta tela de uma vez, menos a Aura Suprema." },
+	{ atributo = "PassePacote", id = 0, preco = 85, icone = "presente", cor = "dourado", sorte = true, foraDoPacote = true, pacote = true, nome = "PACOTE COMPLETO", texto = "Todos os passes desta tela de uma vez, menos a Aura Suprema." },
 	{ atributo = "PasseSorte", id = 0, preco = 19, icone = "trevo", cor = "limao", sorte = true, nome = "SORTE EM DOBRO", texto = "Sua sorte vale x2 em todo gol. Veja as chances no botão acima." },
+	{ atributo = "PasseTriplo", id = 0, preco = 59, icone = "ovoLendario", bonecos = { "neymaravilha", "peleco", "mexe" }, cor = "rosa", sorte = true, nome = "CRAQUES EM TRIPLO", texto = "Até 3 craques por gol, conforme as vagas na mochila." },
 	{ atributo = "PasseForca", id = 0, preco = 19, icone = "fogo", cor = "vermelho", sorte = true, nome = "FORÇA EM DOBRO", texto = "Todo chute sai com x2 de força: vai mais longe e passa do goleiro." },
 	{ atributo = "PassePerfeito", id = 0, preco = 25, icone = "estrela", cor = "roxo", sorte = true, alternar = true, nome = "CHUTE PERFEITO", texto = "Um toque e o chute sai PERFEITO. Sorte +0,5 e x1,3, igual ao manual." },
 	{ atributo = "PasseTreinoPerfeito", id = 0, preco = 19, icone = "pocaoVerde", cor = "verde", alternar = true, nome = "TREINO PERFEITO", texto = "Toda repetição na cadeira vale PERFEITO (x2), sem tocar em nada." },

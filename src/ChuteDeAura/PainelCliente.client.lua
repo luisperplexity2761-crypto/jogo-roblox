@@ -23,7 +23,7 @@ local VERMELHO, LARANJA, ROXO = Color3.fromRGB(230, 45, 70), Color3.fromRGB(245,
 local VALORES = {
 	{ atributo = "Moedas", nome = "Moedas", vezes = true, maximo = 1e15 },
 	{ atributo = "Poder", nome = "Poder do chute", vezes = true, minimo = 1, maximo = 1e15 },
-	{ atributo = "Aura", nome = "Aura", vezes = true, maximo = 1e9 },
+	{ atributo = "Cristais", nome = "Cristais", vezes = true, maximo = 1e9 },
 	{ atributo = "Gols", nome = "Gols", vezes = true, maximo = 1e9 },
 	{ atributo = "Sequencia", nome = "Gols seguidos", maximo = 1e6 },
 	{ atributo = "Sorte", nome = "Nível da sorte", maximo = Config.SorteMaxima },
@@ -339,6 +339,12 @@ fechar.Activated:Connect(function() mostrarJanela(false) end)
 acaoFechar.Pressed:Connect(function() mostrarJanela(false) end)
 jogador:GetAttributeChangedSignal("Chutando"):Connect(function() mostrarJanela(false) end)
 
+local function mostrarAbrir()
+	abrir.Visible = not jogador.PlayerGui:GetAttribute("HUDOculto") and not jogador.PlayerGui:GetAttribute("OfertaAberta")
+end
+jogador.PlayerGui:GetAttributeChangedSignal("HUDOculto"):Connect(mostrarAbrir)
+jogador.PlayerGui:GetAttributeChangedSignal("OfertaAberta"):Connect(mostrarAbrir)
+mostrarAbrir()
 local function ajustar()
 	local tela = gui.AbsoluteSize
 	if tela.X < 1 or tela.Y < 1 then
@@ -347,9 +353,10 @@ local function ajustar()
 	local base = math.min(tela.X / 1280, tela.Y / 720)
 	-- no celular vai para a direita, onde o placar nao chega; no PC ali fica a lista de jogadores
 	local toque = Interface.modoToque(tela.Y)
-	escalaAbrir.Scale = math.clamp(base * Interface.fator(tela.Y), if toque then 0.85 else 0.6, 1.5)
+	local tv = GuiService:IsTenFootInterface() or UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+	escalaAbrir.Scale = if toque then math.clamp(base,0.52,0.75) else math.clamp(base*Interface.fator(tela.Y),0.6,1.2)
 	abrir.AnchorPoint = Vector2.new(if toque then 1 else 0, 0)
-	abrir.Position = if toque then UDim2.new(1, -14, 0, 4) else UDim2.fromOffset(14, 4)
+	abrir.Position = if toque then UDim2.new(1,-6,0,if tela.X<tela.Y then 44 else 6) elseif tv then UDim2.fromScale(0.04,0.04) else UDim2.fromOffset(14,4)
 	local s = math.min(math.max(base * 0.95, 0.7), (tela.X - 16) / LARGURA)
 	escala.Scale = s
 	janela.Size = UDim2.fromOffset(LARGURA, math.min(ALTURA, (tela.Y - 16) / s))
