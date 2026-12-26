@@ -64,7 +64,7 @@ local MENU = {
 }
 local COMO_JOGAR = {
 	"1. Vá até o círculo no campo.",
-	"2. Segure o botão de chute e solte na zona verde. No risco colorido sai o RAINBOW KICK: gol quase certo!",
+	"2. Segure o botão de chute e solte na zona verde. No risco colorido, o gol é quase certo!",
 	"3. No voo, guie a bola pelos anéis e desvie do goleiro.",
 	"4. Cada gol revela um craque. Quanto mais sorte, mais raro!",
 	"5. Treine seu poder e junte moedas para abrir novas áreas.",

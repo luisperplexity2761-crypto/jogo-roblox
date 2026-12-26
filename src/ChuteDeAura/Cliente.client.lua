@@ -515,7 +515,7 @@ local function voar(dados)
 		tremor = 1.1
 		clarao(cor, if ui.calmo then 0.08 else 0.2)
 		local ouro = if dados.dourada then "  •  Moedas x3" else ""
-		ui.mostrarTitulo("RAINBOW KICK!", (if dados.defesa.certeiro then "Mais sorte, mas esse goleiro é mais forte!" else "Gol quase certo e mais sorte") .. ouro, nil, 1.2)
+		ui.mostrarTitulo("PERFECT KICK!", (if dados.defesa.certeiro then "Mais sorte, mas esse goleiro é mais forte!" else "Gol quase certo e mais sorte") .. ouro, nil, 1.2)
 	elseif dados.perfeito then
 		clarao(Color3.fromRGB(120, 255, 170), if ui.calmo then 0.06 else 0.14)
 		ui.mostrarTitulo("PERFECT KICK!", if dados.dourada then "BOLA DOURADA! Moedas x3" else "Mais sorte e moedas em dobro", Color3.fromRGB(80, 255, 140), 1)
