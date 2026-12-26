@@ -17,6 +17,7 @@ Pedido direto do Luis ao Claude, feito ao mesmo tempo que a tarefa 32. Só cená
   - `ServerStorage`: `ConstrutorArredores`, `MoldesArredores`, `ModelosTorcida.Tema7` e `Tema8`, `Novos.ConstrutorIlhas`; temas 7 e 8 em `ConstrutorEstadio`. Cópia de antes em `Backup_Antes_Ilhas_7_8`.
 - **Por que uma pasta separada:** a abertura de cada mapa espera carregar todas as peças de `CampoN.Mundo`. Não mover o cenário novo para lá.
 - **Testado de verdade (modo Edit):** fotos do alto e da altura do jogador; nenhuma peça nova dentro do muro; nenhuma com colisão, toque ou sombra; continuam só 24 cadeiras com a etiqueta do jogo.
+- **Câmera da abertura (conta feita com os números de `ClienteAreas`, mapas 2 a 6):** passa a pelo menos 22 studs do cenário novo e nada tapa a vista do estádio.
 - **Medido num Play já aberto (só leitura, PC, Campinho):** as 1.307 peças novas carregaram, as dos outros mapas ficaram fora da memória, 85 quadros por segundo e nenhum erro.
 - **Não testado:** os mapas 2 a 6 no Play, celular, console e o peso em aparelho fraco. São de 827 a 1.307 peças novas por mapa.
 - **Como o Luis testa:** Play, Painel do Dono, `AreaMax` = 6, passear pelas Áreas e chutar olhando o fundo. As ilhas 7 e 8 só dá para ver no Studio.

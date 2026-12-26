@@ -159,8 +159,8 @@ function X.montar(E)
 	E.regiao("Rio")
 	local rio = E.curva({ { -470, -960 }, { -440, -820 }, { -540, -690 }, { -505, -540 }, { -482, -400 }, { -505, -260 }, { -616, -140 }, { -712, -30 }, { -756, 100 }, { -850, 215 }, { -960, 320 } }, 4)
 	E.faixa("Margem", rio, 54, 0.75, rgb(236, 214, 160), M.Sand)
-	E.faixa("Rio", rio, 38, 1, rgb(74, 178, 236), nil, { Reflectance = 0.08 })
-	E.faixa("RioClaro", rio, 16, 2, rgb(120, 208, 248))
+	E.faixa("Rio", rio, 38, 1.8, rgb(74, 178, 236), nil, { Reflectance = 0.08 })
+	E.faixa("RioClaro", rio, 16, 2.6, rgb(120, 208, 248))
 	E.reservaFaixa(rio, 32)
 	for k = 3, #rio - 3, 2 do -- pedras e moitas na beira
 		local lado = if k % 4 == 1 then 1 else -1
