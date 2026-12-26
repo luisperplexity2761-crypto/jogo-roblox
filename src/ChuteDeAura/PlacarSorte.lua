@@ -58,7 +58,8 @@ function PlacarSorte.vezes(n)
 end
 
 -- degraus do "1 em X" ate a chance do craque. Nunca passa do valor de verdade.
-local ESCALA = { 2, 4, 10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, 25000, 50000 }
+-- Ate 100 sobe contando (de 1 em 1, 3 em 3, 5 em 5 ou 10 em 10); depois vai por esta lista.
+local ESCALA = { 250, 500, 1000, 2500, 5000, 10000, 25000, 50000 }
 local function corUmEm(n)
 	local id = "Comum"
 	for i, v in Config.Escada do
@@ -74,21 +75,19 @@ local function corUmEm(n)
 	return Config.Raridades[id].cor
 end
 function PlacarSorte.passos(umEm, ordem, tempo)
-	local antes = {}
+	local lista = { { n = 1, cor = corUmEm(1) } }
+	local passo = if umEm <= 8 then 1 elseif umEm <= 15 then 3 elseif umEm <= 50 then 5 else 10
+	for v = if passo == 1 then 2 else passo, math.min(umEm - 1, 100), passo do
+		table.insert(lista, { n = v, cor = corUmEm(v) })
+	end
 	for _, v in ESCALA do
 		if v < umEm then
-			table.insert(antes, v)
+			table.insert(lista, { n = v, cor = corUmEm(v) })
 		end
-	end
-	local quantos = math.min(ordem, #antes) -- um comum da so um pulinho; um secreto sobe seis
-	local lista = {}
-	for i = 1, quantos do
-		local v = antes[if quantos == 1 then #antes else math.floor(1 + (i - 1) * (#antes - 1) / (quantos - 1) + 0.5)]
-		table.insert(lista, { n = v, cor = corUmEm(v) })
 	end
 	table.insert(lista, { n = umEm, cor = corUmEm(umEm) })
 	-- o ultimo numero precisa de tempo para ser lido
-	local de, ate = 0.1, tempo - 0.45
+	local de, ate = 0.35, tempo - 0.9
 	for i, p in lista do
 		p.t = if #lista == 1 then de else de + (ate - de) * ((i - 1) / (#lista - 1)) ^ 1.15
 	end
@@ -518,7 +517,7 @@ function PlacarSorte:escuro(sim)
 	self:animar(filtro, TweenInfo.new(0.2), { TintColor = Color3.fromRGB(105, 108, 135) })
 	-- se algo der errado na revelacao, a tela nao fica escura para sempre
 	local v = self.versaoEscuro
-	task.delay(6, function()
+	task.delay(12, function()
 		if v == self.versaoEscuro then
 			self:escuro(false)
 			self:fimChance()

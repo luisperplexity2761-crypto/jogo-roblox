@@ -262,8 +262,9 @@ function Config.tempoGol(furo: number, plano: Voo.Plano?, super: boolean?): numb
 	return if furo > 0 and plano then (if super then Voo.CorteSuper else Voo.CorteRede) + plano.total else Config.FestaGol
 end
 -- depois que o ovo abre: silhueta preta com o "1 em X" subindo, antes de mostrar o craque
+-- >>> AJUSTE AQUI <<< segundos, do Comum ao Secreto: maior = mais lento
 function Config.tempoSilhueta(ordem: number): number
-	return 0.8 + 0.28 * ordem
+	return ({ 3, 3.8, 4.6, 5.4, 6.2, 7 })[ordem] or 3
 end
 
 function Config.craque(id: string): Craque?

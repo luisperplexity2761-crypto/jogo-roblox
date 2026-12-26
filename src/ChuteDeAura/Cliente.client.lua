@@ -367,7 +367,7 @@ local function revelar(r, placar)
 			pulso = 0.1 + altura * 0.015
 			zoom = math.max(degrau, 1) / #passos
 			tremor = math.max(tremor, 0.12 + altura * 0.11)
-			tocar("anel", 0.75 + degrau * 0.16)
+			tocar("anel", 0.75 + 0.96 * degrau / #passos)
 			if altura >= 3.5 then
 				tocar("bate", 0.6 + altura * 0.07)
 				onda(centro - Vector3.new(0, 0, 3), Vector3.zAxis, prox.cor, 14 + altura * 3)
@@ -397,14 +397,14 @@ local function revelar(r, placar)
 	ui.confete({ raridade.cor, raridade.cor:Lerp(BRANCO, 0.6), Color3.fromRGB(255, 220, 80), BRANCO }, 18 + ordem * 12)
 	tremor = 0.4 + ordem * 0.1
 	local sub = `{raridade.nome}  •  {Config.textoUmEm(r.umEm or craque.umEm)}  •  {if r.novo then "NOVO!" else `Repetido x{r.quantidade}`}  •  +{TelaExtra.curto(r.moedas)} 💵  +{r.aura} ⚡\n"{craque.bordao}"`
-	ui.mostrarTitulo(string.upper(craque.nome), sub, raridade.cor, 2.5)
+	ui.mostrarTitulo(string.upper(craque.nome), sub, raridade.cor, 3.3)
 	local modelo = Modelos.craque(craque.id, 0.2)
 	modelo.Parent = efeitos
 	t = 0
 	local pagou, pousou = false, false
 	local festa = AnimaCraque.festa(craque.id)
-	local POUSO = 0.4
-	while t < 2.6 do
+	local POUSO = 0.65
+	while t < 3.4 do
 		local dt = RunService.RenderStepped:Wait()
 		t += dt
 		tremor = math.max(tremor - dt * 2, 0)
