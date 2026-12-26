@@ -4,4 +4,4 @@
 - **Testado de verdade (Play no Studio, PC):** 66 de 66 testes; os cinco prêmios somados num perfil falso; aba INDEX e fichas do All Stars e do Secret; ficha dos três craques no álbum, em inglês; nenhum erro no console.
 - **Não testado:** apertar o botão de pegar esses prêmios com um jogador de verdade, a comemoração deles, celular, console e as outras línguas na tela.
 - **Como o Luis testa:** Stars > INDEX > descer até All stars e IMPOSSIBLE; depois a aba SECRET.
-- **Riscos:** quem já tinha pego o prêmio do All Stars, do Impossible ou do Secret não recebe o craque novo. O Impossible fecha no mesmo instante em que o All Stars Diamond. Ao publicar, reiniciar todos os servidores: um servidor antigo não conhece os craques novos.
+- **Riscos:** quem já tinha pego o prêmio do All Stars, do Impossible ou do Secret não recebe o craque novo. O Impossible fecha no mesmo instante em que o All Stars Diamond. Ao publicar, reiniciar todos os servidores: um servidor antigo ainda dá os prêmios antigos e marca o index como pego. Ele não apaga os craques novos do save (`Salvar` guarda ids que não conhece).
