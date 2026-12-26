@@ -1,4 +1,4 @@
-VEZ: ANTIGRAVITY
+VEZ: LUIS
 TAREFA: 15-abertura-de-mapa
-ETAPA: tarefa
+ETAPA: entrega v1
 ATUALIZADO: 2026-12-26 por Antigravity

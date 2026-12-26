@@ -13,6 +13,7 @@ local acaoTreinar = contexto:WaitForChild("Treinar")
 local Efeitos = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAura"):WaitForChild("Efeitos"))
 local Interface = require(game:GetService("ReplicatedStorage").ChuteDeAura:WaitForChild("Interface")) -- letra, botao e tamanho iguais aos da tela principal
 local Kit = require(game:GetService("ReplicatedStorage").ChuteDeAura:WaitForChild("Kit"))
+local CadeadoPortal = require(pasta:WaitForChild("CadeadoPortal"))
 local jogador = Players.LocalPlayer
 local mapa = workspace:WaitForChild("ChuteDeAuraAreas")
 
@@ -23,6 +24,7 @@ local FONTE, IMPACTO = Interface.FONTE or Font.fromEnum(Enum.Font.FredokaOne), F
 local locais = Instance.new("Folder")
 locais.Name = "ChuteDeAuraAreasLocal"
 locais.Parent = workspace
+CadeadoPortal.iniciar(locais)
 
 local function animar(o, tempo, alvo, estilo, direcao)
 	local t = TweenService:Create(o, TweenInfo.new(tempo, estilo or Enum.EasingStyle.Quad, direcao or Enum.EasingDirection.Out), alvo)
@@ -261,9 +263,16 @@ local function atualizarPortao(p)
 		if prompt then
 			prompt.Enabled = abre > max
 		end
+	elseif p.Name == "Cadeado" or p.Name == "CadeadoArco" then
+		-- Substituidos no cliente pelo cadeado 3D tematico e correntes 3D (CadeadoPortal)
+		p.CanCollide = false
+		p.Transparency = 1
 	elseif abre <= max and (jogador:GetAttribute("CampoEmCena") ~= abre or revelada == abre) then
 		p.CanCollide = false
-		animar(p, 0.7, { Transparency = 1 })
+		animar(p, 0.45, { Transparency = 1 })
+	elseif p.Name == "Barreira" then
+		p.CanCollide = true
+		p.Transparency = 0.25
 	end
 end
 local function atualizarPortoes()
@@ -272,6 +281,7 @@ local function atualizarPortoes()
 			atualizarPortao(p)
 		end
 	end
+	CadeadoPortal.sincronizar(jogador:GetAttribute("AreaMax") or 1, jogador:GetAttribute("CampoEmCena"), revelada)
 end
 mapa.DescendantAdded:Connect(function(d)
 	if d:IsA("ProximityPrompt") then
@@ -332,12 +342,16 @@ end)
 
 -- respostas do servidor --------------------------------------------
 local emCena = false
+local ACENTOS = { ["á"] = "Á", ["à"] = "À", ["â"] = "Â", ["ã"] = "Ã", ["é"] = "É", ["ê"] = "Ê", ["í"] = "Í", ["ó"] = "Ó", ["ô"] = "Ô", ["õ"] = "Õ", ["ö"] = "Ö", ["ú"] = "Ú", ["ü"] = "Ü", ["ç"] = "Ç", ["ñ"] = "Ñ" }
+local function maiusculas(nome)
+	return (string.upper(nome):gsub(utf8.charpattern, ACENTOS))
+end
 -- cobre a tela por um instante com a cor do mundo e some aos poucos
-local function clarao(cor)
+local function clarao(cor, forca, duracao)
 	local g = novo("ScreenGui", { Name = "ClaraoPortal", IgnoreGuiInset = true, DisplayOrder = 60, ResetOnSpawn = false }, jogador.PlayerGui)
-	local f = novo("Frame", { Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, BackgroundColor3 = cor:Lerp(BRANCO, 0.35) }, g)
-	animar(f, 0.55, { BackgroundTransparency = 1 })
-	task.delay(0.6, g.Destroy, g)
+	local f = novo("Frame", { Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, BackgroundColor3 = cor:Lerp(BRANCO, 0.35), BackgroundTransparency = 1 - (forca or 1) }, g)
+	animar(f, duracao or 0.5, { BackgroundTransparency = 1 })
+	task.delay((duracao or 0.5) + 0.08, g.Destroy, g)
 end
 local function revelar(id)
 	if emCena then return end
@@ -348,100 +362,249 @@ local function revelar(id)
 	local tipo, fov, inicio, foco = cam.CameraType, cam.FieldOfView, cam.CFrame, cam.Focus
 	local campo = C.localChute(id)
 	local centro = campo + Vector3.new(0, 0, -40)
-	local portao = C.portal(id - 1, 1) + Vector3.new(0, 10, 0)
+	local portao = C.portal(id - 1, 1) + Vector3.new(0, 11.5, 0)
 	local a = C.Areas[id]
 	local dono = tipo ~= Enum.CameraType.Scriptable
-	local originais = {}
+	local calmo = Kit.calmo == true
+	local cenaGui
 	local function raiz()
 		if not char or char ~= jogador.Character or cam ~= workspace.CurrentCamera
 			or cam.CameraType ~= Enum.CameraType.Scriptable then return nil end
 		return char:FindFirstChild("HumanoidRootPart")
 	end
-	local function mover(pos, alvo, tempo, zoom)
-		if not raiz() then return false end
-		local tween = animar(cam, tempo, {
-			CFrame = CFrame.lookAt(pos, alvo), Focus = CFrame.new(alvo), FieldOfView = zoom
-		}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-		return tween.Completed:Wait() == Enum.PlaybackState.Completed and raiz() ~= nil
-	end
-	local function abrir()
-		-- Corpo e arco sobem juntos. A porta continua visível até o fim do movimento.
-		local grupo = mapa:FindFirstChild("Campo" .. (id - 1)) or mapa
-		for _, p in grupo:GetDescendants() do
-			if p:IsA("BasePart") and p:GetAttribute("Abre") == id
-				and (p.Name == "Cadeado" or p.Name == "CadeadoArco") then
-				originais[p] = p.CFrame
-				animar(p, 0.52, {CFrame = p.CFrame + Vector3.new(0, 3.2, 0)}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-			end
+	local function posicionarCam(pos, alvo, zoom, rollGraus, tremor)
+		local abalo = Vector3.zero
+		local roll = if calmo then 0 else math.rad(rollGraus or 0)
+		if not calmo and tremor and tremor > 0.001 then
+			local ag = os.clock() * 48
+			abalo = Vector3.new(0, math.cos(ag * 0.85), math.sin(ag)) * tremor
 		end
-		tocar("abre", 1.1)
-		task.wait(0.34)
-		for p in originais do
-			if p.Parent then animar(p, 0.23, {Transparency = 1}) end
-		end
-		Efeitos.estrela(portao + Vector3.new(-1.4, 3.2, 0), a.cor, 9, 0.25)
-		task.wait(0.32)
-		if not raiz() then return false end
-		for p, cf in originais do
-			if p.Parent then
-				p.Transparency = 1
-				p.CFrame = cf
-			end
-		end
-		revelada = id
-		atualizarPortoes()
-		tocar("quebra", 0.85)
-		Efeitos.onda(portao, Vector3.xAxis, a.cor, 24, 0.6)
-		Efeitos.particulas(portao, a.cor, 38, 0.8, 30)
-		task.wait(0.76)
-		return raiz() ~= nil
-	end
-	local function descer()
-		-- Aguarda a posição replicada antes de seguir o jogador em movimento.
-		local limite = os.clock() + 2.4
-		while raiz() and C.areaEm(raiz().Position) ~= id do
-			if os.clock() >= limite then return end
-			RunService.RenderStepped:Wait()
-		end
-		local de, alvoInicial, zoom = cam.CFrame.Position, cam.Focus.Position, cam.FieldOfView
-		local distancia = math.clamp((inicio.Position - foco.Position).Magnitude, 8, 19)
-		local tempo = 0
-		while tempo < 1.18 do
-			tempo += RunService.RenderStepped:Wait()
-			local root = raiz()
-			if not root then return end
-			local t = TweenService:GetValue(math.min(1, tempo/1.18), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-			local alvo = root.Position + Vector3.new(0, 1.5, 0)
-			local ponto = alvo + Vector3.new(0, 0.34, 0.94).Unit * distancia
-			local olhar = alvoInicial:Lerp(alvo, t)
-			cam.CFrame = CFrame.lookAt(de:Lerp(ponto, t), olhar)
-			cam.Focus = CFrame.new(olhar)
-			cam.FieldOfView = zoom + (fov - zoom) * t
-		end
+		cam.CFrame = CFrame.lookAt(pos + abalo, alvo) * CFrame.Angles(0, 0, roll)
+		cam.Focus = CFrame.new(alvo)
+		cam.FieldOfView = zoom
 	end
 	local ok, err = pcall(function()
 		if not dono then return end
 		cam.CameraType = Enum.CameraType.Scriptable
 		if workspace.StreamingEnabled then
 			task.spawn(function() pcall(function() jogador:RequestStreamAroundAsync(portao, 1.5) end) end)
-			task.spawn(function() pcall(function() jogador:RequestStreamAroundAsync(centro, 3) end) end)
+			task.spawn(function() pcall(function() jogador:RequestStreamAroundAsync(centro, 3.5) end) end)
 		end
-		local aspecto = math.clamp(cam.ViewportSize.X / math.max(cam.ViewportSize.Y, 1), 0.42, 1)
-		-- cada campo e um mundo: de longe a camera corta com um clarao, nunca atravessa o vazio voando
+
+		-- Tarjas cinematograficas + carimbo do mundo novo
+		cenaGui = novo("ScreenGui", { Name = "CenaAberturaMapa", IgnoreGuiInset = true, DisplayOrder = 55, ResetOnSpawn = false }, jogador.PlayerGui)
+		local tarjaCima = novo("Frame", { AnchorPoint = Vector2.new(0, 0), Position = UDim2.fromScale(0, 0), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.fromRGB(8, 8, 20), BorderSizePixel = 0 }, cenaGui)
+		local tarjaBaixo = novo("Frame", { AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1), Size = UDim2.fromScale(1, 0), BackgroundColor3 = Color3.fromRGB(8, 8, 20), BorderSizePixel = 0 }, cenaGui)
+		animar(tarjaCima, 0.25, { Size = UDim2.fromScale(1, 0.075) })
+		animar(tarjaBaixo, 0.25, { Size = UDim2.fromScale(1, 0.075) })
+
+		local carimbo = novo("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.22), Size = UDim2.fromOffset(780, 120), BackgroundTransparency = 1, Visible = false }, cenaGui)
+		local carimboEscala = novo("UIScale", { Scale = 0.01 }, carimbo)
+		texto(carimbo, { Position = UDim2.fromScale(0, 0), Size = UDim2.new(1, 0, 0, 64), Text = `{a.icone} {maiusculas(a.nome)} ABERTA!`, TextSize = 48, FontFace = IMPACTO, TextScaled = true }, 5)
+		texto(carimbo, { Position = UDim2.fromOffset(0, 66), Size = UDim2.new(1, 0, 0, 34), Text = `⚽ GOLS x{C.curto(a.premio)}   •   🧤 {a.craque}`, TextSize = 24, TextColor3 = a.cor:Lerp(BRANCO, 0.2) }, 3.5)
+
+		CadeadoPortal.iniciarCena(id)
+		local aspecto = math.clamp(cam.ViewportSize.X / math.max(cam.ViewportSize.Y, 1), 0.48, 1)
+		local alvoCadeado = portao + Vector3.new(-2.2, -0.1, 0)
+
+		-- Cada campo e um mundo: de longe a camera corta com um clarao para a avenida do portal
 		if (cam.CFrame.Position - portao).Magnitude > 700 then
-			clarao(a.cor)
-			cam.CFrame = CFrame.lookAt(portao + Vector3.new(-60, 14, 8), portao)
+			clarao(a.cor, if calmo then 0.25 else 0.7, 0.35)
+			cam.CFrame = CFrame.lookAt(portao + Vector3.new(-34 / aspecto, -3.5, 14), alvoCadeado)
 		end
-		if not mover(portao + Vector3.new(-32/aspecto, 4, 2), portao + Vector3.yAxis, 0.95, 53) then return end
-		task.wait(0.18)
-		if not raiz() or not abrir() then return end
-		clarao(a.cor)
-		cam.CFrame = CFrame.lookAt(centro + Vector3.new(-150, 260/aspecto, 330), centro)
-		cam.Focus = CFrame.new(centro)
-		if not mover(centro + Vector3.new(-25, 225/aspecto, 150), centro, 1.35, 68) then return end
-		task.wait(0.8)
-		descer()
+
+		-- FASE 1 (0.62s): Orbita 3D low-angle vindo da avenida ate o close 3/4 com camera torta (-8 deg)
+		local dePos = cam.CFrame.Position
+		local deAlvo = cam.Focus.Position
+		local deFov = cam.FieldOfView
+		local fimPos1 = portao + Vector3.new(-13.8 / aspecto, -1.1, 4.6)
+		local t = 0
+		while t < 0.62 do
+			t += RunService.RenderStepped:Wait()
+			if not raiz() then return end
+			local k = math.min(t / 0.62, 1)
+			local s = 1 - (1 - k) ^ 3
+			posicionarCam(dePos:Lerp(fimPos1, s), deAlvo:Lerp(alvoCadeado, s), deFov + (50 - deFov) * s, -8 * s, 0)
+			CadeadoPortal.posar(id, CFrame.identity, Vector3.one, 0, 0, k * 0.38, 0, 0, nil)
+		end
+
+		-- FASE 2 (0.76s): Tensao 3D + 3 trancos crescentes com mola + rachaduras Neon + correntes vibrando
+		local fimPos2 = portao + Vector3.new(-11.0 / aspecto, -0.4, 3.2)
+		local trancos = { 0.08, 0.28, 0.48 }
+		local trancoFeito = 0
+		t = 0
+		while t < 0.76 do
+			t += RunService.RenderStepped:Wait()
+			if not raiz() then return end
+			local k = math.min(t / 0.76, 1)
+			for i, inst in trancos do
+				if i > trancoFeito and t >= inst then
+					trancoFeito = i
+					tocar("clique", 0.9 + i * 0.12)
+					Efeitos.particulas(alvoCadeado + Vector3.new(-1.2, 0, 0), a.cor, 8 + i * 3, 0.45, 16)
+				end
+			end
+			local sy, sz, sx, rx, dy = 1, 1, 1, 0, 0
+			for i, inst in trancos do
+				local dk = t - inst
+				if dk >= 0 and dk < 0.18 then
+					local amp = (0.11 + (i - 1) * 0.05) * math.exp(-dk * 15)
+					local w = math.cos(dk * 46)
+					sy += amp * w
+					sz -= amp * 0.75 * w
+					sx -= amp * 0.5 * w
+					rx += (if i % 2 == 1 then 1 else -1) * 0.22 * math.exp(-dk * 12)
+					dy += 0.55 * math.sin(math.clamp(dk / 0.14, 0, 1) * math.pi)
+				end
+			end
+			local agacha = math.clamp((t - 0.63) / 0.13, 0, 1)
+			if agacha > 0 then
+				local kc = agacha ^ 3
+				sy = sy + (0.78 - sy) * kc
+				sz = sz + (1.22 - sz) * kc
+				sx = sx + (1.18 - sx) * kc
+				dy -= 0.45 * kc
+				rx += math.sin(t * 115) * 0.08 * kc
+			end
+			local vib = if calmo then 0 else math.sin(t * 72) * 0.15 * k
+			CadeadoPortal.posar(id, CFrame.new(0, dy, 0) * CFrame.Angles(rx, 0, 0), Vector3.new(sx, sy, sz), 0, 0, 0.38 + k * 0.62, k, vib, nil)
+			local s = TweenService:GetValue(k, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			posicionarCam(fimPos1:Lerp(fimPos2, s), alvoCadeado, 50 - 7 * k - 2.5 * agacha, -8 - 3 * k, 0.05 + k * 0.16)
+		end
+
+		-- FASE 3 (0.40s): CLACK! Arco 3D salta +2.15 studs e gira +108 deg para fora em 3D!
+		tocar("abre", 1.12)
+		Efeitos.estrela(portao + Vector3.new(-2.4, 2.2, -1.45), BRANCO:Lerp(a.cor, 0.35), 8, 0.22)
+		local fimPos3 = portao + Vector3.new(-11.8 / aspecto, 0.2, -2.0)
+		t = 0
+		while t < 0.40 do
+			t += RunService.RenderStepped:Wait()
+			if not raiz() then return end
+			local k = math.min(t / 0.40, 1)
+			local subida = 2.15 * CadeadoPortal.backOut(math.min(t / 0.17, 1), 2.4)
+			local giro = math.rad(108) * CadeadoPortal.backOut(math.clamp((t - 0.04) / 0.23, 0, 1), 2.0)
+			local rec = math.exp(-t * 11)
+			local sy = 1 + 0.16 * rec * math.cos(t * 34)
+			local sz = 1 - 0.12 * rec * math.cos(t * 34)
+			local easeK = 1 - (1 - math.min(t * 5.5, 1)) ^ 3
+			CadeadoPortal.posar(
+				id,
+				CFrame.new(0, -0.5 * rec, 0) * CFrame.Angles(-0.14 * easeK, -0.18 * easeK, 0),
+				Vector3.new(1, sy, sz),
+				subida,
+				giro,
+				1,
+				1,
+				0,
+				nil
+			)
+			local s = TweenService:GetValue(k, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			local punch = math.exp(-k * 7) * 5.2
+			local roll = -11 * (1 - CadeadoPortal.backOut(math.min(k * 1.65, 1), 1.6))
+			posicionarCam(fimPos2:Lerp(fimPos3, s), alvoCadeado + Vector3.new(0, 0.45, 0), 45 - punch, roll, math.exp(-k * 8) * 0.25)
+		end
+
+		-- FASE 4 (0.66s): Estouro 3D das correntes + barreira abre + VOO ATRAVESSANDO O ARO DO PORTAL!
+		revelada = id
+		atualizarPortoes()
+		tocar("quebra", 0.88)
+		Efeitos.onda(portao, Vector3.xAxis, a.cor, 26, 0.55)
+		Efeitos.onda(portao, Vector3.xAxis, BRANCO, 18, 0.38)
+		Efeitos.particulas(portao, a.cor, 44, 0.9, 36)
+		if not calmo then
+			clarao(BRANCO, 0.32, 0.16)
+		end
+		local cruzouFlash = false
+		t = 0
+		while t < 0.66 do
+			t += RunService.RenderStepped:Wait()
+			if not raiz() then return end
+			local k = math.min(t / 0.66, 1)
+			local dy = 7.5 * t - 0.5 * 52 * t * t
+			CadeadoPortal.posar(
+				id,
+				CFrame.new(-8.5 * t, dy, -4.2 * t) * CFrame.Angles(-0.14 - t * 6.2, -0.18 + t * 4.5, t * 3.2),
+				Vector3.one,
+				2.15,
+				math.rad(108),
+				0.3,
+				0,
+				0,
+				t
+			)
+			local voo = math.clamp((k - 0.16) / 0.84, 0, 1) ^ 3
+			local camPos = fimPos3:Lerp(portao + Vector3.new(5.5, 0, 0), voo)
+			local camAlvo = (alvoCadeado + Vector3.new(0, 0.45, 0)):Lerp(portao + Vector3.new(35, 0, 0), voo)
+			posicionarCam(camPos, camAlvo, 46 + 32 * voo, math.sin(k * math.pi) * 3.5, math.exp(-k * 5) * 0.42)
+			if not cruzouFlash and t >= 0.54 then
+				cruzouFlash = true
+				clarao(a.cor, if calmo then 0.45 else 0.92, 0.48)
+			end
+		end
+
+		CadeadoPortal.encerrarCena(id, jogador:GetAttribute("AreaMax") or id, jogador:GetAttribute("CampoEmCena"), revelada)
+
+		-- FASE 5 (2.34s): Sobrevoo Crane-Shot 3D continuo no Novo Mapa + Carimbo UIverse!
+		local craneInicio = centro + Vector3.new(-135, 165 / aspecto, 250)
+		local craneFim = campo + Vector3.new(-18, 44 / aspecto, 134)
+		local alvoInicio = centro + Vector3.new(0, 8, -10)
+		local alvoFim = campo + Vector3.new(0, 6, -55)
+		local mostrouCarimbo = false
+		t = 0
+		while t < 2.34 do
+			t += RunService.RenderStepped:Wait()
+			if not raiz() then return end
+			local k = math.min(t / 2.34, 1)
+			local s = TweenService:GetValue(k, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			local arco = Vector3.new(math.sin(k * math.pi) * 26, math.sin(k * math.pi) * 14, 0)
+			posicionarCam(craneInicio:Lerp(craneFim, s) + arco, alvoInicio:Lerp(alvoFim, s), 72 - 10 * s, (1 - s) * 2.5, 0)
+			if not mostrouCarimbo and t >= 0.14 then
+				mostrouCarimbo = true
+				carimbo.Visible = true
+				local sc = math.clamp(cam.ViewportSize.Y / 720, 0.55, 1.15)
+				animar(carimboEscala, 0.34, { Scale = sc }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+			end
+		end
+
+		-- FASE 6: Aguarda o teleporte replicado do servidor (em 4.95s) sem congelar a camera e pousa no jogador!
+		local limite = os.clock() + 2.4
+		local deriva = 0
+		while raiz() and C.areaEm(raiz().Position) ~= id do
+			local dt = RunService.RenderStepped:Wait()
+			if os.clock() >= limite then return end
+			deriva += dt
+			posicionarCam(craneFim + Vector3.new(deriva * 4, -deriva * 3, -deriva * 4), alvoFim, 62, 0, 0)
+		end
+
+		local de = cam.CFrame.Position
+		local alvoInicial = cam.Focus.Position
+		local zoomDe = cam.FieldOfView
+		local distancia = math.clamp((inicio.Position - foco.Position).Magnitude, 8, 19)
+		local tempo = 0
+		local recolheu = false
+		while tempo < 1.12 do
+			tempo += RunService.RenderStepped:Wait()
+			local root = raiz()
+			if not root then return end
+			local k = math.min(1, tempo / 1.12)
+			local s = TweenService:GetValue(k, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			local alvo = root.Position + Vector3.new(0, 1.5, 0)
+			local ponto = alvo + Vector3.new(0, 0.34, 0.94).Unit * distancia
+			local olhar = alvoInicial:Lerp(alvo, s)
+			cam.CFrame = CFrame.lookAt(de:Lerp(ponto, s), olhar)
+			cam.Focus = CFrame.new(olhar)
+			cam.FieldOfView = zoomDe + (fov - zoomDe) * s
+			if not recolheu and k >= 0.65 then
+				recolheu = true
+				animar(tarjaCima, 0.35, { Size = UDim2.fromScale(1, 0) })
+				animar(tarjaBaixo, 0.35, { Size = UDim2.fromScale(1, 0) })
+				animar(carimboEscala, 0.25, { Scale = 0.01 }, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+			end
+		end
 	end)
+	if cenaGui and cenaGui.Parent then
+		cenaGui:Destroy()
+	end
 	if dono and cam.Parent and cam.CameraType == Enum.CameraType.Scriptable then
 		cam.FieldOfView = fov
 		if not ok or jogador.Character ~= char then cam.CFrame, cam.Focus = inicio, foco end
@@ -449,9 +612,10 @@ local function revelar(id)
 	end
 	emCena = false
 	revelada = id
+	CadeadoPortal.encerrarCena(id, jogador:GetAttribute("AreaMax") or 1, jogador:GetAttribute("CampoEmCena"), revelada)
 	atualizarPortoes()
 	if not ok then warn("Cena de abertura", err) end
-	avisar(`{a.icone} {string.upper(a.nome)} ABERTA! Gols valem x{C.curto(a.premio)}`, 5)
+	avisar(`{a.icone} {maiusculas(a.nome)} ABERTA! Gols valem x{C.curto(a.premio)}`, 5)
 end
 
 remotos.Evento.OnClientEvent:Connect(function(tipo, d)
