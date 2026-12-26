@@ -361,13 +361,13 @@ end
 local function montarCorredor(pai, xCampo, yChao, zPortao)
 	local m = novo("Model", { Name = "CorredorSecreto" }, pai)
 	local paredeCor = Color3.fromRGB(10, 12, 20)
-	local chaoCor = Color3.fromRGB(14, 16, 26)
+	local chaoCor = Color3.fromRGB(74, 82, 108) -- claro o bastante para a luz desenhar o contorno das chuteiras
 	-- Tunel interno (atras do vao do portao: bloqueia as casinhas de fora na tomada 4,6..5,5 s)
 	pecaLocal(m, "FundoTunel", V(30, 22, 1.5), CFrame.new(xCampo, yChao + 10.5, zPortao + 16), PRETO)
 	pecaLocal(m, "TetoTunel", V(28, 1.5, 22), CFrame.new(xCampo, yChao + 17.8, zPortao + 5.5), paredeCor)
 	pecaLocal(m, "ParedeTunelE", V(1.5, 19, 22), CFrame.new(xCampo - 13.2, yChao + 9, zPortao + 5.5), paredeCor)
 	pecaLocal(m, "ParedeTunelD", V(1.5, 19, 22), CFrame.new(xCampo + 13.2, yChao + 9, zPortao + 5.5), paredeCor)
-	local piso = pecaLocal(m, "PisoTunel", V(25.5, 0.08, 30), CFrame.new(xCampo, yChao + 0.24, zPortao - 3.5), chaoCor)
+	local piso = pecaLocal(m, "PisoTunel", V(25.5, 0.08, 30), CFrame.new(xCampo, yChao - 0.02, zPortao - 3.5), chaoCor) -- rente ao gramado: mais alto que isso esconde as chuteiras
 
 	-- Casulo que fecha o campo inteiro em volta da camera quando o disjuntor cai aos 5,5 s
 	local casulo = {}
@@ -439,8 +439,22 @@ local function montarCorredor(pai, xCampo, yChao, zPortao)
 		l.feixe.Enabled = true
 	end
 
+	-- Luz que anda na frente do craque: sem ela ele some no vao entre duas lampadas
+	local guia = pecaLocal(m, "LuzGuia", V(0.2, 0.2, 0.2), CFrame.new(xCampo, yChao + 1, zPortao), PRETO, Enum.Material.SmoothPlastic, 1)
+	local luzGuia = novo("PointLight", { Brightness = 0, Range = 11, Color = Color3.fromRGB(215, 242, 255), Shadows = false, Enabled = false }, guia)
+	local ALTURA_GUIA = { 1.1, 1.8, 2.8, 3.1 }
+	local FORCA_GUIA = { 1.5, 1.5, 1.6, 1.8 }
+	local function seguir(z, nivel)
+		luzGuia.Enabled = nivel > 0
+		if nivel > 0 then
+			guia.CFrame = CFrame.new(xCampo, yChao + ALTURA_GUIA[nivel], z - 4)
+			luzGuia.Brightness = FORCA_GUIA[nivel]
+		end
+	end
+
 	return {
 		modelo = m,
+		seguir = seguir,
 		fecharCasulo = fecharCasulo,
 		acenderLampada = acenderLampada,
 	}
@@ -483,7 +497,7 @@ local function guardarLuz()
 			end
 		end
 		if cc.Parent then
-			cc.Brightness = if breuTotal then -1 else -0.14 * (1 - fator)
+			cc.Brightness = if breuTotal then -1 else -0.03 * (1 - fator)
 			cc.Contrast = 0.16 * (1 - fator)
 			cc.TintColor = Color3.fromRGB(190, 210, 240):Lerp(BRANCO, fator)
 		end
@@ -798,10 +812,10 @@ local function criarCloneJogador(pai, posCirculo, yChao)
 		else
 			local rotWaist = CFrame.Angles(rad(4 * levanta), rad(olhaYaw * 0.22), rad(-4 * levanta))
 			local rotNeck = CFrame.Angles(rad(4 * levanta + coca * 3), rad(olhaYaw), rad(inclinaCab))
-			local rotOmbroD = CFrame.Angles(rad(132 * levanta + coca * 7), rad(-18 * levanta), rad(24 * levanta))
-			local rotCotovD = CFrame.Angles(rad(112 * levanta - coca * 15), 0, 0)
-			local rotOmbroE = CFrame.Angles(rad(26 * levanta), 0, rad(-24 * levanta - 5 * sin(u * 10)))
-			local rotCotovE = CFrame.Angles(rad(48 * levanta), 0, 0)
+			local rotOmbroD = CFrame.Angles(rad(84 * levanta + coca * 4), rad(45 * levanta), rad(50 * levanta)) -- mao na lateral da cabeca
+			local rotCotovD = CFrame.Angles(rad(100 * levanta - coca * 12), 0, 0)
+			local rotOmbroE = CFrame.Angles(rad(8 * levanta), 0, rad(-10 * levanta - 3 * sin(u * 10)))
+			local rotCotovE = CFrame.Angles(rad(22 * levanta), 0, 0)
 			poseAtual.Waist = rotWaist
 			poseAtual.Neck = rotNeck
 			poseAtual.RightShoulder = rotOmbroD
@@ -1888,6 +1902,7 @@ function EntradaSecreto.exibir(ctx)
 						end
 					end
 					aplicarNivelLuz(nivel)
+					corredor.seguir(zCraque, nivel)
 
 					-- Camera acompanha a revelacao de baixo para cima: chuteiras -> pernas -> corpo/numero -> quase o rosto
 					local altCam, altOlhar, recuoCam, fovCam
@@ -1946,7 +1961,7 @@ function EntradaSecreto.exibir(ctx)
 		ui.confete({ COR_SECRETO, COR_SECRETO:Lerp(BRANCO, 0.55), OURO, BRANCO }, 78)
 		ctx.tremer(0.85)
 
-		ui.mostrarTitulo("", nil, BRANCO, 0)
+		ui.titulo.Visible, ui.sub.Visible = false, false -- mostrarTitulo("") piscava o titulo antigo do chute
 		local inicioBloco3 = os.clock()
 		local jaPulava = pulou()
 		cena:cartao(r, jaPulava)
@@ -1974,8 +1989,8 @@ function EntradaSecreto.exibir(ctx)
 			local longe = math.max(1, 1.22 / aspecto)
 			local abre = 1 - (1 - clamp(tAnim / 0.45, 0, 1)) ^ 3
 			-- Olha um pouco acima do craque para o corpo inteiro ficar na metade de baixo e o cartao livre em cima
-			local camOrigem = baseCraque.Position + V(0, 4.75, -(13.8 + abre * 1.4 + math.max(tAnim - 0.5, 0) * 0.22) * longe)
-			local camOlhar = baseCraque.Position + V(0, 4.85, 0)
+			local camOrigem = baseCraque.Position + V(0, 4.75, -(14.5 + abre * 1.4 + math.max(tAnim - 0.5, 0) * 0.22) * longe)
+			local camOlhar = baseCraque.Position + V(0, 6.1, 0)
 			ctx.posicionar(camOrigem, camOlhar, 46 + 11 * abre)
 
 			local horaMoedas = if jaPulava then 0.35 else (T.moedas - T.revelacao)

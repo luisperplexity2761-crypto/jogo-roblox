@@ -1,4 +1,4 @@
 VEZ: LUIS
 TAREFA: 32-entrada-do-secreto
 ETAPA: entrega v1
-ATUALIZADO: 2026-12-26 por Claude (32 recolhida do Antigravity e com 1 correcao, falta o Luis testar; 17 a 31 e 32-premios-do-index com o Luis; ao publicar, reiniciar todos os servidores)
+ATUALIZADO: 2026-12-26 por Claude (32 testada nos 6 campos e corrigida, falta o Luis aprovar; 17 a 31 e 32-premios-do-index com o Luis; ao publicar, reiniciar todos os servidores)
