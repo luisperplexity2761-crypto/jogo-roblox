@@ -310,6 +310,8 @@ remoto.OnClientEvent:Connect(function(tipo, valor)
 		if pe then
 			Efeitos.particulas(pe.Position, VERDE, 14, 0.6, 14)
 		end
+	elseif tipo == "Atrasado" then
+		avisar("INTERNET LENTA! O x2 NÃO VALEU", Color3.fromRGB(255, 130, 100), 1)
 	elseif tipo == "NovaCarga" then
 		local c = C.Cargas[valor]
 		avisar(`{C.numero(c.kg)} KG LIBERADO!\nTROQUE PARA A CADEIRA x{C.numero(c.vezes)}`, c.peso:Lerp(BRANCO, 0.25), 2.6)

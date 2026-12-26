@@ -139,6 +139,8 @@ remoto.OnServerEvent:Connect(function(player, acao: unknown)
 			if ganho then
 				remoto:FireClient(player, "Perfeito", ganho)
 			end
+		elseif not t.perfeito then
+			remoto:FireClient(player, "Atrasado") -- chegou fora da hora (internet lenta): so avisa, nao paga
 		end
 	end
 end)
