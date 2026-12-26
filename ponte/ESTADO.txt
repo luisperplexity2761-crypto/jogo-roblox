@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 23-linguas
-ETAPA: ajustes v1
-ATUALIZADO: 2026-12-26 por Claude (23 falta testar chute, cadeira e troca de lingua; a sessao dos boosts pode pegar a vez; 17 a 22 e 24 com o Luis)
+VEZ: CLAUDE
+TAREFA: 25-venda-dos-boosts
+ETAPA: tarefa
+ATUALIZADO: 2026-12-26 por Claude (23 falta testar chute, cadeira e troca de lingua; 17 a 22 e 24 com o Luis)
