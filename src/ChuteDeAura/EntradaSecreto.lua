@@ -1,13 +1,12 @@
--- Cena de cinema da revelacao de craque SECRETO (13 segundos depois que o ovo abre).
+-- Cena de cinema da revelacao de craque SECRETO (17 segundos depois que o ovo abre).
 -- Substitui a roleta longa e a silhueta parada:
 --   0,0 a 2,0: roleta de silhuetas gira e freia
 --   2,0 a 3,0: silhueta preta generica (igual para os 6) + carimbo SECRETO
---   3,0 a 4,0: personagem do proprio jogador confuso no circulo + interrogacoes pequenas
---   4,0 a 4,6: interrogacoes viram uma so, que cresce ate tomar a tela inteira
---   4,6 a 5,6: camera colada nas chuteiras; ele anda no escuro e os chafarizes acendem par a par
---   5,6 a 6,35: cortes rapidos no braco e nas costas, ainda silhueta
---   6,35 a 8,0: palco aberto (telao, arco, pistas de pais e posicao, cores, raios) e ele vem na direcao da camera
---   8,0 a 13,0: explosao, animacao propria de 5 segundos com camera baixa em arco e a carta entrando ao lado
+--   3,0 a 6,35: palco escuro, holofote no personagem do jogador confuso, interrogacoes 3D que viram uma gigante (InterrogacaoSecreto)
+--   6,35 a 7,75: camera colada nas chuteiras; ele anda no escuro e os chafarizes acendem par a par
+--   7,75 a 8,9: cortes rapidos no braco e nas costas, ainda silhueta
+--   8,9 a 11,2: palco aberto (telao, arco, pistas de pais, posicao e numero, cores, raios) e ele vem na direcao da camera
+--   11,2 a 17,0: explosao, animacao propria com camera baixa em arco e a carta entrando ao lado
 -- O palco e a carta ficam no modulo PalcoSecreto. Referencia de estilo: contratacao de jogador raro do eFootball.
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -22,6 +21,7 @@ local Boneco = require(pasta:WaitForChild("Boneco"))
 local Modelos = require(pasta:WaitForChild("Modelos"))
 local AnimaCraque = require(pasta:WaitForChild("AnimaCraque"))
 local Palco = require(pasta:WaitForChild("PalcoSecreto"))
+local Interrogacao = require(pasta:WaitForChild("InterrogacaoSecreto"))
 local AberturaOvo = require(pasta:WaitForChild("AberturaOvo"))
 local PlacarSorte = require(pasta:WaitForChild("PlacarSorte"))
 local Efeitos = require(pasta:WaitForChild("Efeitos"))
@@ -32,32 +32,29 @@ local Areas = require(ReplicatedStorage:WaitForChild("ChuteDeAuraAreas"):WaitFor
 local EntradaSecreto = {}
 
 -- >>> AJUSTE AQUI <<<
--- Atencao: `revelacao` (8.0) precisa bater com `Config.tempoSilhueta(6)` para o anuncio do servidor nao sair antes.
+-- Atencao: `revelacao` (11.2) precisa bater com `Config.tempoSilhueta(6)` para o anuncio do servidor nao sair antes.
 EntradaSecreto.Tempos = {
 	roleta = 2.0,
 	silhueta = 3.0,
-	personagem = 4.0,
-	interrogacao = 4.6,
-	corteBraco = 5.6,
-	corteCostas = 5.98,
-	palco = 6.35,
-	chafarizes = { 4.72, 5.0, 5.28, 5.5 },
-	pistaPais = 6.62,
-	pistaPosicao = 6.98,
-	cores = 7.2,
-	raios = 7.45,
-	parada = 7.6,
+	interrogacao = 6.35, -- 3,0 + InterrogacaoSecreto.Tempos.fim
+	chafarizes = { 6.55, 6.95, 7.3, 7.6 },
+	corteBraco = 7.75,
+	corteCostas = 8.3,
+	palco = 8.9,
+	pistaPais = 9.25,
+	pistaPosicao = 9.7,
+	pistaNumero = 10.1,
+	cores = 10.2,
+	raios = 10.5,
+	parada = 10.75,
+	revelacao = 11.2,
 	carta = 0.95, -- segundos depois da revelacao
-	revelacao = 8.0,
-	total = 13.0,
-	moedas = 12.85,
+	total = 17.0,
+	moedas = 16.85,
 	curto = 1.4, -- quando o jogador pula um secreto repetido
-	-- quando o personagem nao existe na hora: vai direto para a interrogacao gigante mantendo 8,0 e 13,0 s
-	interrogacaoSemChar = 3.9,
 }
 
 EntradaSecreto.Cena = {
-	chaoCirculoY = 0.66,
 	alturaPalco = 1400, -- longe do mapa e do voo, dentro de uma caixa preta
 	escalaCraque = 1.25,
 }
@@ -350,7 +347,7 @@ local function guardarLuz()
 
 	-- depois da revelacao: sombra azulada em vez de preto total, sem o filtro frio
 	function salvo.iluminar(semLuzes) -- semLuzes: pulou direto para ca e as luzes do palco ainda nao chegaram (levam ate 2 s)
-		local ambiente = if semLuzes then Color3.fromRGB(190, 192, 205) else Color3.fromRGB(76, 80, 98)
+		local ambiente = if semLuzes then Color3.fromRGB(190, 192, 205) else Color3.fromRGB(140, 140, 150)
 		Lighting.Ambient, Lighting.OutdoorAmbient = ambiente, ambiente
 		if cc.Parent then
 			cc.Brightness, cc.Contrast, cc.TintColor = 0, 0.08, BRANCO
@@ -534,10 +531,10 @@ local function criarCloneJogador(pai, posCirculo, yChao)
 		end)
 	end
 
-	local function posarConfuso(u)
+	local function posarConfuso(u, cima) -- cima: 0 a 1, larga os bracos e olha para o alto
 		-- u de 0 a 1 (3,0 a 4,0 s): susto curto, olha para a esquerda, olha para a direita e coca a cabeca
-		local levanta = suave(clamp(u / 0.24, 0, 1))
-		local coca = sin(math.max(u - 0.22, 0) * 26) * levanta
+		local levanta = suave(clamp(u / 0.24, 0, 1)) * (1 - cima)
+		local coca = sin(math.max(u - 0.22, 0) * 52) * levanta
 		local olhaYaw
 		if u < 0.36 then
 			olhaYaw = 26 * suave(u / 0.36)
@@ -550,7 +547,7 @@ local function criarCloneJogador(pai, posCirculo, yChao)
 
 		if ehR6 then
 			-- Em R6, C0 do Neck tem eixos rodados e Right Shoulder gira o braco em Z
-			local rotNeck = CFrame.Angles(rad(-6 * levanta), rad(inclinaCab * 0.6), rad(-olhaYaw))
+			local rotNeck = CFrame.Angles(rad(-6 * levanta - 28 * cima), rad(inclinaCab * 0.6 * (1 - cima)), rad(-olhaYaw * (1 - cima)))
 			local rotDir = CFrame.Angles(rad(-18 * levanta), rad(12 * levanta), rad((148 + coca * 14) * levanta))
 			local rotEsq = CFrame.Angles(rad(10 * levanta), 0, rad((-34 - 6 * sin(u * 9)) * levanta))
 			if motores.Neck then motores.Neck.m.C0 = motores.Neck.c0 * rotNeck end
@@ -558,7 +555,7 @@ local function criarCloneJogador(pai, posCirculo, yChao)
 			if motores.LeftShoulder then motores.LeftShoulder.m.C0 = motores.LeftShoulder.c0 * rotEsq end
 		else
 			local rotWaist = CFrame.Angles(rad(4 * levanta), rad(olhaYaw * 0.22), rad(-4 * levanta))
-			local rotNeck = CFrame.Angles(rad(4 * levanta + coca * 3), rad(olhaYaw), rad(inclinaCab))
+			local rotNeck = CFrame.Angles(rad(4 * levanta + coca * 3 + 30 * cima), rad(olhaYaw * (1 - cima)), rad(inclinaCab * (1 - cima)))
 			local rotOmbroD = CFrame.Angles(rad(84 * levanta + coca * 4), rad(45 * levanta), rad(50 * levanta)) -- mao na lateral da cabeca
 			local rotCotovD = CFrame.Angles(rad(100 * levanta - coca * 12), 0, 0)
 			local rotOmbroE = CFrame.Angles(rad(8 * levanta), 0, rad(-10 * levanta - 3 * sin(u * 10)))
@@ -597,10 +594,13 @@ local function criarCloneJogador(pai, posCirculo, yChao)
 		end
 	end
 
+	-- contorno claro: sem ele roupa e cabelo pretos somem no palco escuro
+	local borda = novo("Highlight", { FillTransparency = 1, OutlineColor = Color3.fromRGB(205, 230, 255), OutlineTransparency = 1, DepthMode = Enum.HighlightDepthMode.Occluded }, copia)
 	local alturaTorso = clamp(cabeca.Position.Y - raiz.Position.Y, 1.0, 4.5)
 	local tamCabeca = clamp(math.max(cabeca.Size.Y, cabeca.Size.X * 0.65), 0.9, 3.2)
 	return {
 		modelo = copia,
+		borda = borda,
 		cabeca = cabeca,
 		raiz = raiz,
 		alturaTorso = alturaTorso,
@@ -641,8 +641,8 @@ local function esconderPetsLocais(pastaEfeitos, meuModelo)
 	end
 end
 
--- Tela 2D das interrogacoes pequenas + interrogacao gigante que toma a tela inteira.
-local function criarTelaInterrogacoes()
+-- Tela que cobre tudo na passagem da interrogacao gigante para o palco.
+local function criarCortina()
 	local pg = jogador:WaitForChild("PlayerGui")
 	local gui = novo("ScreenGui", {
 		Name = "EntradaSecretoGui",
@@ -657,62 +657,17 @@ local function criarTelaInterrogacoes()
 		Name = "Cortina",
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0, 0),
-		BackgroundColor3 = Color3.fromRGB(6, 8, 16),
+		Size = UDim2.fromScale(1.2, 1.2),
+		BackgroundColor3 = COR_SECRETO:Lerp(BRANCO, 0.45),
 		BorderSizePixel = 0,
 		Active = false,
 		Visible = false,
 		ZIndex = 2,
 	}, gui)
-	local cantoCortina = novo("UICorner", { CornerRadius = UDim.new(1, 0) }, cortina)
-
-	local pequenas = {}
-	local coresPeq = { OURO, COR_SECRETO, BRANCO, COR_SECRETO }
-	for i = 1, 4 do
-		local t = novo("TextLabel", {
-			Name = "Interrogacao" .. i,
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Size = UDim2.fromOffset(74, 74),
-			BackgroundTransparency = 1,
-			FontFace = Font.fromEnum(Enum.Font.LuckiestGuy),
-			Text = "?",
-			TextSize = 64,
-			TextColor3 = coresPeq[i],
-			AutoLocalize = false,
-			Active = false,
-			Visible = false,
-			ZIndex = 4,
-		}, gui)
-		novo("UIStroke", { Color = CONTORNO, Thickness = 4.5 }, t)
-		pequenas[i] = { rotulo = t, escala = novo("UIScale", { Scale = 0.01 }, t) }
-	end
-
-	local gigante = novo("TextLabel", {
-		Name = "InterrogacaoGigante",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromOffset(170, 170),
-		BackgroundTransparency = 1,
-		FontFace = Font.fromEnum(Enum.Font.LuckiestGuy),
-		Text = "?",
-		TextSize = 100,
-		TextColor3 = COR_SECRETO,
-		AutoLocalize = false,
-		Active = false,
-		Visible = false,
-		ZIndex = 5,
-	}, gui)
-	local tracoGigante = novo("UIStroke", { Color = CONTORNO, Thickness = 7 }, gigante)
-	local escalaGigante = novo("UIScale", { Scale = 0.01 }, gigante)
 
 	return {
 		gui = gui,
 		cortina = cortina,
-		cantoCortina = cantoCortina,
-		pequenas = pequenas,
-		gigante = gigante,
-		tracoGigante = tracoGigante,
-		escalaGigante = escalaGigante,
 		destruir = function()
 			if gui and gui.Parent then
 				gui:Destroy()
@@ -1285,7 +1240,7 @@ function EntradaSecreto.exibir(ctx)
 	end
 
 	local pastaCena = novo("Folder", { Name = "CenaEntradaSecreto" }, ctx.efeitos)
-	local telaInt = criarTelaInterrogacoes()
+	local telaInt = criarCortina()
 	local luzSalva = nil
 	local avatar = nil
 	local devolverPets = nil
@@ -1436,155 +1391,74 @@ function EntradaSecreto.exibir(ctx)
 		end
 
 		-- =================================================================
-		-- BLOCO 2A (3,0 a 4,6 s): AVATAR DO JOGADOR CONFUSO + INTERROGACOES
+		-- BLOCO 2A (3,0 a 6,35 s): PERSONAGEM DO JOGADOR NO HOLOFOTE + INTERROGACOES
 		-- =================================================================
 		local tFimInterrogacao = T.interrogacao
 		if not pulou() and (os.clock() - inicioCena) < T.interrogacao then
 			devolverPets = esconderPetsLocais(ctx.efeitos, nil)
-			avatar = criarCloneJogador(pastaCena, ctx.localChute, C.chaoCirculoY)
+			luzSalva = guardarLuz()
 			modeloCraque = Modelos.craque(craque.id, C.escalaCraque)
-			palco = Palco.montar(pastaCena, O, craque, COR_SECRETO) -- montado aqui, escondido, para nao travar no corte
-			local temAvatar = avatar ~= nil
-			local tInicioGigante = if temAvatar then T.personagem else T.silhueta
-			tFimInterrogacao = if temAvatar then T.interrogacao else T.interrogacaoSemChar
-
-			local pops = { false, false, false, false }
-			local desviosPeq = { V(-92, -46, -16), V(96, -40, 18), V(-56, -110, -9), V(62, -106, 13) }
-			local temposPop = { 3.10, 3.26, 3.42, 3.58 }
-			local tocouHa, tocouSubida, tocouImpactoInt = false, false, false
-
-			while not pulou() and (os.clock() - inicioCena) < tFimInterrogacao do
-				local dt = RunService.RenderStepped:Wait()
-				local agora = os.clock() - inicioCena
-				ctx.decairTremor(dt, 3.0)
-
-				local camAtual = workspace.CurrentCamera
-				local vp = camAtual.ViewportSize
-				local sUI = clamp(math.min(vp.X / 1280, vp.Y / 720), 0.55, 1.5)
-				local centroCabTela = Vector2.new(vp.X * 0.5, vp.Y * 0.44)
-
-				if temAvatar and avatar then
-					local u = clamp((agora - T.silhueta) / (T.personagem - T.silhueta), 0, 1)
-					avatar.posar(u)
-					if not tocouHa and agora >= 3.03 then
-						tocouHa = true
+			palco = Palco.montar(pastaCena, O, craque, COR_SECRETO)
+			avatar = criarCloneJogador(pastaCena, O, O.Y) -- sem personagem (morreu na hora), a cena segue so com as interrogacoes
+			local altCabeca = if avatar then clamp(avatar.cabeca.Position.Y - O.Y, 2.5, 9) else 4.5
+			local function som(nome, i)
+				if nome == "holofote" then
+					tocarCena("disjuntor", 0.42, 0.85, 0.35)
+					tocarCena("chave", 0.32, 0.8, 0.25)
+				elseif nome == "pop" then
+					tocarCena("pop", 0.26, 0.86 + i * 0.09, 0.2)
+					if i == 1 then
 						tocarCena("ha", 0.34, 1.15, 0.30, 1.52)
 					end
-					-- Enquadramento da cintura para cima a partir da cabeca real (R6, R15 e qualquer escala)
-					local posCab = avatar.cabeca.Position
-					local altTorso = avatar.alturaTorso
-					local tamCab = avatar.tamCabeca
-					local alvo = V(posCab.X, posCab.Y - altTorso * 0.28, posCab.Z)
-					local alturaQuadro = altTorso * 1.42 + tamCab * 1.75
-					local fov = 40
-					local aspecto = vp.X / math.max(vp.Y, 1)
-					local folgaLado = math.max(1, 0.88 / aspecto)
-					local dist = ((alturaQuadro * 0.5) / math.tan(rad(fov * 0.5))) * folgaLado
-					local camDe = alvo + V(0, altTorso * 0.06, -dist + u * 0.35)
-					ctx.posicionar(camDe, alvo, fov)
-
-					local proj = camAtual:WorldToViewportPoint(posCab + V(0, tamCab * 0.35, 0))
-					centroCabTela = Vector2.new(proj.X, proj.Y)
-				end
-
-				-- 3,0 a 4,0 s: 4 interrogacoes pequenas pulam em volta da cabeca
-				if temAvatar and agora < tInicioGigante then
-					for i = 1, 4 do
-						if agora >= temposPop[i] then
-							if not pops[i] then
-								pops[i] = true
-								telaInt.pequenas[i].rotulo.Visible = true
-								tocarCena("pop", 0.22 + i * 0.02, 0.96 + i * 0.11, 0.18)
-							end
-							local idade = agora - temposPop[i]
-							local kPop = estala(clamp(idade / 0.18, 0, 1))
-							local pulo = sin(idade * 11 + i) * 7 * sUI
-							local d = desviosPeq[i]
-							telaInt.pequenas[i].rotulo.Position = UDim2.fromOffset(centroCabTela.X + d.X * sUI, centroCabTela.Y + d.Y * sUI + pulo)
-							telaInt.pequenas[i].rotulo.Rotation = d.Z + sin(idade * 8 + i) * 6
-							telaInt.pequenas[i].escala.Scale = sUI * math.max(kPop, 0.05)
-						end
-					end
+				elseif nome == "sobe" then
+					tocarCena("subida", 0.3, 0.45, 0.7, 1.7)
+				elseif nome == "gigante" then
+					pararSom("subida", 0.06)
+					tocarCena("batida", 0.45, 0.76, 0.42)
+					tocarCena("grave", 0.42, 0.82, 0.5)
 				else
-					-- 4,0 a 4,6 s (ou 3,0 a 3,9 s sem personagem): viram uma so, que cresce ate tomar a tela inteira!
-					if not tocouSubida then
-						tocouSubida = true
-						tocarCena("subida", 0.34, 0.45, tFimInterrogacao - tInicioGigante + 0.05, 1.45)
-					end
-					local w = clamp((agora - tInicioGigante) / math.max(tFimInterrogacao - tInicioGigante, 0.1), 0, 1)
-					local junta = clamp(w / 0.26, 0, 1)
-					local meio = Vector2.new(vp.X * 0.5, vp.Y * 0.5)
-
-					if temAvatar and junta < 1 then
-						local kj = entra(junta)
-						for i = 1, 4 do
-							local d = desviosPeq[i]
-							local origemP = Vector2.new(centroCabTela.X + d.X * sUI, centroCabTela.Y + d.Y * sUI)
-							local pAtual = origemP:Lerp(meio, kj)
-							telaInt.pequenas[i].rotulo.Visible = true
-							telaInt.pequenas[i].rotulo.Position = UDim2.fromOffset(pAtual.X, pAtual.Y)
-							telaInt.pequenas[i].escala.Scale = sUI * (1 - 0.35 * kj)
-						end
-					else
-						for i = 1, 4 do
-							telaInt.pequenas[i].rotulo.Visible = false
-						end
-					end
-
-					if w >= (if temAvatar then 0.20 else 0) then
-						local kg = clamp((w - (if temAvatar then 0.20 else 0)) / (if temAvatar then 0.80 else 1), 0, 1)
-						telaInt.gigante.Visible = true
-						local entrada = estala(clamp(kg / 0.22, 0, 1))
-						local explosao = entra(clamp((kg - 0.18) / 0.82, 0, 1))
-						local maiorLado = math.max(vp.X, vp.Y)
-						local escalaAlvo = math.max(26, maiorLado / 42)
-						telaInt.escalaGigante.Scale = sUI * (0.65 * entrada + escalaAlvo * (explosao ^ 1.85))
-						telaInt.gigante.Rotation = (1 - suave(kg)) * -10
-						-- A cortina escura nasce dentro do corpo da interrogacao para fechar 100% da tela na virada
-						if kg > 0.38 then
-							local kc = entra((kg - 0.38) / 0.62)
-							local diam = maiorLado * 2.5 * kc
-							telaInt.cortina.Visible = true
-							telaInt.cortina.Size = UDim2.fromOffset(diam, diam)
-							telaInt.cortina.BackgroundTransparency = 0
-						end
-						if not tocouImpactoInt and kg >= 0.88 then
-							tocouImpactoInt = true
-							pararSom("subida", 0.08)
-							tocarCena("batida", 0.45, 0.76, 0.42)
-							tocarCena("grave", 0.42, 0.82, 0.5)
-							ctx.tremer(0.42)
-						end
-					end
+					tocarCena("sopro", 0.4, 0.8, 0.4)
 				end
 			end
+			local duvida = Interrogacao.montar(pastaCena, O, altCabeca, COR_SECRETO, som, ctx.tremer)
 
+			while not pulou() and (os.clock() - inicioCena) < T.interrogacao do
+				local dt = RunService.RenderStepped:Wait()
+				local tempo = os.clock() - inicioCena - T.silhueta
+				ctx.decairTremor(dt, 3.0)
+				local q = duvida.quadro(tempo, calmo)
+				luzSalva.escurecer(0, false)
+				luzSalva.iluminar(true)
+				Lighting.Ambient = PRETO:Lerp(BRANCO, q.luz)
+				if avatar then
+					avatar.borda.OutlineTransparency = 1 - 0.75 * q.luz
+					avatar.posar(clamp((tempo - 0.3) / 1.75, 0, 1), q.cima)
+				end
+				telaInt.cortina.Visible = q.cobre > 0
+				telaInt.cortina.BackgroundTransparency = 1 - q.cobre
+				ctx.posicionar(q.de, q.alvo, q.fov)
+			end
+			duvida.destruir()
 			if avatar then
 				avatar.limpar()
 				avatar = nil
 			end
-			for i = 1, 4 do
-				telaInt.pequenas[i].rotulo.Visible = false
-			end
 		end
 
 		-- =================================================================
-		-- BLOCO 2B (4,6 a 8,0 s): CHUTEIRAS, CORTES E PALCO ABERTO
+		-- BLOCO 2B (6,35 a 11,2 s): CHUTEIRAS, CORTES E PALCO ABERTO
 		-- =================================================================
 		modeloCraque = modeloCraque or Modelos.craque(craque.id, C.escalaCraque)
 		local silhueta = prepararSilhueta(modeloCraque)
 		modeloCraque.Parent = pastaCena
 		palco = palco or Palco.montar(pastaCena, O, craque, COR_SECRETO)
-		luzSalva = guardarLuz()
-		telaInt.gigante.Visible = false
+		luzSalva = luzSalva or guardarLuz()
 
 		if not pulou() and (os.clock() - inicioCena) < T.revelacao then
 			if not devolverPets then
 				devolverPets = esconderPetsLocais(ctx.efeitos, modeloCraque)
 			end
 			telaInt.cortina.Visible = true
-			telaInt.cantoCortina.CornerRadius = UDim.new(0, 0)
-			telaInt.cortina.Size = UDim2.fromScale(1.2, 1.2)
 
 			local feito = {}
 			local function em(nome, quando, agora, f) -- cada marca acontece uma vez, no segundo dela
@@ -1633,6 +1507,11 @@ function EntradaSecreto.exibir(ctx)
 					tocarCena("batida", 0.34, 1.15, 0.3)
 					ctx.tremer(0.16)
 				end)
+				em("numero", T.pistaNumero, agora, function()
+					palco.numero(craque.numero or "?")
+					tocarCena("batida", 0.38, 1.25, 0.3)
+					ctx.tremer(0.2)
+				end)
 				em("cores", T.cores, agora, function()
 					palco.cores()
 					tocarCena("subida", 0.22, 0.55, T.revelacao - T.cores, 1.9)
@@ -1648,12 +1527,12 @@ function EntradaSecreto.exibir(ctx)
 				-- onde ele esta e para onde anda
 				local cf, andando
 				if agora < T.palco then
-					local z = -19 + (agora - tFimInterrogacao) * 5.4
+					local z = -23 + (agora - tFimInterrogacao) * 5.4
 					cf, andando = CFrame.new(O + V(0, 0, z)) * VIRADO, true
 					silhueta.contorno(if agora < T.corteBraco then 0.75 else 0.85)
 				else
 					local k = clamp((agora - T.palco) / (T.parada - T.palco), 0, 1)
-					cf, andando = CFrame.new(O + V(0, 0, 9 * (1 - k))), k < 1
+					cf, andando = CFrame.new(O + V(0, 0, 10 * (1 - k))), k < 1
 					silhueta.contorno(0.8 + 0.2 * carga)
 				end
 				if andando then
@@ -1690,7 +1569,7 @@ function EntradaSecreto.exibir(ctx)
 		end
 
 		-- =================================================================
-		-- BLOCO 3 (8,0 a 13,0 s): EXPLOSAO, ANIMACAO DO CRAQUE E CARTA
+		-- BLOCO 3 (11,2 a 17,0 s): EXPLOSAO, ANIMACAO DO CRAQUE E CARTA
 		-- =================================================================
 		telaInt.cortina.Visible = false
 		local jaPulava = pulou()
@@ -1705,6 +1584,7 @@ function EntradaSecreto.exibir(ctx)
 			palco.cores()
 			palco.pista(1, craque.selo or "?")
 			palco.pista(2, craque.posicao or "?")
+			palco.numero(craque.numero or "?")
 		end
 		palco.raios(true)
 		palco.revelar()
@@ -1731,7 +1611,7 @@ function EntradaSecreto.exibir(ctx)
 		local animarCraque = prepararAnimacaoSecreto(craque.id, modeloCraque, craque, area, baseCraque, pastaCena, ctx)
 		local pagou = false
 		foco = novo("DepthOfFieldEffect", { Name = "EntradaSecretoFoco", FarIntensity = 0.22, NearIntensity = 0, FocusDistance = 12, InFocusRadius = 12 }, Lighting)
-		local duracaoAnim = T.total - T.revelacao -- 5,0 segundos
+		local duracaoAnim = T.total - T.revelacao -- 5,8 segundos; os quadros de cada craque param na pose final aos 5
 
 		while true do
 			local dt = RunService.RenderStepped:Wait()

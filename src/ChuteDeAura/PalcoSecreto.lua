@@ -243,6 +243,13 @@ function Palco.montar(pai, origem, craque, corSecreto)
 		q.escala.Scale = 1.7
 		TweenService:Create(q.escala, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 	end
+	function P.numero(texto) -- terceira pista, nas duas pontas do telao
+		for _, q in asas do
+			q.t.Text, q.t.TextTransparency = texto, 0
+			q.escala.Scale = 1.7
+			TweenService:Create(q.escala, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+		end
+	end
 	function P.cores()
 		estado.cores, estado.lasers = true, true
 		for _, b in barras do
@@ -257,7 +264,7 @@ function Palco.montar(pai, origem, craque, corSecreto)
 	end
 	function P.revelar()
 		estado.revelado = true
-		foco.Brightness = 0.55
+		foco.Brightness = 0.25
 		for _, l in contras do
 			l.Brightness = 0.35
 		end
