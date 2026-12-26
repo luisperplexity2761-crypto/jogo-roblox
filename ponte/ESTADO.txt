@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 30-passes-da-loja
-ETAPA: entrega v1
-ATUALIZADO: 2026-12-26 por Claude (faltam as imagens dos passes; ao publicar, reiniciar todos os servidores; 17 a 29 com o Luis)
+VEZ: CLAUDE
+TAREFA: 31-menu-do-celular
+ETAPA: tarefa
+ATUALIZADO: 2026-12-26 por Claude (menu do celular em 2 colunas com botão de fechar; 17 a 30 com o Luis; ao publicar, reiniciar todos os servidores)
