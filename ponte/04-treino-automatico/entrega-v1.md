@@ -18,3 +18,5 @@
 
 **Falta o Luis fazer**
 - Baixar o limite de 60 para uns 16 jogadores por servidor, nas configurações do jogo.
+
+**Ajuste pedido pelo Luis (25/12/2026):** começo mais fácil (Campinho x2 a x4) e final um pouco mais difícil (Reino x110 a x240). Os testes acima foram feitos com os multiplicadores anteriores; só a tabela `PESOS` mudou.

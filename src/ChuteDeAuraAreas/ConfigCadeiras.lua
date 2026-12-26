@@ -9,12 +9,12 @@ C.Etiqueta = "CadeiraExtensora" -- toda cadeira do mapa tem esta tag
 -- vezes = poder ganho em cada repeticao; poder = quanto precisa ter para usar (o primeiro e sempre 0)
 type Peso = { kg: number, vezes: number, poder: number }
 local PESOS: { { Peso } } = {
-	{ { kg = 5, vezes = 1.25, poder = 0 }, { kg = 10, vezes = 1.5, poder = 50 }, { kg = 15, vezes = 1.75, poder = 100 }, { kg = 20, vezes = 2, poder = 200 } },
-	{ { kg = 25, vezes = 2.25, poder = 0 }, { kg = 30, vezes = 3, poder = 250 }, { kg = 40, vezes = 3.75, poder = 400 }, { kg = 50, vezes = 4.5, poder = 600 } },
-	{ { kg = 60, vezes = 6, poder = 0 }, { kg = 70, vezes = 8, poder = 1500 }, { kg = 85, vezes = 10, poder = 2500 }, { kg = 100, vezes = 12, poder = 4000 } },
+	{ { kg = 5, vezes = 2, poder = 0 }, { kg = 10, vezes = 2.5, poder = 30 }, { kg = 15, vezes = 3, poder = 80 }, { kg = 20, vezes = 4, poder = 150 } },
+	{ { kg = 25, vezes = 5, poder = 0 }, { kg = 30, vezes = 6, poder = 250 }, { kg = 40, vezes = 7, poder = 400 }, { kg = 50, vezes = 8, poder = 600 } },
+	{ { kg = 60, vezes = 9, poder = 0 }, { kg = 70, vezes = 10, poder = 1500 }, { kg = 85, vezes = 12, poder = 2500 }, { kg = 100, vezes = 14, poder = 4000 } },
 	{ { kg = 120, vezes = 16, poder = 0 }, { kg = 150, vezes = 20, poder = 8000 }, { kg = 180, vezes = 25, poder = 15000 }, { kg = 220, vezes = 32, poder = 25000 } },
-	{ { kg = 260, vezes = 45, poder = 0 }, { kg = 300, vezes = 60, poder = 50000 }, { kg = 350, vezes = 80, poder = 90000 }, { kg = 400, vezes = 100, poder = 150000 } },
-	{ { kg = 500, vezes = 150, poder = 0 }, { kg = 600, vezes = 200, poder = 300000 }, { kg = 800, vezes = 250, poder = 550000 }, { kg = 1000, vezes = 320, poder = 900000 } },
+	{ { kg = 260, vezes = 40, poder = 0 }, { kg = 300, vezes = 52, poder = 50000 }, { kg = 350, vezes = 68, poder = 90000 }, { kg = 400, vezes = 85, poder = 150000 } },
+	{ { kg = 500, vezes = 110, poder = 0 }, { kg = 600, vezes = 145, poder = 300000 }, { kg = 800, vezes = 185, poder = 550000 }, { kg = 1000, vezes = 240, poder = 900000 } },
 }
 
 -- aparencia da faixa em cada campo e a cor de cada um dos 4 pesos
