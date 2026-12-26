@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 29-verde-da-extensora
-ETAPA: ajustes v2
-ATUALIZADO: 2026-12-26 por Claude (aviso de internet lenta na cadeira; 17 a 31 com o Luis; faltam as imagens dos passes; ao publicar, reiniciar todos os servidores)
+ETAPA: entrega v2
+ATUALIZADO: 2026-12-26 por Claude (17 a 31 com o Luis; faltam as imagens dos passes; ao publicar, reiniciar todos os servidores)
