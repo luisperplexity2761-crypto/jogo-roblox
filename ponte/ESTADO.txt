@@ -1,4 +1,4 @@
 VEZ: CLAUDE
-TAREFA: 29-passes-da-loja
+TAREFA: 29-verde-da-extensora
 ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude (criando 12 passes; 17 a 28 com o Luis, faltam as badges)
+ATUALIZADO: 2026-12-26 por Claude (clique no verde da cadeira; 17 a 28 com o Luis)
