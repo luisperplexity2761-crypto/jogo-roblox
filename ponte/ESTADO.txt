@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 18-boosts-de-robux
-ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude
+ETAPA: entrega v1
+ATUALIZADO: 2026-12-26 por Claude (a 17, dos céus, também espera a aprovação do Luis)

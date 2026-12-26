@@ -3,6 +3,7 @@
 -- As moedas continuam no Servidor do chute; aqui so usamos a "PonteMoedas" dele.
 -- Poder e areas sao guardados pelo modulo Salvar, que fica com o Servidor do chute.
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
@@ -10,6 +11,7 @@ local pasta = ReplicatedStorage:WaitForChild("ChuteDeAuraAreas")
 local C = require(pasta.ConfigAreas)
 local Clube = require(ReplicatedStorage.ChuteDeAura.Clube)
 local Config = require(ReplicatedStorage.ChuteDeAura.Config)
+local Boosts = require(ReplicatedStorage.ChuteDeAura.Boosts)
 local Cadeiras = require(pasta.ConfigCadeiras)
 local Renascer = require(ServerScriptService.ChuteDeAura.Renascer)
 local Salvar = require(ServerScriptService:WaitForChild("ChuteDeAura"):WaitForChild("Salvar"))
@@ -83,8 +85,40 @@ end
 local function levar(player: Player, destino: Vector3, olhar: Vector3)
 	local char = player.Character
 	if char and raizDe(player) then
+		local raiz = raizDe(player) :: BasePart
+		raiz.AssemblyLinearVelocity = Vector3.zero
 		char:PivotTo(CFrame.lookAlong(destino + Vector3.new(0, 4, 0), olhar))
 	end
+end
+
+-- Cada area e um mundo bem longe dos outros: o aparelho carrega o destino antes de o jogador aparecer la.
+-- O piso de cada mundo (Mundo.Piso) nunca descarrega, entao ninguem cai no vazio.
+local passando: { [Player]: boolean } = {}
+local function mudarDeMundo(player: Player, d: Dados, para: number, destino: Vector3, olhar: Vector3)
+	local char, raiz = player.Character, raizDe(player)
+	if passando[player] or player:GetAttribute("CampoEmCena") or player:GetAttribute("NaCadeira") or not char or not raiz or raiz.Anchored then
+		return
+	end
+	passando[player] = true
+	raiz.Anchored = true
+	remotos.Evento:FireClient(player, "Portal", para)
+	local pronto = false
+	task.spawn(function()
+		pcall(function() player:RequestStreamAroundAsync(destino, 2.5) end)
+		pronto = true
+	end)
+	local inicio = os.clock()
+	repeat
+		task.wait(0.05)
+	until os.clock() - inicio >= 0.45 and (pronto or os.clock() - inicio >= 2.5)
+	if jogadores[player] == d and player.Character == char and raizDe(player) == raiz and para <= d.area then
+		levar(player, destino, olhar)
+	end
+	if raiz.Parent then
+		raiz.Anchored = false
+	end
+	d.viajou = os.clock()
+	passando[player] = nil
 end
 
 -- treino -----------------------------------------------------------
@@ -93,7 +127,8 @@ end
 local function treinar(player: Player,d: Dados,base: number): number
 	local craque = player:GetAttribute("Craque")
 	local doCraque = Config.treinoCraque(if craque then Config.craque(craque) else nil)
-	local ganho = math.round(base * Clube.treino(player:GetAttribute("Renascimentos") or 0)*doCraque*100)/100
+	local extra = Config.treinoChuteira(player:GetAttribute("Chuteira") or 0) * (if player:GetAttribute("PasseTreino") then 2 else 1) * Boosts.vezes(player, "Treino")
+	local ganho = math.round(base * Clube.treino(player:GetAttribute("Renascimentos") or 0)*doCraque*extra*100)/100
 	d.poder = math.round((d.poder + ganho)*100)/100
 	publicar(player,d)
 	return ganho
@@ -141,6 +176,42 @@ end
 pontePainel.Parent = script.Parent
 
 -- comprar e viajar -------------------------------------------------
+-- Mantém o destino em streaming só para quem está assistindo à abertura.
+local function prepararEstadio(player: Player, id: number): {[string]: number}
+	local campo = mapa:FindFirstChild("Campo"..id)
+	local esperado: {[string]: number} = {}
+	if not campo then return esperado end
+	local mundo = campo:FindFirstChild("Mundo")
+	local piso = mundo and mundo:FindFirstChild("Piso")
+	local base = piso and piso:FindFirstChild("Base")
+	if workspace.StreamingEnabled and base and base:IsA("BasePart") then
+		local ok = pcall(function() player:AddReplicationFocus(base) end)
+		if ok then
+			task.delay(6.6, function()
+				if player.Parent then
+					pcall(function() player:RemoveReplicationFocus(base) end)
+				end
+			end)
+		end
+	end
+	-- Gramado, linhas e acesso ficam diretamente na pasta do campo.
+	esperado.Pista = 0
+	for _, p in campo:GetChildren() do
+		if p:IsA("BasePart") then esperado.Pista += 1 end
+	end
+	for _, nome in {"Estadio", "Torcida", "Mundo", "Monumento", "Academia", "Gol"} do
+		local grupo = campo:FindFirstChild(nome)
+		if grupo then
+			local total = 0
+			for _, p in grupo:GetDescendants() do
+				if p:IsA("BasePart") then total += 1 end
+			end
+			esperado[nome] = total
+		end
+	end
+	return esperado
+end
+
 local function comprar(player: Player)
 	if player:GetAttribute("CampoEmCena") then return end
 	local d = jogadores[player]
@@ -156,6 +227,9 @@ local function comprar(player: Player)
 	d.area += 1
 	local id, char = d.area, player.Character
 	player:SetAttribute("CampoEmCena",id)
+	task.spawn(function() -- carrega o mundo novo enquanto a cena da compra passa
+		pcall(function() player:RequestStreamAroundAsync(C.localChute(id), 4.5) end)
+	end)
 	task.delay(4.95,function()
 		if jogadores[player] == d and d.area == id and player.Character == char then
 			levar(player,C.localChute(id)+Vector3.new(0,0,78),-Vector3.zAxis)
@@ -165,11 +239,15 @@ local function comprar(player: Player)
 		if player.Parent then player:SetAttribute("CampoEmCena",nil) end
 	end)
 	publicar(player, d)
-	remotos.Evento:FireClient(player, "AreaAberta", { area = d.area })
+	remotos.Evento:FireClient(player, "AreaAberta", { area = d.area, estadio = prepararEstadio(player, id) })
 end
 remotos.Comprar.OnServerEvent:Connect(comprar)
 for _, p in mapa:GetDescendants() do
 	if p:IsA("ProximityPrompt") and p.Name == "Comprar" then
+		local vende = C.Areas[(p.Parent :: Instance):GetAttribute("Abre")]
+		if vende then
+			p.ObjectText = `{vende.nome} - {C.curto(vende.preco)} moedas`
+		end
 		p.Triggered:Connect(function(player)
 			local d = jogadores[player]
 			local abre = (p.Parent :: Instance):GetAttribute("Abre")
@@ -182,6 +260,16 @@ for _, p in mapa:GetDescendants() do
 	end
 end
 
+-- as placas dos porticos mostram sempre o preco que esta em ConfigAreas
+for i = 2, #C.Areas do
+	local portico = mapa:FindFirstChild("Campo" .. (i - 1)) and mapa["Campo" .. (i - 1)]:FindFirstChild("Portico")
+	for _, t in if portico then portico:GetDescendants() else {} do
+		if t:IsA("TextLabel") and string.find(t.Text, "MOEDAS") then
+			t.Text = `{C.curto(C.Areas[i].preco)} MOEDAS`
+		end
+	end
+end
+
 -- 0 = circulo de chute do campo em que o jogador esta
 remotos.Viajar.OnServerEvent:Connect(function(player, area: unknown)
 	if player:GetAttribute("CampoEmCena") then return end
@@ -191,13 +279,54 @@ remotos.Viajar.OnServerEvent:Connect(function(player, area: unknown)
 	end
 	d.viajou = os.clock()
 	local destino = if area == 0 then math.min(C.areaEm(raiz.Position), d.area) else area
-	levar(player, C.localChute(destino) + Vector3.new(0, 0, if area == 0 then 8 else 78), -Vector3.zAxis)
+	local ponto = C.localChute(destino) + Vector3.new(0, 0, if area == 0 then 8 else 78)
+	if destino == C.areaEm(raiz.Position) and not player:GetAttribute("MundoTreino") then
+		levar(player, ponto, -Vector3.zAxis)
+	else
+		mudarDeMundo(player, d, destino, ponto, -Vector3.zAxis)
+	end
+end)
+
+-- portais: conta quem cruza o plano do portal, mesmo correndo muito -----
+local antes: { [Player]: { area: number, x: number } } = {}
+local avisou: { [Player]: number } = {}
+RunService.Heartbeat:Connect(function()
+	for player, d in jogadores do
+		local raiz = raizDe(player)
+		if not raiz or raiz.Anchored or passando[player] then
+			antes[player] = nil
+			continue
+		end
+		local p = raiz.Position
+		local area = C.areaEm(p)
+		local x = p.X - C.localChute(area).X
+		local a = antes[player]
+		antes[player] = { area = area, x = x }
+		if not a or a.area ~= area or math.abs(p.Z - C.RuaZ) > 10 or p.Y < -5 or p.Y > 26 or math.abs(x - a.x) > 30 then
+			continue
+		end
+		for _, lado in { 1, -1 } do
+			local plano, para = lado * C.PortalX, area + lado
+			if C.Areas[para] and (a.x - plano) * (x - plano) <= 0 and a.x ~= x then
+				if para <= d.area then
+					if os.clock() - d.viajou > 1 then
+						local destino, olhar = C.chegada(para, -lado)
+						task.spawn(mudarDeMundo, player, d, para, destino, olhar)
+					end
+				elseif os.clock() - (avisou[player] or 0) > 3 then
+					avisou[player] = os.clock()
+					remotos.Evento:FireClient(player, "Aviso", `Compre {C.Areas[para].nome} para usar este portal!`)
+				end
+			end
+		end
+	end
 end)
 
 -- inicio -----------------------------------------------------------
 Players.PlayerAdded:Connect(entrar)
 Players.PlayerRemoving:Connect(function(player)
 	jogadores[player], entrou[player] = nil, nil
+	passando[player], antes[player], avisou[player] = nil, nil, nil
 end)
 for _, player in Players:GetPlayers() do
 	task.spawn(entrar, player)
@@ -209,8 +338,8 @@ while true do
 		local raiz = raizDe(player)
 		if raiz then
 			if C.areaEm(raiz.Position) > d.area then
-				-- passou por um portao fechado: volta para a ultima area dele
-				levar(player, Vector3.new(C.localChute(d.area).X + C.Espaco / 2 - 16, 0, C.RuaZ), Vector3.xAxis)
+				-- apareceu num mundo fechado: volta para o ultimo mundo dele
+				levar(player, C.localChute(d.area) + Vector3.new(0, 0, 78), -Vector3.zAxis)
 				remotos.Evento:FireClient(player, "Aviso", "Essa área ainda está fechada!")
 			end
 		end

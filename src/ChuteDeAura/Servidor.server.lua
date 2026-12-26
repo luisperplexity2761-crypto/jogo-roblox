@@ -1,5 +1,5 @@
 --!strict
--- Chute de Aura: o servidor decide forca, gol, sorteio, moedas e aura.
+-- Chute de Aura: o servidor decide forca, gol, sorteio, moedas e cristais.
 -- O progresso e guardado pelo modulo Salvar (junto com o poder e as areas do ServidorAreas).
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
@@ -14,7 +14,11 @@ local Clube = require(pasta.Clube)
 local Festival = require(script.Parent.Festival)
 local Liga = require(script.Parent.Liga)
 local Extras = require(script.Parent.Extras)
+local Cristais = require(script.Parent.Parent:WaitForChild("SistemaAuras"):WaitForChild("Cristais"))
+local LojaAuras = require(script.Parent.Parent.SistemaAuras:WaitForChild("LojaServidor"))
 local Premios = require(pasta.Premios)
+local Passes = require(pasta.Passes)
+local Boosts = require(pasta.Boosts)
 local Areas = require(ReplicatedStorage:WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas")) -- um campo por area
 local remotos = pasta.Remotos
 local mapa = workspace:WaitForChild("ChuteDeAura")
@@ -24,12 +28,14 @@ type Chute = {
 	evento: number,
 	forca: number, perfeito: boolean, arcoIris: boolean, dourada: boolean, inicio: number, duracao: number,
 	aneis: { number }, mudancas: { Config.Mudanca }, folga: number, bola: Model,
-	furo: number, quase: boolean, forcaEfetiva: number, -- o que o chute faz com a rede, se entrar
+	poderNoChute: number, furo: number, quase: boolean, forcaEfetiva: number, -- o que o chute faz com a rede, se entrar
 	area: number, alcance: number, super: boolean, defesa: Areas.Defesa,
 }
 type Dados = {
+	jogador: Player, -- dono destes dados: os passes ficam em atributos dele
 	edicoes:{[string]:number}, banco:{string}, renascimentos:number, negociando:boolean?,
-	moedas: number, aura: number, gols: number, sequencia: number, sorte: number, semEpico: number, recorde: number,
+	cristais: number, cristaisTotal: number, auras: { [string]: boolean }, auraEquipada: string?, -- loja de auras (SistemaAuras)
+	moedas: number, gols: number, sequencia: number, sorte: number, semEpico: number, recorde: number,
 	colecao: { [string]: number }, equipado: string?, carregando: number?, ocupadoAte: number, chute: Chute?, ultimoGigante: number,
 	revelando: number?, -- quantos gols ainda nao mostraram o premio (da para chutar antes de um acabar)
 	ladosGol: { number }?, -- onde entraram os ultimos gols: o goleiro lembra
@@ -49,11 +55,11 @@ local function raizDe(player: Player): BasePart?
 	return nil
 end
 
--- sorte do jogador: 1.0 + upgrade + aura + craque em campo
+-- sorte do jogador: 1.0 + upgrade + aura equipada + craque em campo
 local function multSorte(d: Dados): number
 	local extra = Clube.bonus(d)
-	local base=Config.multSorte(d.sorte, Config.nivelAura(d.aura), if d.equipado then Config.craque(d.equipado) else nil)
-	return base+extra+d.renascimentos*0.15
+	local base=Config.multSorte(d.sorte, LojaAuras.sorte(d), if d.equipado then Config.craque(d.equipado) else nil)
+	return (base+extra+d.renascimentos*0.15)*(if Passes.tem(d.jogador,"PasseSorte") then 2 else 1)
 end
 
 local function publicar(player: Player)
@@ -61,17 +67,19 @@ local function publicar(player: Player)
 	if not d then
 		return
 	end
+	LojaAuras.publicar(player, d)
 	player:SetAttribute("Moedas", d.moedas)
-	player:SetAttribute("Aura", d.aura)
+	player:SetAttribute("Cristais", d.cristais)
+	player:SetAttribute("CristaisTotal", d.cristaisTotal)
 	player:SetAttribute("Gols", d.gols)
 	player:SetAttribute("Sequencia", d.sequencia)
 	player:SetAttribute("Sorte", d.sorte)
 	player:SetAttribute("SemEpico", d.semEpico)
 	player:SetAttribute("Recorde", d.recorde)
-	player:SetAttribute("MultSorte", multSorte(d)*(if pasta:GetAttribute("EventoId")==2 then 2 else 1))
+	player:SetAttribute("MultSorte", multSorte(d)*(if pasta:GetAttribute("EventoId")==2 then 2 else 1)*Boosts.vezes(player,"Sorte"))
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
-		for nome, valor in { Gols = d.gols, Aura = d.aura } do
+		for nome, valor in { Gols = d.gols, Cristais = d.cristais } do
 			local v = ls:FindFirstChild(nome)
 			if v and v:IsA("IntValue") then
 				v.Value = valor
@@ -87,7 +95,7 @@ local function entrar(player: Player)
 	entrou[player] = true
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
-	for _, nome in { "Gols", "Aura" } do
+	for _, nome in { "Gols", "Cristais" } do
 		local v = Instance.new("IntValue")
 		v.Name = nome
 		v.Parent = ls
@@ -107,14 +115,17 @@ local function entrar(player: Player)
 		return
 	end
 	local d: Dados = {
-		moedas = salvo.moedas, aura = salvo.aura, gols = salvo.gols, sequencia = 0, sorte = math.min(salvo.sorte, Config.SorteMaxima), semEpico = salvo.semEpico, recorde = salvo.recorde,
+		jogador = player,
+		cristais = salvo.cristais, cristaisTotal = salvo.cristaisTotal, auras = table.clone(salvo.auras), auraEquipada = salvo.auraEquipada,
+		moedas = salvo.moedas, gols = salvo.gols, sequencia = 0, sorte = math.min(salvo.sorte, Config.SorteMaxima), semEpico = salvo.semEpico, recorde = salvo.recorde,
 		banco=table.clone(salvo.banco), edicoes=table.clone(salvo.edicoes), renascimentos=salvo.renascimentos,
 		colecao = table.clone(salvo.colecao), equipado = salvo.equipado, ocupadoAte = 0, ultimoGigante = 0, extras = Premios.limpar(salvo.extras),
 	}
 	jogadores[player] = d
 	Salvar.registrar(player, function()
 		return {
-			moedas = d.moedas, aura = d.aura, gols = d.gols, sorte = d.sorte, semEpico = d.semEpico, recorde = d.recorde,
+			cristais = d.cristais, cristaisTotal = d.cristaisTotal, auras = d.auras, auraEquipada = d.auraEquipada or false,
+			moedas = d.moedas, gols = d.gols, sorte = d.sorte, semEpico = d.semEpico, recorde = d.recorde,
 			colecao = d.colecao, equipado = d.equipado or false, edicoes=d.edicoes, banco=d.banco,renascimentos=d.renascimentos, extras = d.extras,
 		}
 	end)
@@ -184,6 +195,9 @@ remotos.Chutar.OnServerEvent:Connect(function(player, segurou: unknown)
 		return
 	end
 	local forca = Config.forca(tempo)
+	if Passes.ativo(player, "PassePerfeito") then -- passe: sempre no meio do risco colorido
+		forca = (Config.ArcoIrisMin + Config.ArcoIrisMax) / 2
+	end
 	local aneis = {}
 	for i in Config.PosicaoAneis do
 		aneis[i] = rng:NextNumber(-1, 1) * (6 + i * 3)
@@ -196,7 +210,7 @@ remotos.Chutar.OnServerEvent:Connect(function(player, segurou: unknown)
 	local perfeito = forca >= Config.PerfeitoMin and forca <= Config.PerfeitoMax
 	local arcoIris = forca >= Config.ArcoIrisMin and forca <= Config.ArcoIrisMax
 	-- a forca vem do atributo que so o servidor escreve (treino na cadeira); o cliente nunca manda esse numero
-	local poder = player:GetAttribute("Poder") or Config.ForcaInicial
+	local poder = Passes.poderDoChute(player, Config.ForcaInicial)
 	local evento = pasta:GetAttribute("EventoId") or 0
 	local forcaEfetiva = Config.forcaEfetiva(poder*(1+0.15*math.min(3,d.renascimentos)), forca, perfeito, area, multSorte(d)*(if evento==2 then 2 else 1), rng:NextNumber())
 	local furo, quase = Config.resultadoRede(forcaEfetiva, area)
@@ -211,7 +225,7 @@ remotos.Chutar.OnServerEvent:Connect(function(player, segurou: unknown)
 	local defesa = Areas.pensar(area, d.ladosGol or {}, rng, poder)
 	if arcoIris and not defesa.certeiro and rng:NextNumber() < Config.ArcoIrisGol then alcance = 0 end -- goleiro mais forte continua pegando tudo
 	d.chute = {
-		evento=evento, area = area, alcance = alcance, super = super, defesa = defesa,
+		poderNoChute = poder, evento=evento, area = area, alcance = alcance, super = super, defesa = defesa,
 		forca = forca, perfeito = perfeito, arcoIris = arcoIris, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva,
 		inicio = workspace:GetServerTimeNow() + Config.Preparo + math.clamp(player:GetNetworkPing(), 0, 0.4),
 		duracao = if super then Config.DuracaoSuper else Config.duracaoVoo(forca), aneis = aneis, mudancas = {}, bola = bola,
@@ -258,7 +272,10 @@ pontePainel.OnInvoke = function(player: Player, v: { [string]: any }): boolean
 	if not d or d.negociando or d.chute or (d.revelando or 0) > 0 then -- com a bola no ar o premio cairia no progresso errado
 		return false
 	end
-	d.moedas, d.aura, d.gols = v.moedas or d.moedas, v.aura or d.aura, v.gols or d.gols
+	d.moedas, d.cristais, d.gols = v.moedas or d.moedas, v.cristais or d.cristais, v.gols or d.gols
+	d.cristaisTotal = v.cristaisTotal or d.cristaisTotal
+	if v.auras then d.auras = table.clone(v.auras) end
+	if v.auraEquipada ~= nil then d.auraEquipada = v.auraEquipada or nil end
 	d.sequencia, d.sorte, d.semEpico = v.sequencia or d.sequencia, v.sorte or d.sorte, v.semEpico or d.semEpico
 	d.recorde = v.recorde or d.recorde
 	if v.proximo ~= nil then
@@ -372,7 +389,7 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	local xBola = Config.simularX(c.mudancas, c.duracao)
 	local motivo = if c.super then "GOL" else Areas.julgar(c.forca, xBola, Areas.goleiroNoVoo(c.mudancas, c.duracao, c.inicio, c.duracao, c.area, c.defesa), c.alcance)
 	if motivo ~= "GOL" then
-		d.sequencia = 0
+		d.sequencia = Passes.aposErro(player, d.sequencia)
 		d.moedas += Areas.PremioErro
 		d.ocupadoAte = os.clock() + 0.6
 		publicar(player)
@@ -390,12 +407,11 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	d.revelando = (d.revelando or 0) + 1
 	d.gols += 1
 	d.sequencia += 1
-	local nivel = Config.nivelAura(d.aura)
-	local sorte = (multSorte(d) + (if c.perfeito then 0.5 else 0) + aneis * 0.25)*(if c.evento==2 then 2 else 1)*(if c.arcoIris then Config.ArcoIrisSorte else 1)
+	local sorte = (multSorte(d) + (if c.perfeito then 0.5 else 0) + aneis * 0.25)*(if c.evento==2 then 2 else 1)*(if c.arcoIris then Config.ArcoIrisSorte else 1)*Boosts.vezes(player,"Sorte")
 	if c.evento==5 then Festival.gol(player,c.forcaEfetiva) end
 	-- a distancia e a sorte da bola saem daqui, nunca do cliente
 	local furo = c.furo
-	local metros = Config.metros(c.forcaEfetiva, c.area, aneis, rng:NextNumber(0.9, 1.1))
+	local metros = Config.metros(c.forcaEfetiva, c.area, aneis, rng:NextNumber(0.9, 1.1), c.poderNoChute)
 	-- O servidor fixa ápice, gravidade, tempos e fim da viagem numa única mensagem.
 	local plano = if furo > 0 then ZonasVoo.planejar(metros, c.super) else nil
 	local duracaoGol = Config.tempoGol(furo, plano, c.super)
@@ -411,10 +427,10 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	bonus+=bonusTime
 	local moedas = Areas.premioGol(c.area, player:GetAttribute("Poder") or 1, bonus, c.perfeito, c.dourada)
 	if c.evento==6 then moedas+=150 end
-	if player:GetAttribute("PasseMoedas") then moedas *= 2 end
-	local aura = 3 + (if c.perfeito then 5 else 0) + aneis * 2 + math.min(d.sequencia - 1, 5)
+	if Passes.tem(player, "PasseMoedas") then moedas *= 2 end
+	moedas = math.floor(moedas * Passes.ganho(player) * Boosts.vezes(player, "Moedas"))
+	local cristais = Cristais.somar(d, Cristais.premioGol(c.perfeito, aneis, d.sequencia))
 	d.moedas += moedas
-	d.aura += aura
 	local novo = d.colecao[craque.id] == nil
 	d.colecao[craque.id] = (d.colecao[craque.id] or 0) + 1
 	local tempoOvo = Config.tempoOvo(Config.Raridades[craque.raridade].ordem)
@@ -422,9 +438,8 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	d.ocupadoAte = os.clock() + duracaoGol + (if novo then tempoOvo else 0.2)
 	Extras.gol(player, d, { perfeito = c.perfeito, aneis = aneis, ordem = Config.Raridades[craque.raridade].ordem })
 	remotos.Evento:FireClient(player, "Resultado", {
-		gol = true, moedas = moedas, aura = aura, craque = craque.id, novo = novo,
+		gol = true, moedas = moedas, cristais = cristais, craque = craque.id, novo = novo,
 		quantidade = d.colecao[craque.id], sequencia = d.sequencia, aneis = aneis,
-		subiuAura = Config.nivelAura(d.aura) > nivel,
 		furo = furo, quase = c.quase, forcaEfetiva = c.forcaEfetiva, resistencia = Config.resistencia(c.area), metros = metros, plano = plano, mult = mult, fatorSorte = fatorSorte, super = c.super, recorde = recorde, umEm = craque.umEm,
 	})
 	-- so mostra o premio depois da revelacao, para nao estragar a surpresa
@@ -506,9 +521,9 @@ local function rodadaGigante()
 			local d = jogadores[player]
 			if d then
 				d.moedas += Areas.PremioGigante
-				d.aura += 20
+				Cristais.somar(d, Cristais.BolaGigante)
 				publicar(player)
-				remotos.Evento:FireClient(player, "Faixa", `BOLA GIGANTE QUEBRADA! +{Areas.PremioGigante} moedas e +20 aura`)
+				remotos.Evento:FireClient(player, "Faixa", `BOLA GIGANTE QUEBRADA! +{Areas.PremioGigante} moedas e +{Cristais.BolaGigante} cristais`)
 			end
 		end
 	else
@@ -517,7 +532,9 @@ local function rodadaGigante()
 	bola:Destroy()
 end
 
-Extras.iniciar(jogadores, publicar)
+Extras.iniciar(jogadores, publicar, Salvar.logo)
+Cristais.iniciar(jogadores, publicar)
+LojaAuras.iniciar(jogadores, publicar, Salvar.logo)
 Players.PlayerAdded:Connect(entrar)
 Players.PlayerRemoving:Connect(sairDoJogo)
 for _, player in Players:GetPlayers() do
@@ -527,5 +544,5 @@ end
 pasta:GetAttributeChangedSignal("EventoId"):Connect(function()
 	for player in jogadores do publicar(player) end
 end)
-Festival.iniciar(jogadores,publicar,rodadaGigante)
+-- Eventos ao vivo desligados. Para voltar: Festival.iniciar(jogadores,publicar,rodadaGigante) e a tela do ServerStorage.Backup_Eventos_ao_Vivo
 Liga.iniciar(jogadores,publicar)

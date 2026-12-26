@@ -13,6 +13,10 @@ local Visual = require(pasta:WaitForChild("VisualCadeira"))
 local jogo = ReplicatedStorage:WaitForChild("ChuteDeAura")
 local Interface = require(jogo:WaitForChild("Interface"))
 local Config = require(jogo:WaitForChild("Config"))
+local Passes = require(jogo:WaitForChild("Passes"))
+local Boosts = require(jogo:WaitForChild("Boosts"))
+local BoostsUI = require(jogo:WaitForChild("BoostsUI"))
+local Kit = require(jogo:WaitForChild("Kit"))
 local Efeitos = require(jogo:WaitForChild("Efeitos"))
 local remoto = pasta:WaitForChild("Remotos"):WaitForChild("Cadeira")
 local acaoTreinar = pasta:WaitForChild("ContextoAreas"):WaitForChild("Treinar")
@@ -39,7 +43,7 @@ local todas = Visual.ligar(locais, function(v, chao)
 	if (chao - workspace.CurrentCamera.CFrame.Position).Magnitude < 60 then
 		Efeitos.onda(chao + Vector3.new(0, 0.1, 0), Vector3.yAxis, v.dados.peso, 3 + v.dados.raio * 2, 0.3, 0.3)
 		if v.minha then
-			tocar("peso", 1.25 - v.dados.raio * 0.4)
+			tocar("ferro", 1.3 - v.dados.raio * 0.35) -- quanto mais pesada, mais grave
 		end
 	end
 end)
@@ -79,6 +83,8 @@ borda(trilho, 3)
 local progresso = novo("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = OURO, BorderSizePixel = 0 }, trilho)
 canto(progresso, 10)
 local textoProgresso = texto(trilho, { Size = UDim2.fromScale(1, 1), TextSize = 18, ZIndex = 3 })
+-- resumo desta sentada: repeticoes, poder ganho e acertos seguidos no verde
+local resumo = texto(info, { Size = UDim2.fromOffset(640, 26), TextSize = 20, RichText = true })
 
 -- barra do tempo: treina sozinho; tocar quando o ponteiro passa no verde dobra a repeticao
 local barra = novo("Frame", { AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(400, 26), BackgroundColor3 = Color3.fromRGB(70, 73, 95) }, quadro)
@@ -86,14 +92,21 @@ canto(barra, 10)
 borda(barra, 4)
 local zona = novo("Frame", { Position = UDim2.fromScale(C.PerfeitoDe / C.Ritmo, 0), Size = UDim2.fromScale((C.PerfeitoAte - C.PerfeitoDe) / C.Ritmo, 1), BackgroundColor3 = VERDE, BorderSizePixel = 0 }, barra)
 borda(zona, 2, BRANCO)
+local brilhoZona = novo("UIGradient", { Rotation = 90, Color = ColorSequence.new(BRANCO, Color3.fromRGB(150, 215, 170)) }, zona)
+texto(zona, { Size = UDim2.fromScale(1, 1), Text = "x2", TextSize = 19, ZIndex = 2 })
+local feito = novo("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(110, 190, 255), BackgroundTransparency = 0.35, BorderSizePixel = 0, ZIndex = 0 }, barra) -- rastro do ponteiro
+canto(feito, 10)
 local ponteiro = novo("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 10, 1, 14), BackgroundColor3 = BRANCO, ZIndex = 3 }, barra)
 canto(ponteiro, 5)
 borda(ponteiro, 3)
 
 local esticar = Interface.botao(quadro, { Name = "Esticar", Size = UDim2.fromOffset(330, 88), Selectable = false, Text = "" }, Color3.fromRGB(30, 165, 235), 22)
 local sair = Interface.botao(quadro, { Name = "Sair", Size = UDim2.fromOffset(126, 88), Text = "SAIR" }, Color3.fromRGB(230, 45, 70), 24)
+-- boosts de Robux: abre a janela BOOSTS da tela principal
+local boosts = Kit.botaoIcone(quadro, { Name = "Boosts", Size = UDim2.fromOffset(196, 88), Text = "BOOSTS", Visible = BoostsUI.temAlgum() }, Color3.fromRGB(240, 150, 20), 21, "fogo")
+Kit.etiqueta(boosts.Corpo, "ATÉ x5", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, 8, 0, -12), Size = UDim2.fromOffset(76, 26), Rotation = 6, ZIndex = 3 })
 local escalas = {}
-for _, f in { info, barra, esticar, sair } do
+for _, f in { info, barra, esticar, sair, boosts } do
 	table.insert(escalas, novo("UIScale", {}, f))
 end
 local desceCamera = Vector3.zero
@@ -129,16 +142,20 @@ local function ajustar()
 	local m = if game:GetService("GuiService"):IsTenFootInterface() then tela.Y * 0.04 else 14
 	if toque then
 		-- polegar direito estica, esquerdo sai; o meio fica livre para ver a perna
-		info.AnchorPoint, info.Position = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 66 * s + 8)
+		info.AnchorPoint, info.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -m - 36 * s) -- embaixo, longe do placar
 		barra.Position = UDim2.new(0.5, 0, 1, -m)
+		resumo.Position = UDim2.fromOffset(-85, -26)
 		esticar.AnchorPoint, esticar.Position, esticar.Size = Vector2.new(1, 0.5), UDim2.new(1, -16, 0.43, 0), UDim2.fromOffset(230, 104)
 		sair.AnchorPoint, sair.Position = Vector2.new(0, 0.5), UDim2.new(0, 16, 0.43, 0)
-		desceCamera = Vector3.new(0, -1.6, 0)
+		boosts.AnchorPoint, boosts.Position = Vector2.new(0, 0.5), UDim2.new(0, 16, 0.43, -104 * s)
+		desceCamera = Vector3.new(0, -0.9, 0)
 	else
 		info.AnchorPoint, info.Position = Vector2.new(0.5, 1), UDim2.new(0.5, 0, 1, -m - 146 * s)
 		barra.Position = UDim2.new(0.5, 0, 1, -m - 106 * s)
+		resumo.Position = UDim2.fromOffset(-85, -28)
 		esticar.AnchorPoint, esticar.Position, esticar.Size = Vector2.new(0, 1), UDim2.new(0.5, -235 * s, 1, -m), UDim2.fromOffset(330, 88)
 		sair.AnchorPoint, sair.Position = Vector2.new(1, 1), UDim2.new(0.5, 235 * s, 1, -m)
+		boosts.AnchorPoint, boosts.Position = Vector2.new(0, 1), UDim2.new(0.5, 249 * s, 1, -m)
 		desceCamera = Vector3.new(0, -2.6, 0)
 	end
 end
@@ -156,6 +173,10 @@ local function atualizarCarga()
 	local id = jogador:GetAttribute("Craque")
 	local craque = if id then Config.craque(id) else nil
 	nomeCarga.Text = `{carga.nome} {C.numero(carga.kg)} KG  •  FORÇA x{C.numero(carga.vezes)}` .. (if craque then `  •  CRAQUE x{C.numero(Config.treinoCraque(craque))}` else "")
+	local boost = Boosts.vezes(jogador, "Treino")
+	if boost > 1 then
+		nomeCarga.Text ..= `  •  BOOST x{boost}`
+	end
 	nomeCarga.TextColor3 = carga.peso:Lerp(BRANCO, 0.35)
 	local melhor = C.melhorCarga(carga.campo, poder)
 	local proxima = C.Cargas[melhor + 1]
@@ -173,6 +194,23 @@ local function atualizarCarga()
 end
 jogador:GetAttributeChangedSignal("Poder"):Connect(atualizarCarga)
 jogador:GetAttributeChangedSignal("Craque"):Connect(atualizarCarga)
+jogador:GetAttributeChangedSignal("BoostTreino"):Connect(atualizarCarga)
+jogador:GetAttributeChangedSignal("BoostTudo"):Connect(atualizarCarga)
+
+-- acertos seguidos sao so enfeite: quem dobra a repeticao e o servidor, sempre por x2
+local reps, ganhoTotal, seguidos, acertou = 0, 0, 0, false
+local function mostrarResumo()
+	local s = `REPETIÇÕES {reps}  •  +{Areas.curto(ganhoTotal)} DE PODER`
+	if seguidos >= 2 then
+		s ..= `  •  <font color="#46EB78">{seguidos} SEGUIDOS!</font>`
+	end
+	resumo.Text = s
+end
+local function zerarResumo()
+	reps, ganhoTotal, seguidos, acertou = 0, 0, 0, false
+	mostrarResumo()
+end
+zerarResumo()
 
 -- numero que sobe do pe
 local function numero(t, cor, tamanho)
@@ -198,7 +236,7 @@ novo("InputBinding", { Name = "Toque", UIButton = esticar }, acaoEsticar)
 local tentou = -1 -- repeticao em que ja tocou: so uma chance de PERFEITO em cada
 acaoEsticar.Pressed:Connect(function()
 	local v = minhaCadeira(todas)
-	if not v then
+	if not v or Passes.ativo(jogador, "PasseTreinoPerfeito") then
 		return
 	end
 	local t = v:tempo()
@@ -225,6 +263,13 @@ local function levantar()
 end
 UserInputService.JumpRequest:Connect(levantar) -- pular tambem levanta
 sair.Activated:Connect(levantar)
+boosts.Activated:Connect(function() -- o treino continua sozinho com a janela aberta
+	local tela = jogador.PlayerGui:FindFirstChild("ChuteDeAura")
+	local janela = tela and tela:FindFirstChild("Janela_boosts")
+	if janela then
+		janela.Visible = true
+	end
+end)
 
 -- o botao TREINAR leva ate a cadeira mais pesada que o jogador aguenta
 acaoTreinar.Pressed:Connect(function()
@@ -236,11 +281,26 @@ end)
 
 remoto.OnClientEvent:Connect(function(tipo, valor)
 	if tipo == "Rep" then
+		if not acertou then
+			seguidos = 0 -- a repeticao que acabou passou sem acerto no verde
+		end
+		acertou = false
+		reps += 1
+		ganhoTotal += valor
+		mostrarResumo()
 		numero("+" .. C.numero(valor), BRANCO, 28)
 	elseif tipo == "Perfeito" then
 		numero("+" .. C.numero(valor), VERDE, 38)
-		avisar("PERFEITO!", VERDE, 0.6)
-		tocar("perfeito", 1.3)
+		acertou = true
+		seguidos += 1
+		ganhoTotal += valor
+		mostrarResumo()
+		avisar(if seguidos >= 2 then `PERFEITO! {seguidos} SEGUIDOS` else "PERFEITO!", if seguidos >= 5 then OURO else VERDE, 0.6)
+		tocar("perfeito", math.min(0.95 + seguidos * 0.04, 1.19)) -- sobe de tom a cada acerto seguido
+		local v = minhaCadeira(todas)
+		if v then
+			v:festejar(seguidos)
+		end
 		local pe = jogador.Character and (jogador.Character:FindFirstChild("RightFoot") or jogador.Character:FindFirstChild("Right Leg"))
 		if pe then
 			Efeitos.particulas(pe.Position, VERDE, 14, 0.6, 14)
@@ -287,6 +347,9 @@ local function trocar()
 	elseif sentou then
 		soltarCamera()
 	end
+	if sim and not sentou then
+		zerarResumo()
+	end
 	sentou = sim
 	gui.Enabled, quadro.Visible = sim, sim
 	contexto.Enabled = sim
@@ -314,18 +377,22 @@ local function trocar()
 		return
 	end
 	atualizarCarga()
-	-- mostra a perna e o peso de frente, um pouco de lado; depois a camera fica livre
+	-- mostra as pernas e a torre de frente, sem entrar na maquina vizinha; depois a camera fica livre
 	local s = v.assento.CFrame
 	local cam = workspace.CurrentCamera
 	jogador.CameraMaxZoomDistance = 13
 	jogador.CameraMinZoomDistance = 13
-	local olhar = CFrame.lookAt((s * CFrame.new(7.5, 4.5, -8)).Position, (s * CFrame.new(0, 1, 0)).Position)
+	local olhar = CFrame.lookAt((s * CFrame.new(3, 4.2, -11)).Position, (s * CFrame.new(-0.8, 1, 0)).Position)
+	cam.CameraType = Enum.CameraType.Scriptable -- no celular a camera padrao ignora o CFrame se nao for travada um instante
 	for _ = 1, 8 do -- insiste um pouco: a camera do jogo ainda esta acompanhando o corpo ate a cadeira
 		if not jogador:GetAttribute("NaCadeira") then
 			return -- ja saiu: soltarCamera cuidou de tudo
 		end
 		cam.CFrame = olhar
 		RunService.PreRender:Wait()
+	end
+	if jogador:GetAttribute("NaCadeira") then
+		cam.CameraType = Enum.CameraType.Custom
 	end
 	task.wait(0.2)
 	jogador.CameraMinZoomDistance, jogador.CameraMaxZoomDistance = ZOOM_MINIMO, ZOOM_MAXIMO
@@ -341,10 +408,13 @@ RunService.PreRender:Connect(function()
 	local v = minhaCadeira(todas)
 	local t = if v then v:tempo() else C.Ritmo
 	ponteiro.Position = UDim2.fromScale(math.clamp(t / C.Ritmo, 0, 1), 0.5)
+	feito.Size = UDim2.fromScale(math.clamp(t / C.Ritmo, 0, 1), 1)
 	local agora = v ~= nil and tentou ~= v.inicio and t >= C.PerfeitoDe and t <= C.PerfeitoAte
+	brilhoZona.Enabled = not agora
+	ponteiro.BackgroundColor3 = if agora then VERDE else BRANCO
 	local modo = UserInputService.PreferredInput
 	local tecla = if modo == Enum.PreferredInput.Touch then "" elseif modo == Enum.PreferredInput.Gamepad then " [X]" else " [Q]"
-	local t2 = if agora then "AGORA! x2" .. tecla else "TREINO AUTOMÁTICO\ntoque no verde: x2" .. tecla
+	local t2 = if Passes.ativo(jogador, "PasseTreinoPerfeito") then "TREINO PERFEITO\nx2 automático" elseif agora then "AGORA! x2" .. tecla else "TREINO AUTOMÁTICO\ntoque no verde: x2" .. tecla
 	if esticar.Text ~= t2 then
 		esticar.Text = t2
 		esticar.BackgroundColor3 = if agora then Color3.fromRGB(40, 185, 75) else Color3.fromRGB(30, 165, 235)

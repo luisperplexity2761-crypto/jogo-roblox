@@ -292,6 +292,7 @@ mapa.DescendantAdded:Connect(function(d)
 end)
 
 -- placares ---------------------------------------------------------
+local Passes = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAura"):WaitForChild("Passes"))
 local function atualizarTela()
 	local poder, max, moedas = jogador:GetAttribute("Poder") or 1, jogador:GetAttribute("AreaMax") or 1, jogador:GetAttribute("Moedas") or 0
 	poderTexto.Text = C.curto(poder)
@@ -310,13 +311,14 @@ local function atualizarTela()
 			b.BackgroundColor3 = if i == max + 1 and pode then VERDE else CINZA
 		end
 	end
+	poder = Passes.poderDoChute(jogador)
 	for i, l in placas do
 		local mais = not C.goleiroMaisForte(i, poder)
 		l.Text = if mais then "VOCÊ É MAIS FORTE!" else `VOCÊ TEM {C.curto(poder)}: TREINE!`
 		l.TextColor3 = if mais then Color3.fromRGB(110, 255, 150) else Color3.fromRGB(255, 125, 115)
 	end
 end
-for _, nome in { "Poder", "Moedas" } do
+for _, nome in { "Poder", "Moedas", "PasseForca", "BoostChute", "BoostTudo", "AuraEquipada" } do
 	jogador:GetAttributeChangedSignal(nome):Connect(atualizarTela)
 end
 jogador:GetAttributeChangedSignal("CampoEmCena"):Connect(function()
@@ -353,7 +355,62 @@ local function clarao(cor, forca, duracao)
 	animar(f, duracao or 0.5, { BackgroundTransparency = 1 })
 	task.delay((duracao or 0.5) + 0.08, g.Destroy, g)
 end
-local function revelar(id)
+-- O pedido de streaming pode acabar antes das arquibancadas chegarem.
+-- Confere os grupos do servidor e aquece só os recursos visuais do destino.
+local function prepararVista(id, esperado, centro, cameraAtiva)
+	local estado = { pronto = false, encerrado = false }
+	if workspace.StreamingEnabled then
+		task.spawn(function()
+			pcall(function() jogador:RequestStreamAroundAsync(centro, 5) end)
+		end)
+	end
+	task.spawn(function()
+		if not esperado or not esperado.Estadio then return end
+		local function verificar()
+			local destino = mapa:FindFirstChild("Campo"..id)
+			if not destino then return nil end
+			local recursos = {}
+			for nome, total in esperado do
+				local grupo = if nome == "Pista" then destino else destino:FindFirstChild(nome)
+				if not grupo then return nil end
+				local lista = if nome == "Pista" then grupo:GetChildren() else grupo:GetDescendants()
+				if #lista < total then return nil end
+				local n = 0
+				for _, p in lista do
+					if p:IsA("BasePart") then n += 1 end
+					if p:IsA("MeshPart") or p:IsA("SpecialMesh") or p:IsA("Decal") or p:IsA("ImageLabel") then
+						table.insert(recursos, p)
+					end
+				end
+				if n < total then return nil end
+			end
+			return recursos
+		end
+		local limite = os.clock() + 10
+		while not estado.encerrado and cameraAtiva() and os.clock() < limite do
+			local recursos = verificar()
+			if recursos then
+				local completo = true
+				local ok = pcall(function()
+					game:GetService("ContentProvider"):PreloadAsync(recursos, function(_, status)
+						if status ~= Enum.AssetFetchStatus.Success then completo = false end
+					end)
+				end)
+				if not ok or not completo then return end
+				RunService.RenderStepped:Wait()
+				RunService.RenderStepped:Wait()
+				if verificar() then
+					estado.pronto = true
+					return
+				end
+			end
+			task.wait(0.16)
+		end
+	end)
+	return estado
+end
+
+local function revelar(id, esperado)
 	if emCena then return end
 	emCena = true
 	painelBloco.Visible = false
@@ -388,8 +445,8 @@ local function revelar(id)
 		cam.CameraType = Enum.CameraType.Scriptable
 		if workspace.StreamingEnabled then
 			task.spawn(function() pcall(function() jogador:RequestStreamAroundAsync(portao, 1.5) end) end)
-			task.spawn(function() pcall(function() jogador:RequestStreamAroundAsync(centro, 3.5) end) end)
 		end
+		local vista = prepararVista(id, esperado, centro, raiz)
 
 		-- Tarjas cinematograficas + carimbo do mundo novo
 		cenaGui = novo("ScreenGui", { Name = "CenaAberturaMapa", IgnoreGuiInset = true, DisplayOrder = 55, ResetOnSpawn = false }, jogador.PlayerGui)
@@ -544,21 +601,63 @@ local function revelar(id)
 
 		CadeadoPortal.encerrarCena(id, jogador:GetAttribute("AreaMax") or id, jogador:GetAttribute("CampoEmCena"), revelada)
 
-		-- FASE 5 (2.34s): Sobrevoo Crane-Shot 3D continuo no Novo Mapa + Carimbo UIverse!
-		local craneInicio = centro + Vector3.new(-135, 165 / aspecto, 250)
-		local craneFim = campo + Vector3.new(-18, 44 / aspecto, 134)
-		local alvoInicio = centro + Vector3.new(0, 8, -10)
+		-- FASE 5: só revela a vista panorâmica com o estádio no aparelho.
+		local cortina = novo("Frame", {
+			Size = UDim2.fromScale(1, 1), BorderSizePixel = 0, ZIndex = 8,
+			BackgroundColor3 = if calmo then ESCURO:Lerp(a.cor, 0.18) else a.cor:Lerp(BRANCO, 0.35),
+		}, cenaGui)
+		-- A câmera já está no destino quando o céu local troca por trás da transição.
+		local craneInicio = centro + Vector3.new(-86, 196 / aspecto, 220)
+		local alvoInicio = centro + Vector3.new(0, 9, -12)
+		posicionarCam(craneInicio, alvoInicio, 68, 0, 0)
+		local limiteVista = os.clock() + 5.5
+		local espera = os.clock()
+		local titulo
+		while (not vista.pronto or os.clock() - espera < 0.12) and os.clock() < limiteVista do
+			if not raiz() then return end
+			if not titulo and os.clock() - espera > 0.22 then
+				animar(cortina, 0.5, {BackgroundColor3 = ESCURO:Lerp(a.cor, 0.18)})
+				titulo = texto(cortina, {
+					ZIndex = 9, AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.49),
+					Size = UDim2.fromScale(0.7,0.068), FontFace = IMPACTO, TextScaled = true,
+					Text = maiusculas(a.nome),
+				}, 3)
+				local faixa = novo("Frame", {
+					ZIndex = 9, AnchorPoint = Vector2.new(0.5,0.5), Position = UDim2.fromScale(0.5,0.56),
+					Size = UDim2.fromScale(0.02,0.005), BackgroundColor3 = a.cor, BorderSizePixel = 0,
+				}, cortina)
+				animar(faixa, 4.8, {Size=UDim2.fromScale(0.42,0.005)}, Enum.EasingStyle.Sine)
+			end
+			RunService.RenderStepped:Wait()
+		end
+		vista.encerrado = true
+		-- Em conexão lenta, evita expor o mapa vazio e reencontra o jogador.
+		local panoramica = vista.pronto
+		if not panoramica and (not raiz() or C.areaEm(raiz().Position) ~= id) then return end
+		local craneFim = campo + Vector3.new(-14, 48 / aspecto, 130)
 		local alvoFim = campo + Vector3.new(0, 6, -55)
+		local duracao = 2.55
+		if not panoramica then
+			local chegada = raiz().Position
+			craneInicio, craneFim = chegada + Vector3.new(-6,11,22), chegada + Vector3.new(-2,8,18)
+			alvoInicio, alvoFim = chegada + Vector3.new(0,2,-4), chegada + Vector3.new(0,2,-4)
+			duracao = 1.1
+		end
+		posicionarCam(craneInicio, alvoInicio, 68, 0, 0)
+		RunService.RenderStepped:Wait()
+		if not raiz() then return end
+		for _, item in cortina:GetChildren() do item:Destroy() end
+		animar(cortina, 0.38, {BackgroundTransparency = 1})
 		local mostrouCarimbo = false
 		t = 0
-		while t < 2.34 do
+		while t < duracao do
 			t += RunService.RenderStepped:Wait()
 			if not raiz() then return end
-			local k = math.min(t / 2.34, 1)
+			local k = math.min(t / duracao, 1)
 			local s = TweenService:GetValue(k, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-			local arco = Vector3.new(math.sin(k * math.pi) * 26, math.sin(k * math.pi) * 14, 0)
-			posicionarCam(craneInicio:Lerp(craneFim, s) + arco, alvoInicio:Lerp(alvoFim, s), 72 - 10 * s, (1 - s) * 2.5, 0)
-			if not mostrouCarimbo and t >= 0.14 then
+			local arco = if panoramica and not calmo then Vector3.new(19, 12, 0)*math.sin(s*math.pi) else Vector3.zero
+			posicionarCam(craneInicio:Lerp(craneFim, s) + arco, alvoInicio:Lerp(alvoFim, s), 68 - 6*s, 0, 0)
+			if not mostrouCarimbo and t >= 0.22 then
 				mostrouCarimbo = true
 				carimbo.Visible = true
 				local sc = math.clamp(cam.ViewportSize.Y / 720, 0.55, 1.15)
@@ -622,7 +721,7 @@ remotos.Evento.OnClientEvent:Connect(function(tipo, d)
 	if tipo == "Aviso" then
 		avisar(d)
 	elseif tipo == "AreaAberta" then
-		revelar(d.area)
+		revelar(d.area, d.estadio)
 	end
 end)
 

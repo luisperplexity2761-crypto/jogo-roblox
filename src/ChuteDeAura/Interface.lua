@@ -4,6 +4,7 @@
 --   AbrirAreas e IrAoCampo: BindableEvents dos botoes Areas e Campo.
 --   atributo NasAreas = true: esconde o botao de chute a gol. atributo ListaAreas = true: esconde o menu.
 --   atributo JanelaAberta: esta tela avisa que ha uma janela aberta.
+--   AbrirAuras e atributo LojaAuras: ligacao com a loja de auras (StarterGui.LojaAuras).
 --   Interface.botao, FONTE e fator(altura): mesmo visual e tamanho para outras telas.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -15,6 +16,7 @@ local Album = require(script.Parent.Album)
 local V = require(script.Parent.ConfigVelocidade)
 local TelaExtra = require(script.Parent.TelaExtra)
 local Kit = require(script.Parent.Kit)
+local Passes = require(script.Parent.Passes)
 
 local Interface = {}
 
@@ -40,7 +42,9 @@ local ICONES = Kit.ICONES
 local CORES = Kit.CORES
 -- abas do alto e blocos da esquerda, na ordem em que aparecem
 local ABAS = {
+	{ id = "passes", nome = "PASSES", icone = "coroa", cor = Color3.fromRGB(240, 150, 20) },
 	{ id = "loja", nome = "LOJA", icone = "sacola", cor = Color3.fromRGB(214, 40, 58) },
+	{ id = "auras", nome = "AURAS", icone = "cristal", cor = Color3.fromRGB(150, 70, 235) },
 	{ id = "campo", nome = "CAMPO", icone = "casa", cor = Color3.fromRGB(80, 190, 45) },
 	{ id = "areas", nome = "ÁREAS", icone = "bandeira", cor = Color3.fromRGB(250, 155, 10) },
 }
@@ -49,7 +53,6 @@ local MENU = {
 	{ id = "time", nome = "Time", icone = "mochila", cor = "laranja" },
 	{ id = "renascer", nome = "Renascer", icone = "renascer", cor = "rosa" },
 	{ id = "premios", nome = "Prêmios", icone = "calendario", cor = "dourado" },
-	{ id = "eventos", nome = "Eventos", icone = "presente", cor = "roxo" },
 	{ id = "emotes", nome = "Emotes", icone = "rosto", cor = "limao" },
 	{ id = "ajuda", nome = "Ajuda", icone = "interrogacao", cor = "aco" },
 	{ id = "ajustes", nome = "Ajustes", icone = "engrenagem", cor = "cinza" },
@@ -61,6 +64,7 @@ local COMO_JOGAR = {
 	"4. Cada gol revela um craque. Quanto mais sorte, mais raro!",
 	"5. Goleiro mais forte que você sempre defende. Treine para passar dele!",
 	"6. Junte moedas para abrir novas áreas.",
+	"7. Gols, missões e tempo de jogo dão cristais. Troque por auras no botão AURAS!",
 }
 
 -- pecas basicas -----------------------------------------------------
@@ -169,7 +173,7 @@ function Interface.criar()
 		return f
 	end
 
-	-- sequencia, poder, aura e moedas no topo ------------------------------------
+	-- sequencia, poder, cristais e moedas no topo ------------------------------------
 	local placar = area({ Name = "Placar" })
 	novo("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 6), FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center }, placar)
 	local function linha(ordem, nomeIcone, largura, cores)
@@ -189,17 +193,11 @@ function Interface.criar()
 	ui.moedas, linhaMoedas = linha(4, "moeda", 170, CORES.verde)
 	ui.sequencia = linha(1, "fogo", 130)
 	local textoPoder, linhaPoder = linha(2, ESTILO.chuteira, 160)
-	local linhaAura
-	ui.aura, linhaAura = linha(3, "estrela", 330)
-	ui.aura.Size = UDim2.new(1, -58, 0, 28)
-	ui.aura.TextSize = 24
-	local trilho = novo("Frame", { Position = UDim2.fromOffset(60, 31), Size = UDim2.new(1, -66, 0, 9), BackgroundColor3 = ESTILO.contorno }, linhaAura)
-	canto(trilho, 5)
-	borda(trilho, 2)
-	ui.auraBarra = novo("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = Color3.fromRGB(110, 225, 255), BorderSizePixel = 0 }, trilho)
-	canto(ui.auraBarra, 5)
-	ui.auraMeta = texto(linhaAura, { Position = UDim2.fromOffset(60, 42), Size = UDim2.new(1, -60, 0, 22), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left })
-	linhaAura.Size = UDim2.fromOffset(330, 66)
+	local linhaCristais
+	ui.cristais, linhaCristais = linha(3, "cristal", 210)
+	ui.cristais.Size = UDim2.new(1, -58, 0, 34)
+	ui.auraNome = texto(linhaCristais, { Position = UDim2.fromOffset(60, 35), Size = UDim2.new(1, -60, 0, 22), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left }) -- aura em uso
+	linhaCristais.Size = UDim2.fromOffset(210, 66)
 	-- no PC e no console o dinheiro fica grande embaixo, como no kit; no celular ali fica o analogico, entao ele sobe
 	local caixa = area({ Name = "Dinheiro", AnchorPoint = Vector2.new(0, 1), Size = UDim2.fromOffset(380, 98) })
 	local metaArea = texto(caixa, { Position = UDim2.fromOffset(4, 68), Size = UDim2.new(1, 0, 0, 26), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left })
@@ -222,7 +220,7 @@ function Interface.criar()
 		task.delay(1.1, t.Destroy, t)
 	end
 	contador.Changed:Connect(function(v) ui.moedas.Text = Interface.curto(v) end)
-	function ui.atualizarPlacar(moedas, nivel, sequencia)
+	function ui.atualizarPlacar(moedas, cristais, sequencia, aura)
 		if alvoMoedas == nil then
 			contador.Value = moedas
 		elseif alvoMoedas ~= moedas then
@@ -234,8 +232,8 @@ function Interface.criar()
 		end
 		alvoMoedas = moedas
 		ui.sequencia.Text = `{sequencia}x`
-		local aura = Config.Auras[nivel]
-		ui.aura.Text, ui.aura.TextColor3, ui.auraBarra.BackgroundColor3 = aura.nome, aura.cor, aura.cor
+		ui.cristais.Text = Interface.curto(cristais)
+		ui.auraNome.Text, ui.auraNome.TextColor3 = if aura then aura.nome else "Sem aura", if aura then aura.cores[1]:Lerp(BRANCO, 0.25) else Color3.fromRGB(200, 205, 220)
 	end
 
 	-- menu da esquerda ---------------------------------------------------
@@ -250,13 +248,13 @@ function Interface.criar()
 		end
 		botoesMenu[m.id] = b
 	end
-	local abas = area({ Name = "Abas", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(560, 66) })
+	local abas = area({ Name = "Abas", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(916, 66) })
 	novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder }, abas)
 	for i, a in ABAS do
-		local meio = i == 2 -- a do meio e um pouco maior
+		local meio = a.id == "campo" -- a principal e um pouco maior
 		botoesMenu[a.id] = Kit.botaoIcone(abas, { Name = a.id, LayoutOrder = i, Text = a.nome, Size = UDim2.fromOffset(if meio then 194 else 164, if meio then 64 else 56) }, a.cor, if meio then 28 else 24, a.icone)
 	end
-	Kit.etiqueta(botoesMenu.loja.Corpo, "TOP!", { Position = UDim2.fromOffset(-12, -9), Size = UDim2.fromOffset(50, 23), Rotation = -12, ZIndex = 3 })
+	Kit.etiqueta(botoesMenu.passes.Corpo, "TOP!", { Position = UDim2.fromOffset(-12, -9), Size = UDim2.fromOffset(50, 23), Rotation = -12, ZIndex = 3 })
 	botoesMenu.emotes.Activated:Connect(function()
 		local emotes = jogadorGui:FindFirstChild("EmoteMenu")
 		local alternar = emotes and emotes:FindFirstChild("Toggle")
@@ -277,6 +275,8 @@ function Interface.criar()
 	-- quem cuida das areas escuta estes dois avisos
 	local abrirAreas = novo("BindableEvent", { Name = "AbrirAreas" }, gui)
 	local irAoCampo = novo("BindableEvent", { Name = "IrAoCampo" }, gui)
+	local abrirAuras = novo("BindableEvent", { Name = "AbrirAuras" }, gui) -- a loja de auras (StarterGui.LojaAuras) escuta
+	botoesMenu.auras.Activated:Connect(function() abrirAuras:Fire() end)
 	botoesMenu.areas.Activated:Connect(function() abrirAreas:Fire() end)
 	botoesMenu.campo.Activated:Connect(function() irAoCampo:Fire() end)
 	local dicaMenu = novo("ImageLabel", { Name = "DicaControle", BackgroundTransparency = 1, Size = UDim2.fromOffset(44, 44), Visible = false }, gui)
@@ -528,35 +528,66 @@ function Interface.criar()
 		botaoChuteira.Activated:Connect(function()
 			script.Parent.Remotos:WaitForChild("Extras"):FireServer("Chuteira")
 		end)
-		-- game passes: so aparecem quando tiverem id no modulo Passes
-		local gradePasses = nil
-		for i, passe in require(script.Parent.Passes) do
-			if passe.id > 0 then
-				gradePasses = gradePasses or gradeDeProdutos(loja, 10, "PASSES")
-				local b = produto(gradePasses, i, passe.icone, `{passe.nome}\n{passe.texto}`, CORES.dourado)
-				local preco = nil -- o preco vem do Roblox, para nunca ficar diferente do real
-				local function pintar()
-					local tem = jogador:GetAttribute(passe.atributo) == true
-					b.Text = if tem then "É SEU!" elseif preco then `COMPRAR\n{preco} Robux` else "COMPRAR"
-					b.BackgroundColor3 = if tem then CINZA else VERDE
+	end
+
+	-- game passes: a lista esta no modulo Passes. Sem numero (id = 0) so aparece no Studio, para testar
+	do
+		local jogador, Marketplace = Players.LocalPlayer, game:GetService("MarketplaceService")
+		local estudio = game:GetService("RunService"):IsStudio()
+		local ROXO, AZUL = Color3.fromRGB(150, 70, 235), Color3.fromRGB(30, 125, 235)
+		local areaPasses, passes = janela("passes", "PASSES", "coroa", CORES.dourado)
+		local aviso = Kit.placa(passes, CORES.carta, { Name = "Aviso", LayoutOrder = 1, Size = UDim2.new(1, -10, 0, 74) }, { studs = 0.85, raio = 10 })
+		texto(aviso, { Position = UDim2.fromOffset(16, 4), Size = UDim2.new(1, -240, 1, -8), TextSize = 18, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = "Compre uma vez, é seu para sempre. Passes de sorte e força mudam as suas chances." })
+		local verChances = botao(aviso, { Name = "VerChances", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(200, 52), Text = "VER CHANCES" }, AZUL, 20)
+		verChances.Activated:Connect(function() ui.abrirPainel(true) end)
+		local grade = gradeDeProdutos(passes, 2, "VANTAGENS PARA SEMPRE")
+		for i, passe in Passes.Lista do
+			if passe.id == 0 and not estudio then
+				continue
+			end
+			local b, _, cartao = produto(grade, i, passe.icone, `{passe.nome}\n{passe.texto}`, CORES[passe.cor])
+			cartao.Name = passe.atributo
+			local preco = nil -- o preco vem do Roblox, para nunca ficar diferente do real
+			local function pintar()
+				local tem = Passes.tem(jogador, passe.atributo)
+				if tem and passe.alternar then
+					local ligado = Passes.ativo(jogador, passe.atributo)
+					b.Text, b.BackgroundColor3 = if ligado then "LIGADO" else "DESLIGADO", if ligado then AZUL else VERMELHO
+				elseif tem then
+					b.Text, b.BackgroundColor3 = "É SEU!", CINZA
+				elseif passe.id == 0 then
+					b.Text, b.BackgroundColor3 = `TESTAR\n({passe.preco} Robux)`, ROXO
+				elseif passe.sorte and jogador:GetAttribute("SorteLiberada") ~= true then
+					b.Text, b.BackgroundColor3 = "INDISPONÍVEL\nNA SUA REGIÃO", CINZA
+				else
+					b.Text, b.BackgroundColor3 = if preco then `COMPRAR\n{preco} Robux` else "COMPRAR", VERDE
 				end
-				jogador:GetAttributeChangedSignal(passe.atributo):Connect(pintar)
-				pintar()
+			end
+			for _, nome in { passe.atributo, passe.atributo .. "Off", "SorteLiberada" } do
+				jogador:GetAttributeChangedSignal(nome):Connect(pintar)
+			end
+			pintar()
+			if passe.id > 0 then
 				task.spawn(function()
 					local ok, info = pcall(function()
-						return game:GetService("MarketplaceService"):GetProductInfoAsync(passe.id, Enum.InfoType.GamePass)
+						return Marketplace:GetProductInfoAsync(passe.id, Enum.InfoType.GamePass)
 					end)
 					preco = if ok and info then info.PriceInRobux else nil
 					pintar()
 				end)
-				b.Activated:Connect(function()
-					if not jogador:GetAttribute(passe.atributo) then
-						game:GetService("MarketplaceService"):PromptGamePassPurchase(jogador, passe.id)
-					end
-				end)
 			end
+			b.Activated:Connect(function()
+				if Passes.tem(jogador, passe.atributo) or passe.id == 0 then
+					script.Parent.Remotos:WaitForChild("Extras"):FireServer("Passe", passe.atributo) -- liga/desliga (ou testa no Studio)
+				elseif not passe.sorte or jogador:GetAttribute("SorteLiberada") == true then
+					Marketplace:PromptGamePassPurchase(jogador, passe.id)
+				end
+			end)
 		end
+		areaPasses.Name = "Janela_passes"
 	end
+	-- boosts da tela de treino: quem abre e o botao da cadeira (ClienteCadeiras)
+	require(script.Parent.BoostsUI).iniciar(janela, gradeDeProdutos, produto, CORES, function() ui.abrirPainel(true) end)
 
 	-- boost de velocidade: o servidor (Velocidade) confere as moedas e o nivel
 	do
@@ -717,7 +748,8 @@ function Interface.criar()
 		local jogador = Players.LocalPlayer
 		local function atualizarAreas()
 			local moedas = jogador:GetAttribute("Moedas") or 0
-			textoPoder.Text = Areas.curto(jogador:GetAttribute("Poder") or 1)
+			local vezes = Passes.forca(jogador)
+			textoPoder.Text = Areas.curto(jogador:GetAttribute("Poder") or 1) .. (if vezes > 1 then ` x{vezes}` else "")
 			local proxima = Areas.Areas[(jogador:GetAttribute("AreaMax") or 1) + 1]
 			local pode = proxima ~= nil and moedas >= proxima.preco
 			alertaAreas.Visible = pode
@@ -730,7 +762,7 @@ function Interface.criar()
 			contaProxima.Text = parte
 			metaArea.Text = if proxima then `{proxima.nome}: {parte}` else "Todos os campos abertos!"
 		end
-		for _, nome in { "Poder", "AreaMax", "Moedas" } do
+		for _, nome in { "Poder", "AreaMax", "Moedas", "PasseForca", "BoostChute", "BoostTudo", "AuraEquipada" } do
 			jogador:GetAttributeChangedSignal(nome):Connect(atualizarAreas)
 		end
 		atualizarAreas()
@@ -772,12 +804,13 @@ function Interface.criar()
 	local function atualizarVisivel()
 		local aberta = janelaAberta()
 		-- ao carregar o chute, no voo e na revelacao a tela fica livre
-		local livre = aberta == nil and not gui:GetAttribute("ListaAreas")
+		local lojaAuras = gui:GetAttribute("LojaAuras") == true
+		local livre = aberta == nil and not lojaAuras and not gui:GetAttribute("ListaAreas")
 		menu.Visible = ui.chutar.Visible and not ui.barra.Visible and livre
 		abas.Visible, atalhos.Visible = menu.Visible, menu.Visible and not atalhosFora
 		Kit.desfocar("janela", aberta ~= nil)
 		baixo.Visible = livre and not gui:GetAttribute("NasAreas") -- nas areas vale o botao de chutar ovo
-		gui:SetAttribute("JanelaAberta", aberta ~= nil)
+		gui:SetAttribute("JanelaAberta", aberta ~= nil or lojaAuras)
 		dicaMenu.Visible = menu.Visible and noControle()
 		ctxMenu.Enabled = menu.Visible
 		ctxFechar.Enabled = aberta ~= nil or (GuiService.SelectedObject ~= nil and GuiService.SelectedObject:IsDescendantOf(gui))
@@ -821,6 +854,7 @@ function Interface.criar()
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(atualizarVisivel)
 	gui:GetAttributeChangedSignal("NasAreas"):Connect(atualizarVisivel)
 	gui:GetAttributeChangedSignal("ListaAreas"):Connect(atualizarVisivel)
+	gui:GetAttributeChangedSignal("LojaAuras"):Connect(atualizarVisivel)
 	ui.chutar:GetPropertyChangedSignal("Visible"):Connect(atualizarVisivel)
 	ui.barra:GetPropertyChangedSignal("Visible"):Connect(atualizarVisivel)
 	ui.setas:GetPropertyChangedSignal("Visible"):Connect(function()

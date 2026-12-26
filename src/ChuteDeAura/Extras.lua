@@ -3,14 +3,18 @@
 local Http = game:GetService("HttpService")
 local Marketplace = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
+local RunService = game:GetService("RunService")
 local pasta = game:GetService("ReplicatedStorage").ChuteDeAura
 local Config = require(pasta.Config)
 local P = require(pasta.Premios)
 local Passes = require(pasta.Passes)
+local Boosts = require(pasta.Boosts)
 local Codigos = require(script.Parent.Codigos)
+local Cristais = require(script.Parent.Parent:WaitForChild("SistemaAuras"):WaitForChild("Cristais"))
 
 local Extras = {}
-local jogadores, publicar
+local jogadores, publicar, salvarLogo
 local ultimo = {} -- player -> { [acao] = hora }
 local REPETICOES_GUIA = 3
 
@@ -39,6 +43,11 @@ function Extras.publicar(p, d)
 	p:SetAttribute("Chuteira", e.chuteira)
 	p:SetAttribute("SemConvites", e.ajustes.semConvites == true)
 	p:SetAttribute("GuiaFeito", e.guia)
+	for _, passe in Passes.Lista do
+		if passe.alternar then
+			p:SetAttribute(passe.atributo .. "Off", if e.desligados and e.desligados[passe.atributo] then true else nil)
+		end
+	end
 end
 
 -- soma no que o jogador fez hoje; so conta o que esta na lista do dia
@@ -80,20 +89,147 @@ function Extras.gol(p, d, info)
 	conferirGuia(p, d)
 end
 
-local function conferirPasses(p)
-	for _, passe in Passes do
-		if passe.id > 0 then
-			for tentativa = 1, 3 do
-				local ok, tem = pcall(Marketplace.UserOwnsGamePassAsync, Marketplace, p.UserId, passe.id)
-				if ok then
-					if tem then
-						p:SetAttribute(passe.atributo, true)
-					end
-					break
-				end
-				task.wait(tentativa * 2)
+-- GAME PASSES --------------------------------------------------------
+-- pergunta ao Roblox; devolve nil se ele nao respondeu
+local function possui(p, id)
+	local ok, r = pcall(Marketplace.GetPassOwnershipAsync, Marketplace, p, id)
+	if ok then
+		return r.Active == true
+	end
+	return nil
+end
+
+local function entregar(p, passe)
+	p:SetAttribute(passe.atributo, true)
+	if passe.pacote then
+		for _, outro in Passes.Lista do
+			if not outro.foraDoPacote then
+				p:SetAttribute(outro.atributo, true)
 			end
 		end
+	end
+	publicar(p)
+end
+
+local function conferirPasses(p)
+	for _, passe in Passes.Lista do
+		if passe.id > 0 then
+			task.spawn(function()
+				for tentativa = 1, 4 do
+					local tem = possui(p, passe.id)
+					if p.Parent ~= Players then
+						return
+					elseif tem then
+						entregar(p, passe)
+					end
+					if tem ~= nil then
+						return
+					end
+					task.wait(tentativa * 2)
+				end
+			end)
+		end
+	end
+end
+
+-- acabou de comprar (ou, no Studio, de testar): a aura de Robux ja entra em uso
+local function estrear(p, passe)
+	entregar(p, passe)
+	local d = jogadores[p]
+	if d and passe.atributo == "PasseAura" then
+		d.auraEquipada = "suprema"
+		publicar(p)
+		salvarLogo(p)
+	end
+	avisar(p, passe.nome .. " ativado. Obrigado!")
+end
+
+-- O aviso de compra passa pelo aparelho do jogador e pode ser falso: so vale o que o Roblox confirmar.
+-- aoConfirmar(p, passe) troca a entrega comum; os boosts usam
+local function comprou(p, passe, aoConfirmar)
+	for tentativa = 1, 6 do
+		if possui(p, passe.id) then
+			(aoConfirmar or estrear)(p, passe)
+			return
+		end
+		task.wait(tentativa)
+		if p.Parent ~= Players then
+			return
+		end
+	end
+end
+
+-- quem ja tem liga e desliga; no Studio, passe ainda sem numero entra de graca para testar
+local function mexerNoPasse(p, d, atributo)
+	local passe = if typeof(atributo) == "string" then Passes.achar(atributo) else nil
+	if not passe then
+		return
+	elseif not Passes.tem(p, passe.atributo) then
+		if passe.id == 0 and RunService:IsStudio() then
+			estrear(p, passe)
+		end
+	elseif passe.alternar then
+		local desligados = d.extras.desligados or {}
+		desligados[passe.atributo] = if desligados[passe.atributo] then nil else true
+		d.extras.desligados = desligados
+	end
+end
+
+-- BOOSTS da tela de treino: fica valendo o maior nivel comprado
+local function entregarBoost(p, tipo, nivel)
+	if nivel.vezes > (p:GetAttribute(tipo.atributo) or 1) then
+		p:SetAttribute(tipo.atributo, nivel.vezes)
+		publicar(p)
+	end
+end
+local function estrearBoost(p, tipo, nivel)
+	entregarBoost(p, tipo, nivel)
+	avisar(p, `Boost {tipo.nome} x{nivel.vezes} ativado. Obrigado!`)
+end
+-- do maior nivel para o menor: achou um comprado, os de baixo nao importam
+local function conferirBoosts(p)
+	for _, tipo in Boosts.Tipos do
+		task.spawn(function()
+			for i = #tipo.niveis, 1, -1 do
+				local nivel = tipo.niveis[i]
+				if nivel.id > 0 then
+					local tem = nil
+					for tentativa = 1, 4 do
+						tem = possui(p, nivel.id)
+						if p.Parent ~= Players then
+							return
+						elseif tem ~= nil then
+							break
+						end
+						task.wait(tentativa * 2)
+					end
+					if tem then
+						entregarBoost(p, tipo, nivel)
+						return
+					end
+				end
+			end
+		end)
+	end
+end
+-- so no Studio: nivel ainda sem numero entra de graca, na ordem, para testar
+local function testarBoost(p, id)
+	local tipo = if typeof(id) == "string" then Boosts.achar(id) else nil
+	local nivel = tipo and Boosts.proximo(p, tipo)
+	if nivel and nivel.id == 0 and RunService:IsStudio() then
+		estrearBoost(p, tipo, nivel)
+	end
+end
+
+-- alguns paises proibem vender sorte: na duvida, trata como proibido
+local function conferirRegras(p)
+	for tentativa = 1, 3 do
+		local ok, regras = pcall(PolicyService.GetPolicyInfoForPlayerAsync, PolicyService, p)
+		if ok then
+			p:SetAttribute("SorteLiberada", regras.ArePaidRandomItemsRestricted == false)
+			return
+		end
+		task.wait(tentativa * 2)
 	end
 end
 
@@ -110,13 +246,15 @@ function Extras.entrar(p, d)
 		end
 	end)
 	task.spawn(conferirPasses, p)
+	conferirBoosts(p)
+	task.spawn(conferirRegras, p)
 end
 
-local function pagar(p, d, base, aura)
-	local moedas = P.moedas(base, p:GetAttribute("AreaMax") or 1)
+local function pagar(p, d, base, cristais)
+	local vezes = if Passes.tem(p, "PassePremios") then 2 else 1
+	local moedas = P.moedas(base, p:GetAttribute("AreaMax") or 1) * vezes
 	d.moedas += moedas
-	d.aura += aura
-	return moedas
+	return moedas, Cristais.somar(d, cristais * vezes)
 end
 
 local acoes = {}
@@ -128,11 +266,11 @@ function acoes.Diario(p, d)
 	end
 	local premio = P.Dias[serie]
 	e.dia, e.serie = hoje(), serie
-	local moedas = pagar(p, d, premio.moedas, premio.aura)
+	local moedas, cristais = pagar(p, d, premio.moedas, premio.cristais)
 	if premio.garantia then
 		d.semEpico = Config.GarantiaEpico - 1
 	end
-	return `Dia {serie}: +{moedas} moedas e +{premio.aura} de aura!` .. (if premio.garantia then " Próximo gol: Épico ou melhor!" else "")
+	return `Dia {serie}: +{moedas} moedas e +{cristais} cristais!` .. (if premio.garantia then " Próximo gol: Épico ou melhor!" else "")
 end
 
 function acoes.Missao(p, d, id)
@@ -143,7 +281,8 @@ function acoes.Missao(p, d, id)
 		return nil
 	end
 	m.pegas[id] = true
-	return `Missão completa: +{pagar(p, d, missao.moedas, 10)} moedas e +10 de aura!`
+	local moedas, cristais = pagar(p, d, missao.moedas, Cristais.Missao)
+	return `Missão completa: +{moedas} moedas e +{cristais} cristais!`
 end
 
 function acoes.Codigo(p, d, texto)
@@ -158,13 +297,14 @@ function acoes.Codigo(p, d, texto)
 		return "Você já usou esse código."
 	end
 	d.extras.codigos[codigo] = true
-	return `Código aceito: +{pagar(p, d, premio.moedas, premio.aura)} moedas e +{premio.aura} de aura!`
+	local moedas, cristais = pagar(p, d, premio.moedas, premio.cristais)
+	return `Código aceito: +{moedas} moedas e +{cristais} cristais!`
 end
 
-local INTERVALO = { Diario = 0.5, Missao = 0.3, Codigo = 1.5, Chuteira = 0.15, Ajustes = 0.8 }
+local INTERVALO = { Diario = 0.5, Missao = 0.3, Codigo = 1.5, Chuteira = 0.15, Ajustes = 0.8, Passe = 0.3, Boost = 0.3 }
 
-function Extras.iniciar(lista, aoMudar)
-	jogadores, publicar = lista, aoMudar
+function Extras.iniciar(lista, aoMudar, adiantarSalvar)
+	jogadores, publicar, salvarLogo = lista, aoMudar, adiantarSalvar
 	local remoto = Instance.new("RemoteEvent")
 	remoto.Name = "Extras"
 	remoto.Parent = pasta.Remotos
@@ -184,6 +324,10 @@ function Extras.iniciar(lista, aoMudar)
 			d.extras.ajustes = P.limparAjustes(valor)
 			p:SetAttribute("SemConvites", d.extras.ajustes.semConvites == true)
 			return
+		elseif acao == "Passe" then
+			mexerNoPasse(p, d, valor)
+		elseif acao == "Boost" then
+			testarBoost(p, valor)
 		elseif acao == "Chuteira" then
 			local nivel = d.extras.chuteira
 			local custo = Config.custoChuteira(nivel)
@@ -210,11 +354,24 @@ function Extras.iniciar(lista, aoMudar)
 		Extras.publicar(p, d)
 		publicar(p)
 	end)
-	Marketplace.PromptGamePassPurchaseFinished:Connect(function(p, id, comprou)
-		for _, passe in Passes do
-			if comprou and passe.id > 0 and passe.id == id then
-				p:SetAttribute(passe.atributo, true)
-				avisar(p, passe.nome .. " ativado. Obrigado!")
+	local conferindo = {}
+	Marketplace.PromptGamePassPurchaseFinished:Connect(function(p, id, disseQueComprou)
+		for _, passe in Passes.Lista do
+			local chave = `{p.UserId}/{passe.atributo}`
+			if disseQueComprou and passe.id > 0 and passe.id == id and not Passes.tem(p, passe.atributo) and not conferindo[chave] then
+				conferindo[chave] = true
+				comprou(p, passe)
+				conferindo[chave] = nil
+			end
+		end
+		for _, tipo in Boosts.Tipos do
+			for _, nivel in tipo.niveis do
+				local chave = `{p.UserId}/{tipo.atributo}/{nivel.vezes}`
+				if disseQueComprou and nivel.id > 0 and nivel.id == id and not conferindo[chave] then
+					conferindo[chave] = true
+					comprou(p, nivel, function() estrearBoost(p, tipo, nivel) end)
+					conferindo[chave] = nil
+				end
 			end
 		end
 	end)
