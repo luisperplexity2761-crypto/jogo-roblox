@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 28-vender-repetidos
-ETAPA: entrega v1
-ATUALIZADO: 2026-12-26 por Claude (faltam as badges; ao publicar, reiniciar todos os servidores; 17 a 27 com o Luis)
+VEZ: CLAUDE
+TAREFA: 29-passes-da-loja
+ETAPA: tarefa
+ATUALIZADO: 2026-12-26 por Claude (criando 12 passes; 17 a 28 com o Luis, faltam as badges)
