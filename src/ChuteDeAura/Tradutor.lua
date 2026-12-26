@@ -131,6 +131,7 @@ end
 
 -- os textos do jogo se repetem muito; guardar os prontos evita refazer a conta
 local prontos, quantos = {}, 0
+local inversos = {} -- texto pronto -> original
 function M.traduzir(s: string, lingua: string?): string
 	local l = lingua or M.idioma()
 	if l == ORIGINAL then
@@ -140,13 +141,21 @@ function M.traduzir(s: string, lingua: string?): string
 	local r = prontos[chave]
 	if not r then
 		if quantos >= 3000 then
-			prontos, quantos = {}, 0
+			prontos, quantos, inversos = {}, 0, {}
 		end
 		r = traduzir(s, l, 0)
 		prontos[chave] = r
+		if r ~= s then
+			inversos[r] = s
+		end
 		quantos += 1
 	end
 	return r
+end
+
+-- os botões do Kit copiam para o Rotulo o texto já traduzido: volta ao original para não traduzir duas vezes
+local function fonte(s: string): string
+	return if D[s] then s else inversos[s] or s
 end
 
 local originais, escritos = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
@@ -180,10 +189,10 @@ local function observar(obj)
 	originais[obj], escritos[obj] = {}, {}
 	obj.AutoLocalize = false
 	for _, prop in props do
-		originais[obj][prop] = obj[prop]
+		originais[obj][prop] = fonte(obj[prop])
 		obj:GetPropertyChangedSignal(prop):Connect(function()
 			if obj[prop] ~= escritos[obj][prop] then
-				originais[obj][prop] = obj[prop]
+				originais[obj][prop] = fonte(obj[prop])
 				aplicar(obj, prop)
 			end
 		end)
