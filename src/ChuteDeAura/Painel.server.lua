@@ -40,6 +40,7 @@ local QUANTIDADE_MAXIMA = 9999 -- copias de um mesmo craque
 local ADMINS: { [number]: boolean } = {
 	[1641368595] = true, -- nathan2445677
 	[689553353] = true, -- roblox_user_689553353
+	[9782896657] = true, -- Dkzn33
 }
 
 local function ehDono(player: Player): boolean
