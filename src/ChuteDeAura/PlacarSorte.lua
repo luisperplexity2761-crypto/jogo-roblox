@@ -87,7 +87,7 @@ function PlacarSorte.passos(umEm, ordem, tempo)
 	end
 	table.insert(lista, { n = umEm, cor = corUmEm(umEm) })
 	-- o ultimo numero precisa de tempo para ser lido
-	local de, ate = 0.35, tempo - 0.9
+	local de, ate = 0.2, tempo - math.min(0.27 * tempo, 0.9)
 	for i, p in lista do
 		p.t = if #lista == 1 then de else de + (ate - de) * ((i - 1) / (#lista - 1)) ^ 1.15
 	end

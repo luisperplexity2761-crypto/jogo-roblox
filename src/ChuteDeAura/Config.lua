@@ -264,7 +264,7 @@ end
 -- depois que o ovo abre: silhueta preta com o "1 em X" subindo, antes de mostrar o craque
 -- >>> AJUSTE AQUI <<< segundos, do Comum ao Secreto: maior = mais lento
 function Config.tempoSilhueta(ordem: number): number
-	return ({ 3, 3.8, 4.6, 5.4, 6.2, 7 })[ordem] or 3
+	return ({ 2.1, 3, 3.5, 4, 6, 7 })[ordem] or 2.1
 end
 
 function Config.craque(id: string): Craque?
