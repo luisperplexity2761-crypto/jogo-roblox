@@ -16,6 +16,7 @@
 - Treinar fora do jogo (ganho offline): fica para depois. Não burlar a desconexão de 20 minutos do Roblox.
 - **Menu de comemorações (emotes):** kit da UIverse adaptado, no botão do topo ou na tecla B. Os 17 emotes estão grátis; vender VIP ainda não foi decidido.
 - **Ganhar o craque:** roleta de silhuetas que freia e para no craque, mostrando só a raridade (Comum a Secreto). Sem a contagem "1 em X". Números em `RoletaCraque`.
+- **Céu pintado:** fundo 2D no estilo dos vídeos do Ricks (céu azul limpo, nuvens fofas, montanhas em camadas, cidade e mar). Pronto no Campinho; os outros mundos esperam o Luis aprovar. Arte e cores em `assets/ceu/pintar_ceu.py`.
 - **Painel do dono:** o dono e as contas liberadas em `ADMINS` (script `Painel`) mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")
