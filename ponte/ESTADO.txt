@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 23-linguas
 ETAPA: entrega v1
-ATUALIZADO: 2026-12-26 por Claude (falta testar jogando; 17 a 22 esperam a aprovacao do Luis)
+ATUALIZADO: 2026-12-26 por Claude (23 falta testar jogando; a sessao dos boosts pode pegar a vez; 17 a 22 com o Luis)
