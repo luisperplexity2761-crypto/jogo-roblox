@@ -161,6 +161,19 @@ local function devolverCamera()
 	c.CameraType = Enum.CameraType.Custom
 	c.FieldOfView = fovCampo
 end
+-- sem chute nem cena, camera presa e imovel e defeito: devolve ao jogador.
+-- (as ferramentas de teste do Studio prendem a camera se rodam durante o fim do chute)
+local CAMERA_PRESA = 1 -- segundos parada antes de devolver
+local presaDesde, presaEm = nil, nil
+local function soltarCameraPresa()
+	local c = cam()
+	if estado ~= "livre" or c.CameraType ~= Enum.CameraType.Scriptable
+		or jogador.PlayerGui:FindFirstChild("CenaAberturaMapa") or c.CFrame ~= presaEm then
+		presaDesde, presaEm = os.clock(), c.CFrame
+	elseif os.clock() - presaDesde > CAMERA_PRESA then
+		devolverCamera()
+	end
+end
 
 local passoSalvo
 local function travar(sim)
@@ -1104,6 +1117,7 @@ RunService.RenderStepped:Connect(function(dt)
 			soltar()
 		end
 	end
+	soltarCameraPresa()
 	chutarSozinho()
 	local perto = noCirculo()
 	Ofertas.naBarra(perto and (estado == "livre" or estado == "carregando") and not ui.gui:GetAttribute("JanelaAberta") and not ui.gui:GetAttribute("ListaAreas") and not jogador:GetAttribute("MundoTreino"), estado == "carregando")
