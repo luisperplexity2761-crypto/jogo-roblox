@@ -6,8 +6,8 @@
 --   4,0 a 4,6: interrogacoes viram uma so, que cresce ate tomar a tela inteira
 --   4,6 a 5,5: entrada do estadio do campo atual vista de baixo + luzes se apagam
 --   5,5 a 6,1: breu total, o craque ja vem andando (so passos)
---   6,1 a 7,6: 4 lampadas acendem uma a uma (1a chuteiras, 2a pernas, 3a corpo e numero, 4a quase o rosto)
---   7,6 a 8,0: pausa curta no silencio; aos 8,0 s todos os refletores acendem e ele aparece por completo
+--   6,1 a 7,6: 4 arcos de luz acendem um a um atras dele; ele e uma silhueta inteira, toda preta
+--   7,6 a 8,0: ele para e a luz cresce; aos 8,0 s todos os refletores acendem e ele aparece por completo
 --   8,0 a 13,0: animacao propria de 5 segundos (uma diferente para cada secreto) + cartao logo no comeco
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
@@ -39,7 +39,7 @@ EntradaSecreto.Tempos = {
 	interrogacao = 4.6,
 	estadio = 5.5,
 	breu = 6.1,
-	lampadas = { 6.10, 6.48, 6.86, 7.24 },
+	lampadas = { 6.10, 6.52, 6.92, 7.28 },
 	pausa = 7.6,
 	revelacao = 8.0,
 	total = 13.0,
@@ -53,8 +53,8 @@ EntradaSecreto.Cena = {
 	portaoZ = -15, -- entrada do estadio (localChute.Z + 45)
 	chaoCampoY = 0.4,
 	chaoCirculoY = 0.66,
-	caminhadaDeZ = -6.5, -- dentro do portao
-	caminhadaAteZ = -21.0, -- na frente do portao, ja dentro do gramado
+	caminhadaDeZ = -5, -- dentro do portao
+	caminhadaAteZ = -20.0, -- na frente do portao, ja dentro do gramado
 	escalaCraque = 1.25,
 }
 
@@ -355,109 +355,136 @@ local function montarPortaoReserva(pai, area, xCampo, zPortao)
 	return m, luzLetreiro
 end
 
--- Corredor escuro da entrada + 4 lampadas que se acendem uma a uma.
--- Durante 4,6..5,5 s o invólucro da frente fica transparente para mostrar o portao real do estadio;
+-- Corredor escuro da entrada + 4 arcos de luz que acendem do fundo para a frente, sempre ATRAS do craque.
+-- Ele e so uma silhueta inteira contra a luz; quem ele e so aparece na explosao dos refletores.
+-- Durante 4,6..5,5 s o casulo da frente fica transparente para mostrar o portao real do estadio;
 -- no breu (5,5..8,0 s) ele fecha por completo para nenhuma luz do dia, ceu ou outro jogador vazar.
 local function montarCorredor(pai, xCampo, yChao, zPortao)
 	local m = novo("Model", { Name = "CorredorSecreto" }, pai)
-	local paredeCor = Color3.fromRGB(10, 12, 20)
-	local chaoCor = Color3.fromRGB(74, 82, 108) -- claro o bastante para a luz desenhar o contorno das chuteiras
+	local paredeCor = Color3.fromRGB(38, 44, 66)
+	local LUZ = Color3.fromRGB(205, 245, 255)
 	-- Tunel interno (atras do vao do portao: bloqueia as casinhas de fora na tomada 4,6..5,5 s)
 	pecaLocal(m, "FundoTunel", V(30, 22, 1.5), CFrame.new(xCampo, yChao + 10.5, zPortao + 16), PRETO)
-	pecaLocal(m, "TetoTunel", V(28, 1.5, 22), CFrame.new(xCampo, yChao + 17.8, zPortao + 5.5), paredeCor)
+	pecaLocal(m, "TetoTunel", V(28, 1.5, 22), CFrame.new(xCampo, yChao + 17.8, zPortao + 5.5), PRETO)
 	pecaLocal(m, "ParedeTunelE", V(1.5, 19, 22), CFrame.new(xCampo - 13.2, yChao + 9, zPortao + 5.5), paredeCor)
 	pecaLocal(m, "ParedeTunelD", V(1.5, 19, 22), CFrame.new(xCampo + 13.2, yChao + 9, zPortao + 5.5), paredeCor)
-	local piso = pecaLocal(m, "PisoTunel", V(25.5, 0.08, 30), CFrame.new(xCampo, yChao - 0.02, zPortao - 3.5), chaoCor) -- rente ao gramado: mais alto que isso esconde as chuteiras
+	-- rente ao gramado: mais alto que isso esconde as chuteiras
+	pecaLocal(m, "PisoTunel", V(29, 0.08, 52), CFrame.new(xCampo, yChao - 0.02, zPortao - 11), Color3.fromRGB(58, 66, 92))
 
-	-- Casulo que fecha o campo inteiro em volta da camera quando o disjuntor cai aos 5,5 s
+	-- Casulo que fecha o campo em volta da camera quando o disjuntor cai aos 5,5 s
 	local casulo = {}
 	table.insert(casulo, pecaLocal(m, "CasuloTeto", V(34, 1.5, 34), CFrame.new(xCampo, yChao + 17.8, zPortao - 21), PRETO, Enum.Material.SmoothPlastic, 1))
 	table.insert(casulo, pecaLocal(m, "CasuloEsq", V(1.5, 20, 34), CFrame.new(xCampo - 15.5, yChao + 9.5, zPortao - 21), PRETO, Enum.Material.SmoothPlastic, 1))
 	table.insert(casulo, pecaLocal(m, "CasuloDir", V(1.5, 20, 34), CFrame.new(xCampo + 15.5, yChao + 9.5, zPortao - 21), PRETO, Enum.Material.SmoothPlastic, 1))
 	table.insert(casulo, pecaLocal(m, "CasuloTrasCam", V(34, 20, 1.5), CFrame.new(xCampo, yChao + 9.5, zPortao - 37), PRETO, Enum.Material.SmoothPlastic, 1))
 
-	-- 4 luminarias no teto do corredor + feixes suaves de luz
-	local lampadas = {}
-	local zLampadas = { zPortao + 4.0, zPortao - 0.2, zPortao - 4.2, zPortao - 8.2 }
-	for i = 1, 4 do
-		local zl = zLampadas[i]
-		local suporte = pecaLocal(m, "SuporteLamp" .. i, V(4.6, 0.35, 1.1), CFrame.new(xCampo, yChao + 11.4, zl), Color3.fromRGB(22, 25, 38), Enum.Material.SmoothPlastic, 1)
-		local bulbo = pecaLocal(m, "BulboLamp" .. i, V(3.8, 0.18, 0.65), CFrame.new(xCampo, yChao + 11.2, zl), Color3.fromRGB(215, 245, 255), Enum.Material.Neon, 1)
-		local spot = novo("SpotLight", {
-			Face = Enum.NormalId.Bottom,
-			Angle = 52 + i * 4,
-			Brightness = 0,
-			Range = 20,
-			Color = Color3.fromRGB(215, 242, 255):Lerp(COR_SECRETO, 0.18),
-			Shadows = false,
-			Enabled = false,
-		}, bulbo)
-		-- Cone de nevoa de luz bem sutil para dar volume de cinema no escuro
-		local a0 = novo("Attachment", { Position = V(0, 0, 0) }, bulbo)
-		local chaoAlvo = pecaLocal(m, "AlvoLamp" .. i, V(0.5, 0.1, 0.5), CFrame.new(xCampo, yChao + 0.28, zl), PRETO, Enum.Material.SmoothPlastic, 1)
-		local a1 = novo("Attachment", { Position = V(0, 0, 0) }, chaoAlvo)
-		local feixe = novo("Beam", {
-			Attachment0 = a0,
-			Attachment1 = a1,
-			FaceCamera = true,
-			Width0 = 2.2,
-			Width1 = 7.4 + i * 0.6,
-			LightEmission = 1,
-			LightInfluence = 0,
-			Brightness = 0.8,
-			Color = ColorSequence.new(Color3.fromRGB(210, 245, 255), COR_SECRETO),
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 0.84),
-				NumberSequenceKeypoint.new(0.65, 0.94),
-				NumberSequenceKeypoint.new(1, 1),
-			}),
-			Enabled = false,
-		}, bulbo)
-		lampadas[i] = { suporte = suporte, bulbo = bulbo, spot = spot, feixe = feixe }
+	local arcos = {}
+	for i, z in { zPortao + 13, zPortao + 8.5, zPortao + 4, zPortao - 0.5 } do
+		local neons, feixes = {}, {}
+		local function neon(tam, x, y)
+			local p = pecaLocal(m, "Arco" .. i, tam, CFrame.new(xCampo + x, yChao + y, z), LUZ:Lerp(COR_SECRETO, 0.25), Enum.Material.Neon, 1)
+			table.insert(neons, p)
+			return p
+		end
+		neon(V(0.35, 11, 0.35), -7.6, 5.5)
+		neon(V(0.35, 11, 0.35), 7.6, 5.5)
+		local topo = neon(V(15.55, 0.35, 0.35), 0, 11)
+		-- cones de luz descendo do arco, com as bordas sumindo
+		for _, x in { -4.6, 4.6 } do
+			local a0 = novo("Attachment", { Position = V(x, 0, 0) }, topo)
+			local a1 = novo("Attachment", { Position = V(x * 1.35, -11, 0) }, topo)
+			table.insert(feixes, novo("Beam", {
+				Attachment0 = a0, Attachment1 = a1, FaceCamera = true, Segments = 1,
+				Width0 = 0.9, Width1 = 5.4, LightEmission = 1, LightInfluence = 0, Brightness = 1,
+				Color = ColorSequence.new(LUZ, COR_SECRETO),
+				Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.6, 0.9), NumberSequenceKeypoint.new(1, 1) }),
+				Enabled = false,
+			}, topo))
+		end
+		local luz = novo("PointLight", { Brightness = 0, Range = 22, Color = LUZ, Shadows = false, Enabled = false }, topo)
+		arcos[i] = { neons = neons, feixes = feixes, luz = luz }
 	end
+
+	-- Clarao redondo que anda logo atras dele: e o que recorta a silhueta
+	local halo = pecaLocal(m, "Halo", V(0.2, 0.2, 0.2), CFrame.new(xCampo, yChao + 3.4, zPortao), PRETO, Enum.Material.SmoothPlastic, 1)
+	local h0, h1 = novo("Attachment", { Position = V(0, -9, 0) }, halo), novo("Attachment", { Position = V(0, 9, 0) }, halo)
+	local brilho = novo("Beam", {
+		Attachment0 = h0, Attachment1 = h1, FaceCamera = true, Segments = 1, Width0 = 18, Width1 = 18,
+		Texture = T_PART .. "smoke_main.dds", Brightness = 2.5, TextureMode = Enum.TextureMode.Stretch, TextureLength = 1, TextureSpeed = 0,
+		LightEmission = 1, LightInfluence = 0, Color = ColorSequence.new(LUZ), Enabled = false,
+	}, halo)
+	-- raios girando atras dele: crescem a cada arco e explodem junto com a revelacao
+	local raios, roda = AberturaOvo.raios(halo.Position, COR_SECRETO:Lerp(LUZ, 0.5), 1, m)
+	local telaRaios = raios:FindFirstChildOfClass("BillboardGui")
+	telaRaios.Enabled = false
+	-- Nevoa rasteira e poeira no ar, para a luz ter onde bater
+	local chao = pecaLocal(m, "Nevoa", V(22, 0.2, 20), CFrame.new(xCampo, yChao + 0.5, zPortao + 1), PRETO, Enum.Material.SmoothPlastic, 1)
+	local nevoa = novo("ParticleEmitter", {
+		Texture = T_PART .. "smoke_main.dds", Rate = 16, Lifetime = NumberRange.new(1.6, 2.6), Speed = NumberRange.new(0.4, 1.2),
+		Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-12, 12), LightEmission = 0.6, LightInfluence = 0,
+		Color = ColorSequence.new(COR_SECRETO:Lerp(PRETO, 0.45)), Size = NumberSequence.new(4, 7),
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.86), NumberSequenceKeypoint.new(1, 1) }),
+		Enabled = false,
+	}, chao)
+	local ar = pecaLocal(m, "Poeira", V(16, 9, 18), CFrame.new(xCampo, yChao + 5, zPortao - 1), PRETO, Enum.Material.SmoothPlastic, 1)
+	local poeira = novo("ParticleEmitter", {
+		Texture = T_PART .. "sparkles_main.dds", Rate = 34, Lifetime = NumberRange.new(1.2, 2.2), Speed = NumberRange.new(0.2, 0.9),
+		SpreadAngle = Vector2.new(180, 180), LightEmission = 1, LightInfluence = 0, Color = ColorSequence.new(LUZ),
+		Size = NumberSequence.new(0.12), Enabled = false,
+		Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.3, 0.35), NumberSequenceKeypoint.new(1, 1) }),
+	}, ar)
 
 	local function fecharCasulo(sim)
-		local tr = if sim then 0 else 1
 		for _, p in casulo do
-			p.Transparency = tr
-		end
-		piso.Transparency = if sim then 0 else 0.15
-		for _, l in lampadas do
-			l.suporte.Transparency = tr
+			p.Transparency = if sim then 0 else 1
 		end
 	end
 
-	local function acenderLampada(i)
-		local l = lampadas[i]
-		if not l or l.acesa then
-			return
-		end
-		l.acesa = true
-		l.bulbo.Transparency = 0.08
-		l.spot.Enabled = true
-		l.spot.Brightness = 1.6 + i * 0.45
-		l.feixe.Enabled = true
-	end
-
-	-- Luz que anda na frente do craque: sem ela ele some no vao entre duas lampadas
-	local guia = pecaLocal(m, "LuzGuia", V(0.2, 0.2, 0.2), CFrame.new(xCampo, yChao + 1, zPortao), PRETO, Enum.Material.SmoothPlastic, 1)
-	local luzGuia = novo("PointLight", { Brightness = 0, Range = 11, Color = Color3.fromRGB(215, 242, 255), Shadows = false, Enabled = false }, guia)
-	local ALTURA_GUIA = { 1.1, 1.8, 2.8, 3.1 }
-	local FORCA_GUIA = { 1.5, 1.5, 1.6, 1.8 }
-	local function seguir(z, nivel)
-		luzGuia.Enabled = nivel > 0
-		if nivel > 0 then
-			guia.CFrame = CFrame.new(xCampo, yChao + ALTURA_GUIA[nivel], z - 4)
-			luzGuia.Brightness = FORCA_GUIA[nivel]
+	local acesoEm = {}
+	local function acender(i, agora)
+		acesoEm[i] = agora
+		if i == 1 then
+			brilho.Enabled, nevoa.Enabled, poeira.Enabled, telaRaios.Enabled = true, true, true, true
+			nevoa:Emit(14)
+			poeira:Emit(30)
 		end
 	end
 
-	return {
-		modelo = m,
-		seguir = seguir,
-		fecharCasulo = fecharCasulo,
-		acenderLampada = acenderLampada,
-	}
+	-- carga: 0 a 1 na pausa final, quando a luz cresce antes de explodir. Devolve a forca total (0 a 1).
+	local function atualizar(agora, zCraque, carga, calmo)
+		local soma = 0
+		for i, a in arcos do
+			local idade = acesoEm[i] and agora - acesoEm[i]
+			if idade then
+				-- lampada velha: acende, falha uma vez e firma
+				local f = if calmo then clamp(idade / 0.12, 0, 1) elseif idade < 0.05 then 1 elseif idade < 0.1 then 0.2 else 1 + 0.9 * math.exp(-9 * (idade - 0.1))
+				soma += math.min(f, 1)
+				for _, p in a.neons do
+					p.Transparency = 1 - clamp(f, 0, 1)
+				end
+				for _, b in a.feixes do
+					b.Enabled = true
+					b.Brightness = f * (1 + carga)
+				end
+				a.luz.Enabled = true
+				a.luz.Brightness = f * (1.3 + 1.6 * carga)
+			end
+		end
+		local forca = soma / 4
+		halo.CFrame = CFrame.new(xCampo, yChao + 3.4, zCraque + 3)
+		brilho.Transparency = NumberSequence.new(clamp(0.72 - 0.42 * forca - 0.25 * carga, 0.05, 1))
+		brilho.Width0 = 13 + 7 * forca + 6 * carga
+		brilho.Width1 = brilho.Width0
+		h0.Position, h1.Position = V(0, -brilho.Width0 / 2, 0), V(0, brilho.Width0 / 2, 0)
+		raios.CFrame = halo.CFrame + V(0, 0.4, 0.6)
+		local tamanho = 9 + 9 * forca + 16 * carga
+		telaRaios.Size = UDim2.fromScale(tamanho, tamanho)
+		telaRaios.Brightness = 0.5 + 0.7 * forca + 1.2 * carga
+		roda.Rotation = agora * 22 + carga * 40
+		return forca
+	end
+
+	return { modelo = m, fecharCasulo = fecharCasulo, acender = acender, atualizar = atualizar }
 end
 
 -- Guarda e devolve o estado completo de Lighting (compativel com MundosCeu e AmbienteVoo).
@@ -531,154 +558,47 @@ local function guardarLuz()
 	return salvo
 end
 
--- Prepara as faixas de revelacao por altura no proprio craque (garante breu real e revelacao exata em qualquer qualidade grafica):
---   nivel 0 = breu (invisivel / 100% preto)
---   nivel 1 = chuteiras
---   nivel 2 = pernas (meias, canelas e calcao)
---   nivel 3 = corpo, bracos e numero na frente/costas
---   nivel 4 = quase o rosto (gola e contorno do queixo; rosto e cabelo continuam no escuro)
---   nivel 5 = revelado por completo (cores, rosto, brilhos e luz originais)
-local function prepararRevelacaoCraque(modelo, craque)
-	Boneco.mexer(modelo, {})
-	Boneco.posar(modelo, CFrame.identity, 1, 1)
-	local tam = (4.4 / 5.2) * ((craque.visual and craque.visual.t) or 1) * modelo:GetScale()
-	local pecas, decalques, brilhos, textos = {}, {}, {}, {}
-
-	-- Numero temporario no peito para a 3a lampada ("3a corpo e numero") aparecer enquanto ele anda de frente para a camera
-	local tronco = modelo:FindFirstChild("Tronco")
-	local guiPeito
-	if tronco and tronco:IsA("BasePart") and craque.numero and craque.numero ~= "" then
-		local costasGui = tronco:FindFirstChildOfClass("SurfaceGui")
-		local costasTxt = costasGui and costasGui:FindFirstChildOfClass("TextLabel")
-		local corNum = if costasTxt then costasTxt.TextColor3 else BRANCO
-		guiPeito = novo("SurfaceGui", {
-			Name = "NumeroPeitoSecreto",
-			Face = Enum.NormalId.Front,
-			SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud,
-			PixelsPerStud = 42,
-			LightInfluence = 0,
-			MaxDistance = 60,
-		}, tronco)
-		local lbl = novo("TextLabel", {
-			BackgroundTransparency = 1,
-			TextScaled = true,
-			Text = craque.numero,
-			Position = UDim2.fromScale(0.24, 0.22),
-			Size = UDim2.fromScale(0.52, 0.52),
-			FontFace = Font.fromEnum(Enum.Font.LuckiestGuy),
-			TextColor3 = corNum,
-		}, guiPeito)
-		novo("UIStroke", { Thickness = 2, Color = CONTORNO }, lbl)
+-- Pinta o craque inteiro de preto (silhueta) e devolve como mexer no contorno e como devolver as cores.
+--   contorno(0) = invisivel no breu; contorno(1) = borda de luz mais forte
+local function prepararSilhueta(modelo)
+	local volta = {}
+	local function trocar(o, prop, valor)
+		table.insert(volta, { o = o, prop = prop, valor = o[prop] })
+		o[prop] = valor
 	end
-
 	for _, d in modelo:GetDescendants() do
-		if d:IsA("BasePart") and d ~= modelo.PrimaryPart then
-			local yDesign = d.Position.Y / math.max(tam, 0.01)
-			local ehCabeca = d.Name == "Cabeca"
-			local faixa
-			if yDesign < 0.36 then
-				faixa = 1 -- chuteiras
-			elseif yDesign < 1.92 then
-				faixa = 2 -- pernas e calcao
-			elseif yDesign < 3.86 and not ehCabeca then
-				faixa = 3 -- tronco e bracos
-			elseif yDesign < 4.05 and not ehCabeca then
-				faixa = 4 -- gola / ombro alto ("quase o rosto")
-			else
-				faixa = 5 -- cabeca, cabelo e acessorios do rosto
+		if d:IsA("BasePart") then
+			trocar(d, "Color", PRETO)
+			trocar(d, "Material", Enum.Material.SmoothPlastic)
+			trocar(d, "Reflectance", 0)
+			if d:IsA("MeshPart") then
+				trocar(d, "TextureID", "")
 			end
-			table.insert(pecas, { p = d, cor = d.Color, transp = d.Transparency, faixa = faixa, ehCabeca = ehCabeca })
+		elseif d:IsA("SpecialMesh") then
+			trocar(d, "TextureId", "")
 		elseif d:IsA("Decal") then
-			local noTronco = d.Parent and d.Parent.Name == "Tronco"
-			table.insert(decalques, { d = d, cor = d.Color3, transp = d.Transparency, faixa = if noTronco then 3 else 5 })
-		elseif d:IsA("SurfaceGui") then
-			local lbl = d:FindFirstChildOfClass("TextLabel")
-			local stroke = lbl and lbl:FindFirstChildOfClass("UIStroke")
-			table.insert(textos, {
-				gui = d,
-				lbl = lbl,
-				stroke = stroke,
-				cor = lbl and lbl.TextColor3 or BRANCO,
-				corStroke = stroke and stroke.Color or CONTORNO,
-				lightInf = d.LightInfluence,
-			})
-		elseif d:IsA("PointLight") or d:IsA("ParticleEmitter") then
-			table.insert(brilhos, { obj = d, ativo = d.Enabled })
+			trocar(d, "Transparency", 1)
+		elseif d:IsA("ParticleEmitter") or d:IsA("Light") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("LayerCollector") or d:IsA("Highlight") then
+			trocar(d, "Enabled", false)
 		end
 	end
-
-	local nivelAtual = -1
-	local function aplicarNivel(nivel)
-		if nivel == nivelAtual then
-			return
-		end
-		nivelAtual = nivel
-		if nivel >= 5 then
-			if guiPeito and guiPeito.Parent then
-				guiPeito:Destroy()
+	local borda = novo("Highlight", {
+		Name = "SilhuetaSecreto", FillColor = PRETO, FillTransparency = 0,
+		OutlineColor = COR_SECRETO:Lerp(BRANCO, 0.55), OutlineTransparency = 1, DepthMode = Enum.HighlightDepthMode.Occluded,
+	}, modelo)
+	return {
+		contorno = function(k)
+			borda.OutlineTransparency = 1 - 0.9 * clamp(k, 0, 1)
+		end,
+		revelar = function()
+			borda:Destroy()
+			for i = #volta, 1, -1 do
+				local v = volta[i]
+				v.o[v.prop] = v.valor
 			end
-			for _, q in pecas do
-				q.p.Color = q.cor
-				q.p.Transparency = q.transp
-			end
-			for _, q in decalques do
-				q.d.Color3 = q.cor
-				q.d.Transparency = q.transp
-			end
-			for _, q in textos do
-				if q.gui.Parent then
-					q.gui.Enabled = true
-					q.gui.LightInfluence = q.lightInf
-					if q.lbl then q.lbl.TextColor3 = q.cor end
-					if q.stroke then q.stroke.Color = q.corStroke end
-				end
-			end
-			for _, q in brilhos do
-				q.obj.Enabled = q.ativo
-			end
-			return
-		end
-
-		for _, q in brilhos do
-			q.obj.Enabled = false
-		end
-		for _, q in pecas do
-			if nivel <= 0 then
-				q.p.Transparency = 1
-			elseif q.faixa <= nivel then
-				q.p.Transparency = q.transp
-				local luz = if nivel == 4 then 1.0 elseif q.faixa == nivel then 0.94 else 0.80
-				q.p.Color = PRETO:Lerp(q.cor, luz)
-			elseif nivel == 4 and q.ehCabeca then
-				-- 4a lampada ("quase o rosto"): o queixo aparece na penumbra, sem tracos nem cabelo
-				q.p.Transparency = 0.18
-				q.p.Color = PRETO:Lerp(q.cor, 0.30)
-			else
-				q.p.Transparency = 1
-			end
-		end
-		for _, q in decalques do
-			if nivel <= 0 or q.faixa > nivel then
-				q.d.Transparency = 1
-			else
-				q.d.Transparency = q.transp
-				q.d.Color3 = PRETO:Lerp(q.cor, 0.85)
-			end
-		end
-		for _, q in textos do
-			if q.gui.Parent then
-				local visivel = nivel >= 3
-				q.gui.Enabled = visivel
-				if visivel then
-					q.gui.LightInfluence = 0
-					if q.lbl then q.lbl.TextColor3 = PRETO:Lerp(q.cor, 0.9) end
-					if q.stroke then q.stroke.Color = PRETO:Lerp(q.corStroke, 0.9) end
-				end
-			end
-		end
-	end
-
-	return aplicarNivel
+			table.clear(volta)
+		end,
+	}
 end
 
 -- Clona o avatar do jogador localmente no circulo de chute (R6 ou R15, qualquer tamanho) sem replicar nada para os outros.
@@ -1078,9 +998,14 @@ local Q_DIMBALE = {
 	{ t = 2.45, r = "entra", cabeca = V(22, 0, 0), pernaE = V(0, 0, -12), pernaD = V(0, 0, 12), bracoE = V(35, 0, -42), bracoD = V(35, 0, 42) },
 	-- Domina e trava a bola no chao
 	{ t = 2.74, r = "estala", senta = 0.18, amassa = -0.14, tronco = V(-14, 0, 0), cabeca = V(-18, 0, 0), pernaD = V(34, 0, 10), pernaE = V(-8, 0, -14), bracoE = V(20, 0, -48), bracoD = V(20, 0, 48) },
-	-- Aponta com as duas maos para as duas pernas!
-	{ t = 3.22, r = "estala", senta = 0.20, tronco = V(-18, 0, 0), cabeca = V(18, -8, 6), pernaE = V(10, 0, -22), pernaD = V(10, 0, 22), bracoE = V(38, 0, -18), bracoD = V(38, 0, 18) },
-	{ t = 5.00, senta = 0.20, tronco = V(-18, 0, 0), cabeca = V(18, 6, -5), pernaE = V(10, 0, -22), pernaD = V(10, 0, 22), bracoE = V(38, 0, -18), bracoD = V(38, 0, 18) },
+	-- Pisa na bola com uma perna e aponta para ela; troca, e faz o mesmo com a outra
+	{ t = 3.02, r = "estala", pos = V(0, 0.05, 0), corpo = V(0, -16, 0), tronco = V(-6, 0, 6), cabeca = V(-24, 14, 0), pernaE = V(72, 0, 8), pernaD = V(-6, 0, 12), bracoE = V(52, 0, 10), bracoD = V(-20, 0, 52) },
+	{ t = 3.40, pos = V(0, 0.05, 0), corpo = V(0, -16, 0), tronco = V(-6, 0, 6), cabeca = V(-24, 14, 0), pernaE = V(72, 0, 8), pernaD = V(-6, 0, 12), bracoE = V(52, 0, 10), bracoD = V(-20, 0, 52) },
+	{ t = 3.66, r = "estala", pos = V(0, 0.05, 0), corpo = V(0, 16, 0), tronco = V(-6, 0, -6), cabeca = V(-24, -14, 0), pernaD = V(72, 0, -8), pernaE = V(-6, 0, -12), bracoD = V(52, 0, -10), bracoE = V(-20, 0, -52) },
+	{ t = 4.04, pos = V(0, 0.05, 0), corpo = V(0, 16, 0), tronco = V(-6, 0, -6), cabeca = V(-24, -14, 0), pernaD = V(72, 0, -8), pernaE = V(-6, 0, -12), bracoD = V(52, 0, -10), bracoE = V(-20, 0, -52) },
+	-- Final: pe na bola, queixo erguido e bracos abertos para baixo ("as duas")
+	{ t = 4.32, r = "estala", tronco = V(10, 0, 0), cabeca = V(12, 0, 0), pernaD = V(66, 0, -4), pernaE = V(-6, 0, -12), bracoE = V(18, 0, -46), bracoD = V(18, 0, 46) },
+	{ t = 5.00, tronco = V(10, 0, 0), cabeca = V(12, 0, 0), pernaD = V(66, 0, -4), pernaE = V(-6, 0, -12), bracoE = V(18, 0, -46), bracoD = V(18, 0, 46) },
 }
 
 -- 3. Neve: ENDRICACO ("Pequeno só no RG.")
@@ -1092,15 +1017,15 @@ local Q_ENDRICACO = {
 	{ t = 0.66, r = "sai", bracoD = V(48, 0, 52), bracoE = V(48, 0, -52), pernaE = V(0, 0, -16), pernaD = V(0, 0, 16) },
 	{ t = 0.86, r = "estala", amassa = -0.12, tronco = V(12, 0, 0), cabeca = V(12, 0, 0), bracoD = V(74, 0, -36), bracoE = V(74, 0, 36), pernaE = V(0, 0, -16), pernaD = V(0, 0, 16) },
 	-- Flexiona os dois bracos como gigante
-	{ t = 1.45, r = "estala", amassa = 0.10, senta = 0.14, tronco = V(16, 0, 0), cabeca = V(18, 0, 0), bracoE = V(96, 0, -82), bracoD = V(96, 0, 82), pernaE = V(0, 0, -20), pernaD = V(0, 0, 20) },
-	{ t = 2.02, amassa = 0.08, senta = 0.14, tronco = V(14, 0, 0), cabeca = V(14, 0, 0), bracoE = V(96, 0, -82), bracoD = V(96, 0, 82), pernaE = V(0, 0, -20), pernaD = V(0, 0, 20) },
+	{ t = 1.45, r = "estala", amassa = 0.10, senta = 0.14, tronco = V(16, 0, 0), cabeca = V(18, 0, 0), bracoE = V(158, 0, -42), bracoD = V(158, 0, 42), pernaE = V(0, 0, -20), pernaD = V(0, 0, 20) },
+	{ t = 2.02, amassa = 0.08, senta = 0.14, tronco = V(14, 0, 0), cabeca = V(14, 0, 0), bracoE = V(158, 0, -42), bracoD = V(158, 0, 42), pernaE = V(0, 0, -20), pernaD = V(0, 0, 20) },
 	-- Ergue a perna direita bem alto para o pisao
 	{ t = 2.44, r = "sai", pos = V(-0.1, 0.42, 0), amassa = 0.12, tronco = V(18, -10, -8), cabeca = V(10, 0, 0), pernaD = V(88, 0, 18), pernaE = V(-10, 0, -12), bracoE = V(128, 0, -58), bracoD = V(128, 0, 58) },
 	-- PISAO NO CHAO!
 	{ t = 2.66, r = "entra", senta = 0.34, amassa = -0.24, tronco = V(-18, 6, 4), cabeca = V(-8, 0, 0), pernaD = V(22, 0, 24), pernaE = V(-14, 0, -20), bracoE = V(52, 0, -76), bracoD = V(52, 0, 76) },
 	-- Pose final: peito estufado e bracos flexionados
-	{ t = 3.20, r = "estala", senta = 0.14, amassa = 0.06, tronco = V(12, 0, 0), cabeca = V(10, 0, 0), pernaD = V(10, 0, 22), pernaE = V(-6, 0, -20), bracoE = V(88, 0, -76), bracoD = V(88, 0, 76) },
-	{ t = 5.00, senta = 0.14, amassa = 0.05, tronco = V(12, 0, 0), cabeca = V(10, 0, 0), pernaD = V(10, 0, 22), pernaE = V(-6, 0, -20), bracoE = V(88, 0, -76), bracoD = V(88, 0, 76) },
+	{ t = 3.20, r = "estala", senta = 0.14, amassa = 0.06, tronco = V(12, 0, 0), cabeca = V(10, 0, 0), pernaD = V(10, 0, 22), pernaE = V(-6, 0, -20), bracoE = V(160, 0, -38), bracoD = V(160, 0, 38) },
+	{ t = 5.00, senta = 0.14, amassa = 0.05, tronco = V(12, 0, 0), cabeca = V(10, 0, 0), pernaD = V(10, 0, 22), pernaE = V(-6, 0, -20), bracoE = V(160, 0, -38), bracoD = V(160, 0, 38) },
 }
 
 -- 4. Vulcao: ZICORIA ("Falta? Já é gol.")
@@ -1156,6 +1081,9 @@ local Q_PUSKANHAO = {
 	{ t = 3.88, r = "estala", pos = V(0, 0, 0.9), tronco = V(12, -10, 0), cabeca = V(10, 8, 0), pernaE = V(8, 0, -16), pernaD = V(-6, 0, 16), bracoE = V(126, 0, -18), bracoD = V(18, 0, 32) },
 	{ t = 5.00, pos = V(0, 0, 0.9), tronco = V(12, -10, 0), cabeca = V(10, 8, 0), pernaE = V(8, 0, -16), pernaD = V(-6, 0, 16), bracoE = V(126, 0, -18), bracoD = V(18, 0, 32) },
 }
+
+-- segundo do golpe principal de cada animacao: a camera da um soco nesse instante
+local GOLPES = { teioso = 2.45, dimbale = 2.74, endricaco = 2.66, zicoria = 2.54, lamineanimal = 2.46, puskanhao = 1.62 }
 
 local function prepararAnimacaoSecreto(id, modelo, craque, area, baseCF, pastaCena, ctx)
 	local escala = modelo:GetScale()
@@ -1278,11 +1206,8 @@ local function prepararAnimacaoSecreto(id, modelo, craque, area, baseCF, pastaCe
 
 		elseif id == "dimbale" then
 			interpolarQuadros(Q_DIMBALE, t, pose)
-			if t > 3.25 then
-				local p = sin((t - 3.25) * 6)
-				pose.bracoE += V(p * 8, 0, 0)
-				pose.bracoD -= V(p * 8, 0, 0)
-				pose.amassa = p * 0.02
+			if t > 4.32 then
+				pose.amassa = sin((t - 4.32) * 6) * 0.02
 			end
 			local cfCorpo = aplicarPoseBoneco(modelo, baseCF, pose)
 			local frente = baseCF.Position + V(0, 0.78, -1.35)
@@ -1314,10 +1239,11 @@ local function prepararAnimacaoSecreto(id, modelo, craque, area, baseCF, pastaCe
 					Efeitos.onda(V(frente.X, chaoY + 0.08, frente.Z), V(0, 1, 0), COR_SECRETO, 9, 0.38)
 					ctx.tremer(0.22)
 				end
-				if t > 3.25 and umaVez("apontou") then
-					SomEstadio.tocar("perfeito", 1.12)
-					for _, sx in { -0.62, 0.62 } do
-						Efeitos.onda(baseCF.Position + V(sx, 0.08, -0.2), V(0, 1, 0), OURO, 4.5, 0.45)
+				for n, q in { 3.0, 3.64 } do
+					if t > q and umaVez("aponta" .. n) then
+						SomEstadio.tocar("perfeito", 1.0 + n * 0.12)
+						Efeitos.onda(V(frente.X, chaoY + 0.08, frente.Z), V(0, 1, 0), OURO, 7, 0.4)
+						Efeitos.estrela(V(frente.X, chaoY + 1.7, frente.Z - 0.6), OURO, 3, 0.14)
 					end
 				end
 				bola:PivotTo(CFrame.new(frente.X, chaoY + 0.78, frente.Z))
@@ -1540,9 +1466,30 @@ function EntradaSecreto.exibir(ctx)
 	local corredor, portaoReserva = nil, nil
 	local modeloCraque = nil
 	local inicioCena = os.clock()
+	local foco = nil
+	-- avisos e botao do painel nao podem aparecer por cima da cena
+	local escondidos = {}
+	local pg = jogador:FindFirstChild("PlayerGui")
+	local avisos = ui.gui and ui.gui:FindFirstChild("Avisos", true)
+	local painelDono = pg and pg:FindFirstChild("PainelDono")
+	if avisos and avisos:IsA("GuiObject") then
+		escondidos[avisos] = { "Visible", true }
+		avisos.Visible = false
+	end
+	if painelDono and painelDono:IsA("ScreenGui") then
+		escondidos[painelDono] = { "Enabled", painelDono.Enabled }
+		painelDono.Enabled = false
+	end
 
 	local function limparTudo()
 		pararTodosSons()
+		for o, v in escondidos do
+			o[v[1]] = v[2]
+		end
+		if foco then
+			foco:Destroy()
+			foco = nil
+		end
 		if avatar then
 			avatar.limpar()
 			avatar = nil
@@ -1792,8 +1739,7 @@ function EntradaSecreto.exibir(ctx)
 		-- BLOCO 2B (4,6 a 8,0 s): ENTRADA DO ESTADIO, BREU E 4 LAMPADAS
 		-- =================================================================
 		modeloCraque = Modelos.craque(craque.id, C.escalaCraque)
-		local aplicarNivelLuz = prepararRevelacaoCraque(modeloCraque, craque)
-		aplicarNivelLuz(0) -- comeca 100% invisivel/escuro no breu
+		local silhueta = prepararSilhueta(modeloCraque)
 		modeloCraque.Parent = pastaCena
 
 		if not pulou() and (os.clock() - inicioCena) < T.revelacao then
@@ -1818,6 +1764,7 @@ function EntradaSecreto.exibir(ctx)
 			local lampadaAcesa = { false, false, false, false }
 			local proximoPasso = T.estadio + 0.06
 			local passoPar = false
+			local soco, tocouCarga = 0, false
 
 			while not pulou() and (os.clock() - inicioCena) < T.revelacao do
 				local dt = RunService.RenderStepped:Wait()
@@ -1856,19 +1803,18 @@ function EntradaSecreto.exibir(ctx)
 						fatorLuz = 0.04
 					end
 					luzSalva.escurecer(fatorLuz, false)
-					local camDe = V(xCampo, C.chaoCampoY + 1.9 + 0.35 * ku, C.portaoZ - 23 + 7.5 * ku)
+					local camDe = V(xCampo, C.chaoCampoY + 1.9 + 0.35 * ku, C.portaoZ - 31 + 11 * ku)
 					local camAlvo = V(xCampo, C.chaoCampoY + 11.5 - 2.2 * ku, C.portaoZ + 1)
-					ctx.posicionar(camDe, camAlvo, 62 - 6 * ku)
+					ctx.posicionar(camDe, camAlvo, 66 - 6 * ku)
 				else
-					-- 5,5 a 8,0 s: Breu (5,5..6,1), 4 lampadas (6,1..7,6) e pausa no silencio (7,6..8,0)
+					-- 5,5 a 8,0 s: breu (5,5..6,1), 4 arcos acendem atras dele (6,1..7,6) e a luz carrega (7,6..8,0).
+					-- Ele e uma silhueta inteira o tempo todo: nenhuma cor, numero ou rosto antes dos 8,0 s.
 					if not entrouBreu then
 						entrouBreu = true
 						corredor.fecharCasulo(true)
 					end
-					local emBreu = agora < T.breu
-					luzSalva.escurecer(0, emBreu)
+					luzSalva.escurecer(0, agora < T.breu)
 
-					-- Caminhada continua de 5,5 a 7,6 s (ja andando no breu!); para aos 7,6 s para a pausa
 					local kAndar = clamp((agora - T.estadio) / (T.pausa - T.estadio), 0, 1)
 					local zCraque = C.caminhadaDeZ + (C.caminhadaAteZ - C.caminhadaDeZ) * kAndar
 					local cfCraque = CFrame.new(xCampo, C.chaoCampoY, zCraque)
@@ -1877,49 +1823,39 @@ function EntradaSecreto.exibir(ctx)
 						if agora >= proximoPasso then
 							passoPar = not passoPar
 							proximoPasso = agora + 0.32
-							local ganhoPasso = 0.17 + 0.16 * kAndar
-							tocarCena("passo", ganhoPasso, if passoPar then 0.85 else 0.93, 0.24)
+							tocarCena("passo", 0.17 + 0.16 * kAndar, if passoPar then 0.85 else 0.93, 0.24)
 						end
 					else
-						AnimaCraque.parado(modeloCraque, cfCraque, agora - T.pausa, dt, 10)
+						AnimaCraque.parado(modeloCraque, cfCraque, 0, dt, 10)
 					end
 
-					-- Conta quantas das 4 lampadas ja acenderam (cada estalo mais forte que o anterior!)
-					local nivel = 0
 					for i = 1, 4 do
-						if agora >= T.lampadas[i] then
-							nivel = i
-							if not lampadaAcesa[i] then
-								lampadaAcesa[i] = true
-								corredor.acenderLampada(i)
-								tocarCena("chave", 0.18 + i * 0.08, 0.86 + i * 0.09, 0.22)
-								tocarCena("disjuntor", 0.16 + i * 0.09, 0.88 + i * 0.08, 0.32)
-								if i == 4 then
-									tocarCena("grave", 0.26, 0.95, 0.35)
-								end
-								ctx.tremer(0.06 + i * 0.04)
-							end
+						if agora >= T.lampadas[i] and not lampadaAcesa[i] then
+							lampadaAcesa[i] = true
+							corredor.acender(i, agora)
+							soco = 1
+							tocarCena("chave", 0.18 + i * 0.08, 0.86 + i * 0.09, 0.22)
+							tocarCena("disjuntor", 0.16 + i * 0.09, 0.88 + i * 0.08, 0.32)
+							tocarCena("grave", 0.14 + i * 0.05, 0.8 + i * 0.06, 0.35)
+							ctx.tremer(0.08 + i * 0.05)
 						end
 					end
-					aplicarNivelLuz(nivel)
-					corredor.seguir(zCraque, nivel)
-
-					-- Camera acompanha a revelacao de baixo para cima: chuteiras -> pernas -> corpo/numero -> quase o rosto
-					local altCam, altOlhar, recuoCam, fovCam
-					if nivel <= 1 then
-						altCam, altOlhar, recuoCam, fovCam = 1.15, 0.85, 6.8, 41
-					elseif nivel == 2 then
-						local kl = suave(clamp((agora - T.lampadas[2]) / 0.22, 0, 1))
-						altCam, altOlhar, recuoCam, fovCam = 1.15 + 0.75 * kl, 0.85 + 0.85 * kl, 6.8 + 0.7 * kl, 41 + 2 * kl
-					elseif nivel == 3 then
-						local kl = suave(clamp((agora - T.lampadas[3]) / 0.22, 0, 1))
-						altCam, altOlhar, recuoCam, fovCam = 1.90 + 0.85 * kl, 1.70 + 1.10 * kl, 7.5 + 0.5 * kl, 43 + 1 * kl
-					else
-						local kl = suave(clamp((agora - T.lampadas[4]) / 0.24, 0, 1))
-						local pausaZoom = if agora >= T.pausa then suave((agora - T.pausa) / 0.38) * 2.5 else 0
-						altCam, altOlhar, recuoCam, fovCam = 2.75 + 0.60 * kl, 2.80 + 0.65 * kl, 8.0 - 0.5 * kl, 44 - 2 * kl - pausaZoom
+					local carga = entra((agora - T.pausa) / (T.revelacao - T.pausa))
+					if carga > 0 and not tocouCarga then
+						tocouCarga = true
+						tocarCena("subida", 0.3, 0.7, T.revelacao - T.pausa, 1.9)
 					end
-					ctx.posicionar(V(xCampo, C.chaoCampoY + altCam, zCraque - recuoCam), V(xCampo, C.chaoCampoY + altOlhar, zCraque), fovCam)
+					silhueta.contorno(corredor.atualizar(agora, zCraque, carga, calmo))
+
+					-- Camera baixa, de corpo inteiro: recua mais devagar do que ele anda, entao ele cresce na tela
+					soco *= math.exp(-10 * dt)
+					local perto = suave((agora - T.breu) / (T.pausa - T.breu))
+					local dist = 17 - 5.2 * perto - 2.2 * carga
+					ctx.posicionar(
+						V(xCampo, C.chaoCampoY + 1.25 + 0.5 * carga, zCraque - dist),
+						V(xCampo, C.chaoCampoY + 3.3 + 0.2 * carga, zCraque),
+						43 - (if calmo then 0 else 3 * soco)
+					)
 				end
 			end
 		end
@@ -1937,7 +1873,7 @@ function EntradaSecreto.exibir(ctx)
 			corredor.modelo:Destroy()
 			corredor = nil
 		end
-		aplicarNivelLuz(5)
+		silhueta.revelar()
 		if not portaoReserva and not portaoCarregado(area, xCampo) then
 			portaoReserva = montarPortaoReserva(pastaCena, area, xCampo, C.portaoZ)
 		end
@@ -1968,6 +1904,10 @@ function EntradaSecreto.exibir(ctx)
 
 		local animarCraque = prepararAnimacaoSecreto(craque.id, modeloCraque, craque, area, baseCraque, pastaCena, ctx)
 		local pagou = false
+		-- so nesta cena: luz de frente no craque e fundo levemente desfocado
+		local chave = pecaLocal(pastaCena, "LuzChave", V(0.2, 0.2, 0.2), CFrame.new(baseCraque.Position + V(-3, 6, -7)), BRANCO, Enum.Material.SmoothPlastic, 1)
+		novo("PointLight", { Brightness = 0.4, Range = 17, Color = Color3.fromRGB(255, 246, 230), Shadows = false }, chave)
+		foco = novo("DepthOfFieldEffect", { Name = "EntradaSecretoFoco", FarIntensity = 0.32, NearIntensity = 0, FocusDistance = 14, InFocusRadius = 9 }, Lighting)
 		local duracaoAnim = T.total - T.revelacao -- 5,0 segundos
 
 		while true do
@@ -1979,6 +1919,9 @@ function EntradaSecreto.exibir(ctx)
 			end
 			ctx.decairTremor(dt, 2.2)
 			raiosRoda.Rotation += dt * 38
+			if avisos then
+				avisos.Visible = false -- a interface religa os avisos quando as tarjas saem
+			end
 
 			-- Se pulou direto pro fim, mostra a pose final do craque (a partir de 3,2 s da animacao dele)
 			local tempoPose = if jaPulava then 3.25 + tAnim * 0.5 else tAnim
@@ -1987,11 +1930,18 @@ function EntradaSecreto.exibir(ctx)
 			local vp = workspace.CurrentCamera.ViewportSize
 			local aspecto = vp.X / math.max(vp.Y, 1)
 			local longe = math.max(1, 1.22 / aspecto)
-			local abre = 1 - (1 - clamp(tAnim / 0.45, 0, 1)) ^ 3
-			-- Olha um pouco acima do craque para o corpo inteiro ficar na metade de baixo e o cartao livre em cima
-			local camOrigem = baseCraque.Position + V(0, 4.75, -(14.5 + abre * 1.4 + math.max(tAnim - 0.5, 0) * 0.22) * longe)
-			local camOlhar = baseCraque.Position + V(0, 6.1, 0)
-			ctx.posicionar(camOrigem, camOlhar, 46 + 11 * abre)
+			-- Comeca no mesmo enquadramento da silhueta (o preto vira cor sem corte) e abre ate o corpo inteiro caber sob o cartao
+			local abre = if jaPulava then 1 else 1 - (1 - clamp((tAnim - 0.1) / 0.55, 0, 1)) ^ 3
+			local final = suave((tAnim - 3.2) / 1.6)
+			local desdeGolpe = tAnim - (GOLPES[craque.id] or 2.5)
+			local punch = if calmo or jaPulava or desdeGolpe < 0 then 0 else math.exp(-6 * desdeGolpe)
+			local arco = if calmo then 0 else rad(9 * sin((tAnim - 0.4) * 0.75)) * abre
+			local dist = (9.6 + 5.6 * abre - 1.3 * final - 1.6 * punch) * longe
+			local alto = 1.75 + 1.6 * abre
+			local camOrigem = baseCraque.Position + V(sin(arco) * dist, alto, -cos(arco) * dist)
+			local camOlhar = baseCraque.Position + V(0, 3.5 + 2.5 * abre - 0.25 * final, 0)
+			ctx.posicionar(camOrigem, camOlhar, 43 + 14 * abre - 5 * punch)
+			foco.FocusDistance = dist
 
 			local horaMoedas = if jaPulava then 0.35 else (T.moedas - T.revelacao)
 			if not pagou and (tAnim >= horaMoedas or pulou()) then
