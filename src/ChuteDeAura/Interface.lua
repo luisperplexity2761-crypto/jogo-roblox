@@ -64,7 +64,7 @@ local MENU = {
 }
 local COMO_JOGAR = {
 	"1. Vá até o círculo no campo.",
-	"2. Segure o botão de chute e solte na zona verde. No risco arco-íris, o gol é quase certo!",
+	"2. Segure o botão de chute e solte na zona verde. No risco colorido sai o RAINBOW KICK: gol quase certo!",
 	"3. No voo, guie a bola pelos anéis e desvie do goleiro.",
 	"4. Cada gol revela um craque. Quanto mais sorte, mais raro!",
 	"5. Treine seu poder e junte moedas para abrir novas áreas.",
@@ -323,7 +323,8 @@ function Interface.criar()
 	canto(ui.barra, 12)
 	borda(ui.barra, 4)
 	novo("UIGradient", { Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, Color3.fromRGB(235, 65, 75)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(255, 185, 60)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 130, 60)),
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(235, 55, 70)), ColorSequenceKeypoint.new(Config.GreatMin - 0.02, Color3.fromRGB(235, 55, 70)),
+		ColorSequenceKeypoint.new(Config.GreatMin, Color3.fromRGB(255, 215, 50)), ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 215, 50)),
 	}) }, ui.barra)
 	local zona = novo("Frame", {
 		Position = UDim2.fromScale(Config.PerfeitoMin, 0), Size = UDim2.fromScale(Config.PerfeitoMax - Config.PerfeitoMin, 1),
