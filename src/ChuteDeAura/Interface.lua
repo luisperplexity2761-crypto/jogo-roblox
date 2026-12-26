@@ -740,19 +740,26 @@ function Interface.criar()
 		pintar()
 	end
 
-	local calmoDe = chave(4, "fogo", "Confete e clarões fortes", not calmo, function(ligado)
+	do -- graficos leves: vale so neste aparelho e nesta partida (nao vai para o servidor); a TelaCarregamento usa o mesmo atributo
+		local jogador = Players.LocalPlayer
+		local levesDe = chave(4, "subir", "Gráficos leves, jogo mais fluido", jogador:GetAttribute("GraficosLeves") == true, function(ligado)
+			jogador:SetAttribute("GraficosLeves", ligado)
+		end)
+		jogador:GetAttributeChangedSignal("GraficosLeves"):Connect(function() levesDe(jogador:GetAttribute("GraficosLeves") == true) end)
+	end
+	local calmoDe = chave(5, "fogo", "Confete e clarões fortes", not calmo, function(ligado)
 		ui.calmo, Kit.calmo = not ligado, not ligado
 		guardarAjuste("calmo", not ligado)
 	end)
 	aplicar.calmo = function(v) calmoDe(not v) end
 	ui.pularRepetidos = false
-	aplicar.pularRepetidos = chave(5, "trevo", "Pular sozinho a revelação de craque repetido", false, function(ligado)
+	aplicar.pularRepetidos = chave(6, "trevo", "Pular sozinho a revelação de craque repetido", false, function(ligado)
 		ui.pularRepetidos = ligado
 		guardarAjuste("pularRepetidos", ligado)
 	end)
-	local convitesDe = chave(6, "estrela", "Aceitar convites de troca", true, function(ligado) guardarAjuste("semConvites", not ligado) end)
+	local convitesDe = chave(7, "estrela", "Aceitar convites de troca", true, function(ligado) guardarAjuste("semConvites", not ligado) end)
 	aplicar.semConvites = function(v) convitesDe(not v) end
-	local botaoAjuda = opcao(ajustes, 7, "interrogacao", "Como jogar")
+	local botaoAjuda = opcao(ajustes, 8, "interrogacao", "Como jogar")
 	botaoAjuda.Text = "ABRIR AJUDA"
 	botaoAjuda.Activated:Connect(function() janelas.ajuda.area.Visible = true end)
 	aplicando = false

@@ -1,6 +1,7 @@
 --!strict
 -- Vida da torcida, so no cliente e so no estadio em que a camera esta: ola, bracos balancando e pulo no gol.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
@@ -102,7 +103,7 @@ RunService.Heartbeat:Connect(function(dt: number)
 	end
 	local resta = ((t:GetAttribute("FestaAte") :: number?) or 0) - os.clock()
 	local festa = math.clamp(resta * 1.5, 0, 1)
-	local calmo = GuiService.ReducedMotionEnabled
+	local calmo = GuiService.ReducedMotionEnabled or Players.LocalPlayer:GetAttribute("GraficosLeves") == true
 	if calmo then
 		festa = 0
 	end

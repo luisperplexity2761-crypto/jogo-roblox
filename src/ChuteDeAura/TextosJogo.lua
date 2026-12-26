@@ -78,6 +78,12 @@ T("Confete e clarões fortes","Confetti and bright flashes","Confeti y destellos
 T("Pular sozinho a revelação de craque repetido","Auto-skip duplicate player reveals","Saltar la revelación de cracks repetidos","Passer les stars en double")
 T("Aceitar convites de troca","Accept trade invites","Aceptar invitaciones de cambio","Accepter les échanges")
 T("Como jogar","How to play","Cómo jugar","Comment jouer") T("ABRIR AJUDA","OPEN HELP","ABRIR AYUDA","VOIR L'AIDE")
+T("Gráficos leves, jogo mais fluido","Light graphics, smoother game","Gráficos ligeros, juego más fluido","Graphismes légers, jeu plus fluide")
+-- tela de carregamento
+T("ONDE VOCÊ ESTÁ JOGANDO?","WHERE ARE YOU PLAYING?","¿DÓNDE ESTÁS JUGANDO?","TU JOUES SUR QUOI ?") T("CELULAR","MOBILE","MÓVIL","MOBILE","TELEMÓVEL")
+T("Gráficos completos","Full graphics","Gráficos completos","Graphismes complets") T("RECOMENDADO","RECOMMENDED","RECOMENDADO","RECOMMANDÉ")
+T("Seu PC deve rodar melhor com os gráficos leves.","Your PC should run better with light graphics.","Tu PC debería ir mejor con los gráficos ligeros.","Ton PC devrait mieux tourner avec les graphismes légers.")
+T("Você pode mudar isso em Ajustes.","You can change this in Settings.","Puedes cambiarlo en Ajustes.","Tu peux changer ça dans les Réglages.")
 T("LIGADO","ON","SÍ","OUI") T("DESLIGADO","OFF","NO","NON")
 -- ajuda
 T("1. Vá até o círculo no campo.","1. Go to the circle on the field.","1. Ve al círculo del campo.","1. Va dans le cercle sur le terrain.")

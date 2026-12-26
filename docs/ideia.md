@@ -43,8 +43,8 @@
   - Números em `Grupo`; quem confere e entrega é o `GrupoServidor`. A placa é refeita por `ConstrutorGrupo`.
   - **Passagem do jogo para o grupo:** o número do grupo e a conta do dono (`Donos.DONO`) são fixos, então o baú e o painel não dependem de quem é o dono do jogo.
 - **Tela de carregamento e gráficos leves (26/12/2026):** ao entrar, barra de carregamento e a escolha PC ou MOBILE. Só o clique em MOBILE liga os gráficos leves; nada liga sozinho.
-  - O selo RECOMMENDED aparece no MOBILE para quem está no toque ou com PC fraco. O Roblox não informa o hardware: PC fraco é uma estimativa, abaixo de 40 quadros por segundo ou com o gráfico do Roblox manual em 1 a 3. Números em `TelaCarregamento`.
-  - Os gráficos leves tiram sombras, raios de sol, parte das partículas, neve e brasas, a animação da torcida e as peças menores do cenário de fora. Também dá para ligar e desligar em Ajustes. Números em `GraficosLeves`.
+  - O selo RECOMMENDED aparece no MOBILE para quem está no toque ou com PC fraco. O Roblox não informa o hardware: PC fraco é uma estimativa, abaixo de 45 quadros por segundo logo depois de carregar. Números em `TelaCarregamento`.
+  - Os gráficos leves escondem 65% da torcida (que é uns 80% do peso da tela) e param a animação dela, e tiram sombras, raios de sol, neve, brasas e parte das partículas. Também dá para ligar e desligar em Ajustes. Números em `GraficosLeves`.
   - A escolha não é salva: pergunta a cada entrada, porque a mesma conta joga em aparelhos diferentes (escolha do Claude, à espera do Luis).
 - **Painel do dono:** o dono e as contas liberadas em `Donos.PAINEL` mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 

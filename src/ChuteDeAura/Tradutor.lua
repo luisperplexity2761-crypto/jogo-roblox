@@ -14,7 +14,7 @@ M.ORDEM = { "en", "pt-br", "pt-pt", "es", "fr" }
 M.NOMES = { en = "English (US)", ["pt-br"] = "Português (BR)", ["pt-pt"] = "Português (PT)", es = "Español", fr = "Français" }
 local ANTIGOS = { pt = "pt-br" } -- código salvo antes de separar Brasil e Portugal
 local ORIGINAL = "pt-br"
-local IGNORAR = { PainelDono = true, Freecam = true } -- telas só da equipe, ficam como estão
+local IGNORAR = { PainelDono = true, Freecam = true, TelaCarregamento = true } -- telas só da equipe, ficam como estão; a de carregamento se traduz sozinha
 local avisados = {} -- só no Studio: textos sem tradução já avisados no Output
 local NO_STUDIO = RunService:IsStudio()
 

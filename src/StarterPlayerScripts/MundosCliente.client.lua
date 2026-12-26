@@ -23,12 +23,17 @@ clima.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), Numb
 clima.Parent = caixa
 caixa.Parent = workspace
 
+-- movimento reduzido no Roblox ou graficos leves (GraficosLeves): sem neve/brasas e portal parado
+local function parado()
+	return GuiService.ReducedMotionEnabled or jogador:GetAttribute("GraficosLeves") == true
+end
+
 local mundo = 0
 local function trocarCeu(i)
 	mundo = i
 	Ceu.aplicar(i)
 	local q = Ceu.Mundos[i].cai
-	clima.Enabled = q ~= nil and not GuiService.ReducedMotionEnabled
+	clima.Enabled = q ~= nil and not parado()
 	clima:Clear()
 	if q then
 		clima.Texture, clima.Color, clima.LightEmission = q.textura, ColorSequence.new(q.cor), q.brilho
@@ -37,6 +42,11 @@ local function trocarCeu(i)
 		clima.EmissionDirection = if q.vel < 0 then Enum.NormalId.Top else Enum.NormalId.Bottom
 	end
 end
+
+jogador:GetAttributeChangedSignal("GraficosLeves"):Connect(function()
+	local m = Ceu.Mundos[mundo]
+	clima.Enabled = m ~= nil and m.cai ~= nil and not parado()
+end)
 
 -- o voo espacial da bola guarda e devolve a luz sozinho: nao trocar nada no meio dele
 local function voando(pos)
@@ -66,7 +76,7 @@ task.spawn(function()
 		task.wait(1 / 24)
 		local campo = mapa:FindFirstChild("Campo" .. math.max(mundo, 1))
 		local m = campo and campo:FindFirstChild("Mundo")
-		if m and not GuiService.ReducedMotionEnabled then
+		if m and not parado() then
 			local t = os.clock()
 			for _, nome in { "PortalIda", "PortalVolta" } do
 				local p = m:FindFirstChild(nome)

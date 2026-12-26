@@ -104,7 +104,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local passou = math.min(acumulado, 0.2)
 	acumulado = 0
 	local cam = workspace.CurrentCamera
-	local reduzido = GuiService.ReducedMotionEnabled
+	local reduzido = GuiService.ReducedMotionEnabled or Players.LocalPlayer:GetAttribute("GraficosLeves") == true
 	if not cam or reduzido or (cam.CFrame.Position - CENTRO).Magnitude > LONGE then
 		if reduzido and not parado then
 			-- volta tudo ao lugar uma vez
