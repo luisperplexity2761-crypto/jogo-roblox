@@ -1,8 +1,7 @@
 -- Tradução no cliente. O texto em português do Brasil (como está no código) é a chave.
 -- As frases ficam em TextosJogo e as falas dos craques em TextosCraques.
 -- REGRA: todo texto novo que o jogador vê precisa de uma linha em TextosJogo. Sem ela, aparece em português para todo mundo.
--- Para achar o que falta: jogue no Studio e rode na barra de comandos (cliente):
---   for t in require(game.ReplicatedStorage.ChuteDeAura.Tradutor).faltando do print(t) end
+-- Para achar o que falta: jogue no Studio em inglês e procure "[Tradutor] falta" no Output.
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Textos = require(script.Parent:WaitForChild("TextosJogo"))
@@ -16,7 +15,7 @@ M.NOMES = { en = "English (US)", ["pt-br"] = "Português (BR)", ["pt-pt"] = "Por
 local ANTIGOS = { pt = "pt-br" } -- código salvo antes de separar Brasil e Portugal
 local ORIGINAL = "pt-br"
 local IGNORAR = { PainelDono = true, Freecam = true } -- telas só da equipe, ficam como estão
-M.faltando = {} -- só no Studio: textos que passaram sem tradução
+local avisados = {} -- só no Studio: textos sem tradução já avisados no Output
 local NO_STUDIO = RunService:IsStudio()
 
 local D, PADROES, PORTUGAL = Textos.frases, Textos.padroes, Textos.portugal
@@ -123,8 +122,9 @@ function traduzir(s: string, lingua: string, nivel: number): string
 	if lingua == "pt-pt" then
 		return portugues(chave)
 	end
-	if NO_STUDIO and s:find("%a%a%a") then
-		M.faltando[s] = true
+	if NO_STUDIO and lingua == "en" and s:find("%a%a%a") and not avisados[s] then
+		avisados[s] = true
+		warn("[Tradutor] falta: " .. s)
 	end
 	return numeros(s, lingua)
 end
