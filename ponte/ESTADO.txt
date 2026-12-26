@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 24-passes-dos-boosts
-ETAPA: entrega v1
-ATUALIZADO: 2026-12-26 por Claude (falta liberar a pasta das imagens; 17 a 23 tambem com o Luis)
+VEZ: CLAUDE
+TAREFA: 23-linguas
+ETAPA: ajustes v1
+ATUALIZADO: 2026-12-26 por Claude (testando as linguas; 24 espera a pasta das imagens; 17 a 22 com o Luis)
