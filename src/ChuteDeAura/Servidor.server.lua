@@ -23,13 +23,14 @@ type Chute = {
 	forca: number, perfeito: boolean, dourada: boolean, inicio: number, duracao: number,
 	aneis: { number }, mudancas: { Config.Mudanca }, folga: number, bola: Model,
 	furo: number, quase: boolean, forcaEfetiva: number, -- o que o chute faz com a rede, se entrar
-	area: number, alcance: number, super: boolean,
+	area: number, alcance: number, super: boolean, defesa: Areas.Defesa,
 }
 type Dados = {
 	edicoes:{[string]:number}, banco:{string}, renascimentos:number, negociando:boolean?,
 	moedas: number, aura: number, gols: number, sequencia: number, sorte: number, semEpico: number, recorde: number,
 	colecao: { [string]: number }, equipado: string?, carregando: number?, ocupadoAte: number, chute: Chute?, ultimoGigante: number,
 	revelando: number?, -- quantos gols ainda nao mostraram o premio (da para chutar antes de um acabar)
+	ladosGol: { number }?, -- onde entraram os ultimos gols: o goleiro lembra
 	proximo: string?, -- painel do dono: craque ou raridade que sai em todo gol
 }
 local jogadores: { [Player]: Dados } = {} -- so entra aqui depois que o progresso carregou
@@ -201,15 +202,16 @@ remotos.Chutar.OnServerEvent:Connect(function(player, segurou: unknown)
 	end
 	local alcance = Areas.alcance(area, player:GetAttribute("Poder") or 1)
 	if evento==6 then alcance += 2.8 end
+	local defesa = Areas.pensar(area, d.ladosGol or {}, rng)
 	d.chute = {
-		evento=evento, area = area, alcance = alcance, super = super,
+		evento=evento, area = area, alcance = alcance, super = super, defesa = defesa,
 		forca = forca, perfeito = perfeito, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva,
 		inicio = workspace:GetServerTimeNow() + Config.Preparo + math.clamp(player:GetNetworkPing(), 0, 0.4),
 		duracao = if super then Config.DuracaoSuper else Config.duracaoVoo(forca), aneis = aneis, mudancas = {}, bola = bola,
 		folga = if super then 0 else 0.15 + math.clamp(player:GetNetworkPing() * 1.5, 0, 0.5), -- espera os ultimos comandos chegarem
 	}
 	player:SetAttribute("Chutando", (d.chute :: Chute).inicio) -- todos os clientes animam o chute
-	remotos.Evento:FireClient(player, "Chute", { forca = forca, perfeito = perfeito, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva, resistencia = Config.resistencia(area), aneis = aneis, inicio = (d.chute :: Chute).inicio, area = area, alcance = alcance, super = super, duracao = (d.chute :: Chute).duracao })
+	remotos.Evento:FireClient(player, "Chute", { forca = forca, perfeito = perfeito, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva, resistencia = Config.resistencia(area), aneis = aneis, inicio = (d.chute :: Chute).inicio, area = area, alcance = alcance, defesa = defesa, super = super, duracao = (d.chute :: Chute).duracao })
 end)
 
 remotos.Direcao.OnServerEvent:Connect(function(player, direcao: unknown, quando: unknown)
@@ -356,14 +358,23 @@ local function terminar(player: Player, d: Dados, c: Chute)
 			aneis += 1
 		end
 	end
-	local motivo = if c.super then "GOL" else Areas.julgar(c.forca, Config.simularX(c.mudancas, c.duracao), c.inicio + c.duracao, c.area, c.alcance)
+	local xBola = Config.simularX(c.mudancas, c.duracao)
+	local motivo = if c.super then "GOL" else Areas.julgar(c.forca, xBola, Areas.goleiroNoVoo(c.mudancas, c.duracao, c.inicio, c.duracao, c.area, c.defesa), c.alcance)
 	if motivo ~= "GOL" then
 		d.sequencia = 0
-		d.moedas += 3
+		d.moedas += Areas.PremioErro
 		d.ocupadoAte = os.clock() + 0.6
 		publicar(player)
-		remotos.Evento:FireClient(player, "Resultado", { gol = false, motivo = motivo, moedas = 3 })
+		remotos.Evento:FireClient(player, "Resultado", { gol = false, motivo = motivo, moedas = Areas.PremioErro })
 		return
+	end
+	if not c.super then
+		local lados = d.ladosGol or {}
+		table.insert(lados, xBola)
+		if #lados > Areas.GolsLembrados then
+			table.remove(lados, 1)
+		end
+		d.ladosGol = lados
 	end
 	d.revelando = (d.revelando or 0) + 1
 	d.gols += 1
@@ -387,7 +398,7 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	local bonus = 1 + math.min(d.sequencia - 1, 10) * 0.1 + aneis * 0.25
 	local _,bonusTime=Clube.bonus(d)
 	bonus+=bonusTime
-	local moedas = math.floor(15 * bonus * (if c.perfeito then 2 else 1) * (if c.dourada then 3 else 1) * Areas.multGol(c.area, player:GetAttribute("Poder") or 1))
+	local moedas = Areas.premioGol(c.area, player:GetAttribute("Poder") or 1, bonus, c.perfeito, c.dourada)
 	if c.evento==6 then moedas+=150 end
 	local aura = 3 + (if c.perfeito then 5 else 0) + aneis * 2 + math.min(d.sequencia - 1, 5)
 	d.moedas += moedas
@@ -480,10 +491,10 @@ local function rodadaGigante()
 		for player in ajudou do
 			local d = jogadores[player]
 			if d then
-				d.moedas += 100
+				d.moedas += Areas.PremioGigante
 				d.aura += 20
 				publicar(player)
-				remotos.Evento:FireClient(player, "Faixa", "BOLA GIGANTE QUEBRADA! +100 moedas e +20 aura")
+				remotos.Evento:FireClient(player, "Faixa", `BOLA GIGANTE QUEBRADA! +{Areas.PremioGigante} moedas e +20 aura`)
 			end
 		end
 	else

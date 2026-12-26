@@ -16,6 +16,33 @@ local function novo(classe, props, pai)
 	return o
 end
 
+-- Desenho em escala para o placar e as duas animacoes de recompensa.
+function TelaExtra.cedula(pai, props)
+	local raiz = novo("Frame", { Name = "Icone", BackgroundTransparency = 1 }, pai)
+	for k, v in props do raiz[k] = v end
+	local tinta = Color3.fromRGB(10, 49, 37)
+	local claro = Color3.fromRGB(199, 255, 151)
+	local function parte(p, x, w, h, cor, raio)
+		local f = novo("Frame", {
+			AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(x, 0.5),
+			Size = UDim2.fromScale(w, h), BackgroundColor3 = cor, BorderSizePixel = 0, ZIndex = raiz.ZIndex,
+		}, p)
+		novo("UICorner", { CornerRadius = UDim.new(raio, 0) }, f)
+		return f
+	end
+	local borda = parte(raiz, 0.5, 0.96, 0.63, tinta, 0.18)
+	borda.Rotation = -12
+	local papel = parte(borda, 0.5, 0.88, 0.82, claro, 0.13)
+	local fundo = parte(papel, 0.5, 0.91, 0.84, Color3.fromRGB(34, 199, 94), 0.12)
+	for _, x in { 0.14, 0.86 } do parte(fundo, x, 0.105, 0.18, claro, 0.5) end
+	local selo = parte(fundo, 0.5, 0.49, 0.95, claro, 0.5)
+	novo("TextLabel", {
+		Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, ZIndex = raiz.ZIndex,
+		Text = "$", Font = Enum.Font.GothamBlack, TextScaled = true, TextColor3 = tinta,
+	}, selo)
+	return raiz
+end
+
 local function animar(obj, info, alvo)
 	TweenService:Create(obj, info, alvo):Play()
 end
@@ -71,11 +98,11 @@ function TelaExtra.completar(ui)
 		function ui.voarMoedas(quantas)
 			for i = 1, math.min(quantas, 14) do
 				task.delay(i * 0.045, function()
-					local moeda = novo("TextLabel", { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(44, 44), Text = "💰", TextSize = 34 }, cheia)
+					local moeda = TelaExtra.cedula(cheia, { AnchorPoint = Vector2.new(0.5, 0.5), BackgroundTransparency = 1, Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(44, 44) })
 					animar(moeda, TweenInfo.new(0.28), { Position = UDim2.new(0.5, math.random(-170, 170), 0.5, math.random(-110, 110)) })
 					task.wait(0.3)
 					local alvo = ui.moedas.AbsolutePosition - cheia.AbsolutePosition + Vector2.new(0, ui.moedas.AbsoluteSize.Y / 2)
-					animar(moeda, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(alvo.X, alvo.Y), TextSize = 20 })
+					animar(moeda, TweenInfo.new(0.45, Enum.EasingStyle.Quad, Enum.EasingDirection.In), { Position = UDim2.fromOffset(alvo.X, alvo.Y), Size = UDim2.fromOffset(22, 22) })
 					task.wait(0.46)
 					moeda:Destroy()
 				end)

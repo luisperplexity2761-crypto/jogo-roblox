@@ -30,21 +30,7 @@ local function animar(o, tempo, alvo, estilo, direcao)
 end
 
 -- sons -------------------------------------------------------------
-local saida = Instance.new("AudioDeviceOutput")
-saida.Parent = locais
-local sons = {}
-for nome, s in { quebra = { "impact_explosion_03.mp3", 0.45 }, abre = { "action_get_up.mp3", 0.8 } } do
-	local a = Instance.new("AudioPlayer")
-	a.Asset, a.Volume, a.Parent = "rbxasset://sounds/" .. s[1], s[2], locais
-	local w = Instance.new("Wire")
-	w.SourceInstance, w.TargetInstance, w.Parent = a, saida, a
-	sons[nome] = a
-end
-local function tocar(nome, tom)
-	local a = sons[nome]
-	a.PlaybackSpeed, a.TimePosition = tom or 1, 0
-	a:Play()
-end
+local tocar = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAura"):WaitForChild("SomEstadio")).tocar
 
 -- tela -------------------------------------------------------------
 local function novo(classe, props, pai)
@@ -258,6 +244,7 @@ for i, a in C.Areas do
 end
 
 -- portoes: cada jogador ve abertos so os que comprou ---------------
+local revelada = nil
 local function atualizarPortao(p)
 	local abre = p:GetAttribute("Abre")
 	if not abre then
@@ -269,7 +256,7 @@ local function atualizarPortao(p)
 		if prompt then
 			prompt.Enabled = abre > max
 		end
-	elseif abre <= max then
+	elseif abre <= max and (jogador:GetAttribute("CampoEmCena") ~= abre or revelada == abre) then
 		p.CanCollide = false
 		animar(p, 0.7, { Transparency = 1 })
 	end
@@ -316,6 +303,10 @@ end
 for _, nome in { "Poder", "Moedas" } do
 	jogador:GetAttributeChangedSignal(nome):Connect(atualizarTela)
 end
+jogador:GetAttributeChangedSignal("CampoEmCena"):Connect(function()
+	if not jogador:GetAttribute("CampoEmCena") then revelada = nil end
+	atualizarPortoes()
+end)
 jogador:GetAttributeChangedSignal("AreaMax"):Connect(function()
 	atualizarTela()
 	atualizarPortoes()
@@ -330,19 +321,119 @@ painelBloco:GetPropertyChangedSignal("Visible"):Connect(function()
 end)
 
 -- respostas do servidor --------------------------------------------
+local emCena = false
+local function revelar(id)
+	if emCena then return end
+	emCena = true
+	painelBloco.Visible = false
+	local cam = workspace.CurrentCamera
+	local char = jogador.Character
+	local tipo, fov, inicio, foco = cam.CameraType, cam.FieldOfView, cam.CFrame, cam.Focus
+	local campo = C.localChute(id)
+	local centro = campo + Vector3.new(0, 0, -40)
+	local portao = Vector3.new(campo.X - C.Espaco/2, 10, C.RuaZ)
+	local a = C.Areas[id]
+	local dono = tipo ~= Enum.CameraType.Scriptable
+	local originais = {}
+	local function raiz()
+		if not char or char ~= jogador.Character or cam ~= workspace.CurrentCamera
+			or cam.CameraType ~= Enum.CameraType.Scriptable then return nil end
+		return char:FindFirstChild("HumanoidRootPart")
+	end
+	local function mover(pos, alvo, tempo, zoom)
+		if not raiz() then return false end
+		local tween = animar(cam, tempo, {
+			CFrame = CFrame.lookAt(pos, alvo), Focus = CFrame.new(alvo), FieldOfView = zoom
+		}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+		return tween.Completed:Wait() == Enum.PlaybackState.Completed and raiz() ~= nil
+	end
+	local function abrir()
+		-- Corpo e arco sobem juntos. A porta continua visível até o fim do movimento.
+		local grupo = mapa:FindFirstChild("Campo" .. (id - 1)) or mapa
+		for _, p in grupo:GetDescendants() do
+			if p:IsA("BasePart") and p:GetAttribute("Abre") == id
+				and (p.Name == "Cadeado" or p.Name == "CadeadoArco") then
+				originais[p] = p.CFrame
+				animar(p, 0.52, {CFrame = p.CFrame + Vector3.new(0, 3.2, 0)}, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			end
+		end
+		tocar("abre", 1.1)
+		task.wait(0.34)
+		for p in originais do
+			if p.Parent then animar(p, 0.23, {Transparency = 1}) end
+		end
+		Efeitos.estrela(portao + Vector3.new(-1.4, 3.2, 0), a.cor, 9, 0.25)
+		task.wait(0.32)
+		if not raiz() then return false end
+		for p, cf in originais do
+			if p.Parent then
+				p.Transparency = 1
+				p.CFrame = cf
+			end
+		end
+		revelada = id
+		atualizarPortoes()
+		tocar("quebra", 0.85)
+		Efeitos.onda(portao, Vector3.xAxis, a.cor, 24, 0.6)
+		Efeitos.particulas(portao, a.cor, 38, 0.8, 30)
+		task.wait(0.76)
+		return raiz() ~= nil
+	end
+	local function descer()
+		-- Aguarda a posição replicada antes de seguir o jogador em movimento.
+		local limite = os.clock() + 2.4
+		while raiz() and C.areaEm(raiz().Position) ~= id do
+			if os.clock() >= limite then return end
+			RunService.RenderStepped:Wait()
+		end
+		local de, alvoInicial, zoom = cam.CFrame.Position, cam.Focus.Position, cam.FieldOfView
+		local distancia = math.clamp((inicio.Position - foco.Position).Magnitude, 8, 19)
+		local tempo = 0
+		while tempo < 1.18 do
+			tempo += RunService.RenderStepped:Wait()
+			local root = raiz()
+			if not root then return end
+			local t = TweenService:GetValue(math.min(1, tempo/1.18), Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			local alvo = root.Position + Vector3.new(0, 1.5, 0)
+			local ponto = alvo + Vector3.new(0, 0.34, 0.94).Unit * distancia
+			local olhar = alvoInicial:Lerp(alvo, t)
+			cam.CFrame = CFrame.lookAt(de:Lerp(ponto, t), olhar)
+			cam.Focus = CFrame.new(olhar)
+			cam.FieldOfView = zoom + (fov - zoom) * t
+		end
+	end
+	local ok, err = pcall(function()
+		if not dono then return end
+		cam.CameraType = Enum.CameraType.Scriptable
+		if workspace.StreamingEnabled then
+			task.spawn(function() pcall(function() jogador:RequestStreamAroundAsync(portao, 1.5) end) end)
+			task.spawn(function() pcall(function() jogador:RequestStreamAroundAsync(centro, 3) end) end)
+		end
+		local aspecto = math.clamp(cam.ViewportSize.X / math.max(cam.ViewportSize.Y, 1), 0.42, 1)
+		if not mover(portao + Vector3.new(-24/aspecto, 3, 2), portao + Vector3.yAxis, 0.95, 53) then return end
+		task.wait(0.18)
+		if not raiz() or not abrir() then return end
+		if not mover(centro + Vector3.new(-25, 225/aspecto, 72), centro, 1.35, 68) then return end
+		task.wait(0.8)
+		descer()
+	end)
+	if dono and cam.Parent and cam.CameraType == Enum.CameraType.Scriptable then
+		cam.FieldOfView = fov
+		if not ok or jogador.Character ~= char then cam.CFrame, cam.Focus = inicio, foco end
+		cam.CameraType = tipo
+	end
+	emCena = false
+	revelada = id
+	atualizarPortoes()
+	if not ok then warn("Cena de abertura", err) end
+	avisar(`{a.icone} {string.upper(a.nome)} ABERTA! Gols valem x{C.curto(a.premio)}`, 5)
+end
+
 remotos.Evento.OnClientEvent:Connect(function(tipo, d)
 	if tipo == "Aviso" then
 		avisar(d)
 	elseif tipo == "AreaAberta" then
-		local a = C.Areas[d.area]
-		avisar(`{a.icone} {string.upper(a.nome)} ABERTA! Gols valem x{C.curto(a.premio)}`, 5)
-		tocar("abre", 0.8)
-		tocar("quebra", 0.8)
-		painelBloco.Visible = false
-		local portao = Vector3.new(C.localChute(d.area).X - C.Espaco / 2, 0, C.RuaZ)
-		Efeitos.estrela(portao + Vector3.new(0, 10, 0), a.cor, 26, 0.3)
-		Efeitos.onda(portao + Vector3.new(0, 10, 0), Vector3.xAxis, a.cor, 40, 0.7)
-		Efeitos.particulas(portao + Vector3.new(0, 10, 0), a.cor, 60, 1.6, 50)
+		revelar(d.area)
 	end
 end)
 

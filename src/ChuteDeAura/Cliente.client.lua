@@ -39,11 +39,18 @@ end
 local function posicaoBola(p, x, forca)
 	return Areas.posicaoBola(p, x, forca, campo)
 end
-local function goleiroX(tempo)
-	return Areas.goleiroX(tempo, campo)
+local vooGoleiro = nil -- chute que o goleiro esta tentando pegar: { mudancas, t, inicio, duracao, defesa }
+local xGoleiroVisto = nil
+local function goleiroEm(t)
+	local v = vooGoleiro
+	return Areas.goleiroNoVoo(v.mudancas, t, v.inicio, v.duracao, campo, v.defesa)
 end
-local function julgar(forca, x, chegada)
-	return Areas.julgar(forca, x, chegada, campo, alcance)
+-- onde desenhar o goleiro: seguindo a bola no chute, andando de um lado para o outro no resto do tempo
+local function goleiroAgora(dt)
+	local alvo = if vooGoleiro then goleiroEm(vooGoleiro.t) else Areas.goleiroX(workspace:GetServerTimeNow(), campo)
+	local passo = (if vooGoleiro then 60 else 26) * dt -- sem pulos ao trocar de um para o outro
+	xGoleiroVisto = if xGoleiroVisto then xGoleiroVisto + math.clamp(alvo - xGoleiroVisto, -passo, passo) else alvo
+	return xGoleiroVisto
 end
 local ui = TelaExtra.completar(Interface.criar())
 acaoChute:WaitForChild("Toque").UIButton = ui.chutar
@@ -64,35 +71,7 @@ local goleiro -- criado mais abaixo
 local goleiroPreso = nil -- posicao do goleiro enquanto ele segura a bola
 
 -- sons -------------------------------------------------------------
-local saida = Instance.new("AudioDeviceOutput")
-saida.Parent = efeitos
-local sons = {}
-local function som(nome, arquivo, volume)
-	local a = Instance.new("AudioPlayer")
-	a.Name = nome
-	a.Asset = if string.find(arquivo, "://") then arquivo else "rbxasset://sounds/" .. arquivo
-	a.Volume = volume
-	a.Parent = efeitos
-	local w = Instance.new("Wire")
-	w.SourceInstance, w.TargetInstance = a, saida
-	w.Parent = a
-	sons[nome] = a
-end
-som("chute", "impact_explosion_03.mp3", 0.5)
-som("anel", "action_jump.mp3", 0.7)
-som("racha", "action_jump_land.mp3", 1)
-som("explode", "impact_explosion_03.mp3", 0.7)
-som("bate", "rbxassetid://9119327493", 1)
-som("casca", "rbxassetid://9113959343", 0.9)
-som("torcida", "rbxassetid://9120974507", 0.5)
-som("rede", "rbxassetid://9119335569", 1)
-som("fogos", "impact_explosion_03.mp3", 0.35)
-local function tocar(nome, tom)
-	local a = sons[nome]
-	a.PlaybackSpeed = tom or 1
-	a.TimePosition = 0
-	a:Play()
-end
+local tocar = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAura"):WaitForChild("SomEstadio")).tocar
 
 -- efeitos ----------------------------------------------------------
 local function clarao(cor, forca)
@@ -196,7 +175,7 @@ end
 
 local function liberar()
 	estado = "livre"
-	goleiroPreso = nil
+	goleiroPreso, vooGoleiro = nil, nil
 	ctxVoo.Enabled = false
 	ui.setas.Visible = false
 	ui.barra.Visible = false
@@ -255,7 +234,7 @@ dedo(ui.direita, 1)
 local MOTIVOS = {
 	FRACO = "Chute fraco! Solte perto da zona verde.",
 	FORA = "Pra fora! Volte para o meio no final.",
-	DEFENDEU = "O goleiro pegou! Mire no canto livre ou treine mais.",
+	DEFENDEU = "O goleiro pegou! Ele segue a bola: mude de lado na última hora.",
 }
 
 -- O ovo treme e racha: a luz cresce com a raridade, mas nada na tela conta qual e. Depois abre numa silhueta preta
@@ -417,7 +396,7 @@ local function revelar(r, placar)
 	onda(centro - Vector3.new(0, 4, 0), Vector3.yAxis, raridade.cor, 34)
 	ui.confete({ raridade.cor, raridade.cor:Lerp(BRANCO, 0.6), Color3.fromRGB(255, 220, 80), BRANCO }, 18 + ordem * 12)
 	tremor = 0.4 + ordem * 0.1
-	local sub = `{raridade.nome}  •  {Config.textoUmEm(r.umEm or craque.umEm)}  •  {if r.novo then "NOVO!" else `Repetido x{r.quantidade}`}  •  +{TelaExtra.curto(r.moedas)} 💰  +{r.aura} ⚡\n"{craque.bordao}"`
+	local sub = `{raridade.nome}  •  {Config.textoUmEm(r.umEm or craque.umEm)}  •  {if r.novo then "NOVO!" else `Repetido x{r.quantidade}`}  •  +{TelaExtra.curto(r.moedas)} 💵  +{r.aura} ⚡\n"{craque.bordao}"`
 	ui.mostrarTitulo(string.upper(craque.nome), sub, raridade.cor, 2.5)
 	local modelo = Modelos.craque(craque.id, 0.2)
 	modelo.Parent = efeitos
@@ -520,8 +499,7 @@ local function voar(dados)
 		posicionar(inicioBola + Vector3.new(9 - t * 5, 1.6, 9 - t * 3), inicioBola + Vector3.new(0, 1.2, 0.5), 60 - t * 18)
 		misturar(camDe, fovDe, desdeJa / 0.28)
 	end
-	tocar("bate", if dados.perfeito then 0.85 else 1)
-	tocar("chute", if dados.perfeito then 0.9 else 1.5)
+	tocar("chute", if dados.perfeito then 0.94 else 1)
 	tremor = if dados.perfeito then 0.9 else 0.4
 	if dados.perfeito then
 		-- primeiro se ve o ovo amassado no pe; a explosao vem quando ele sai
@@ -531,7 +509,6 @@ local function voar(dados)
 	end
 	if dados.super then
 		tremor = 1.3
-		tocar("explode", 0.8)
 		clarao(cor, if ui.calmo then 0.08 else 0.22)
 		ui.mostrarTitulo("SUPERCHUTE!", "Direto para o espaço", Color3.fromRGB(255, 120, 60), 0.9)
 	elseif dados.perfeito then
@@ -566,6 +543,7 @@ local function voar(dados)
 	local x, p, enviado = 0, 0, 0
 	local mudancas = {}
 	local duracao, fim = dados.duracao or Config.duracaoVoo(dados.forca), Config.fimVoo(dados.forca)
+	vooGoleiro = if dados.super then nil else { mudancas = mudancas, t = 0, inicio = dados.inicio, duracao = duracao, defesa = dados.defesa }
 	t = 0
 	while p < fim do
 		local dt = RunService.RenderStepped:Wait()
@@ -583,6 +561,9 @@ local function voar(dados)
 		local antes = p
 		p = math.min(t / duracao, fim)
 		x = Config.simularX(mudancas, p * duracao)
+		if vooGoleiro then
+			vooGoleiro.t = p * duracao
+		end
 		local visto = tempoVisto(t)
 		local pv = math.min(visto / duracao, fim)
 		local pos = if dados.super then inicioBola:Lerp(posicaoBola(1, 0, dados.forca), pv) else posicaoBola(pv, if visto < t then Config.simularX(mudancas, visto) else x, dados.forca)
@@ -604,9 +585,9 @@ local function voar(dados)
 		end
 		-- o goleiro arma e pula para o lado em que a bola vai chegar
 		local falta = (1 - p) * duracao
-		local xGoleiro = goleiroX(dados.inicio + duracao)
+		local xGoleiro = if vooGoleiro then goleiroEm(duracao) else Areas.goleiroX(dados.inicio + duracao, campo)
 		if fim == 1 and falta > 0 and falta < 0.6 and math.abs(x - xGoleiro) < 18 then
-			goleiro:mirar(falta, posicaoBola(1, x, dados.forca), xGoleiro, not dados.super and julgar(dados.forca, x, dados.inicio + duracao) == "DEFENDEU")
+			goleiro:mirar(falta, posicaoBola(1, x, dados.forca), xGoleiro, not dados.super and Areas.julgar(dados.forca, x, xGoleiro, alcance) == "DEFENDEU")
 		end
 		tremor = math.max(tremor - dt * 1.8, 0)
 		-- amassa no contato, estica na saida e volta ao normal
@@ -625,11 +606,10 @@ local function voar(dados)
 	ui.setas.Visible = false
 	ctxVoo.Enabled = false
 	-- mostra na hora o que aconteceu; o servidor confirma com a mesma conta
-	local chegada = dados.inicio + duracao
-	local desfecho = if dados.super then "GOL" else julgar(dados.forca, x, chegada)
+	local desfecho = if dados.super then "GOL" else Areas.julgar(dados.forca, x, goleiroEm(duracao), alcance)
 	local final = posicaoBola(fim, x, dados.forca)
 	if desfecho == "DEFENDEU" then
-		goleiroPreso = goleiroX(chegada)
+		goleiroPreso = goleiroEm(duracao)
 		apagarRastro()
 		Efeitos.estrela(final, Color3.fromRGB(255, 170, 60), 9, 0.18)
 		onda(final, Vector3.zAxis, Color3.fromRGB(255, 200, 90), 14)
@@ -673,6 +653,7 @@ local function voar(dados)
 		bola:PivotTo(CFrame.new(pos))
 		posicionar(final + Vector3.new(-x * 0.12, 4.5, 17), final + Vector3.new(0, 0, -20), 86)
 	end
+	vooGoleiro = nil
 	local r = resultado
 	if cena and not (r and r.gol) then -- o servidor nao confirmou
 		cena:acabar()
@@ -763,7 +744,7 @@ local function atualizar()
 	TweenService:Create(ui.auraBarra, TweenInfo.new(0.4), { Size = UDim2.fromScale(parte, 1) }):Play()
 	ui.auraMeta.Text = if proxima then `Faltam {proxima.minimo - aura} de aura para {proxima.nome}` else `{aura} de aura • nível máximo!`
 	local maxima = sorte >= Config.SorteMaxima
-	ui.sorte.Text = if maxima then "🍀 SORTE MÁXIMA" else `🍀 SORTE Nv {sorte}\n💰 {TelaExtra.curto(Config.custoSorte(sorte))}`
+	ui.sorte.Text = if maxima then "🍀 SORTE MÁXIMA" else `🍀 SORTE Nv {sorte}\n💵 {TelaExtra.curto(Config.custoSorte(sorte))}`
 	ui.podeMelhorar(not maxima and moedas >= Config.custoSorte(sorte))
 	local tem, equipado = 0, jogador:GetAttribute("Craque")
 	for _, c in Config.Craques do
@@ -782,7 +763,7 @@ ui.album.Activated:Connect(function() ui.abrirPainel(not ui.painel.Visible) end)
 ui.fechar.Activated:Connect(function() ui.abrirPainel(false) end)
 function ui.aoEquipar(id)
 	remotos.Equipar:FireServer(id) -- poe este craque para te seguir
-	tocar("anel", 1.2)
+	-- O clique ja confirma a escolha.
 end
 remotos.Evento.OnClientEvent:Connect(function(tipo, dados)
 	if tipo == "Chute" then
@@ -993,7 +974,7 @@ RunService.RenderStepped:Connect(function(dt)
 			goleiro = goleiros[campo]
 		end
 	end
-	goleiro:atualizar(dt, goleiroX(workspace:GetServerTimeNow()), goleiroPreso ~= nil)
+	goleiro:atualizar(dt, goleiroAgora(dt), goleiroPreso ~= nil)
 
 	if estado == "carregando" then
 		ui.ponteiro.Position = UDim2.fromScale(Config.forca(os.clock() - inicioCarga), 0.5)

@@ -24,21 +24,7 @@ local VERDE, OURO = Color3.fromRGB(70, 235, 120), Color3.fromRGB(255, 215, 70)
 local IMPACTO = Font.fromEnum(Enum.Font.LuckiestGuy)
 
 -- sons -------------------------------------------------------------
-local saida = Instance.new("AudioDeviceOutput")
-saida.Parent = locais
-local sons = {}
-for nome, s in { peso = { "action_jump_land.mp3", 0.7 }, perfeito = { "action_jump.mp3", 0.6 }, carga = { "action_get_up.mp3", 0.8 } } do
-	local a = Instance.new("AudioPlayer")
-	a.Asset, a.Volume, a.Parent = "rbxasset://sounds/" .. s[1], s[2], locais
-	local w = Instance.new("Wire")
-	w.SourceInstance, w.TargetInstance, w.Parent = a, saida, a
-	sons[nome] = a
-end
-local function tocar(nome, tom)
-	local a = sons[nome]
-	a.PlaybackSpeed, a.TimePosition = tom or 1, 0
-	a:Play()
-end
+local tocar = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAura"):WaitForChild("SomEstadio")).tocar
 
 -- cadeiras de todo mundo ---------------------------------------------
 local function minhaCadeira(todas)

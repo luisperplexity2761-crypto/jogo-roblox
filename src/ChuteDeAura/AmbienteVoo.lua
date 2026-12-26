@@ -1,5 +1,6 @@
 -- Efeitos exclusivos do jogador. Uma sessão possui seus próprios recursos e
 -- restaura todas as propriedades alteradas, inclusive em caso de interrupção.
+local Sons = require(script.Parent:WaitForChild("SomEstadio"))
 local Lighting = game:GetService("Lighting")
 local Z = require(script.Parent.ZonasVoo)
 local Ambiente = {}
@@ -91,7 +92,7 @@ function Ambiente:atualizar(voo, dt, vel, queda)
 		atm.Color, atm.Decay = ceu, alto
 		atm.Density, atm.Haze, atm.Glare = lerp(a.densidade,z.densidade,k), lerp(a.nevoa,z.nevoa,k), 0
 	end
-	self.vento.Volume = ar*vel*entrada
+	self.vento.Volume = if Sons.ativo() then math.clamp(ar*vel*entrada*0.34,0,0.16)*Sons.ganho() else 0
 	self.vento.PlaybackSpeed = 0.62+0.54*vel
 	self.eq.HighGain, self.eq.MidGain = -30*(1-math.min(ar*1.55,1)), -10*(1-ar)
 	local fogo = queda -- pega fogo desde o comeco da queda

@@ -142,6 +142,7 @@ pontePainel.Parent = script.Parent
 
 -- comprar e viajar -------------------------------------------------
 local function comprar(player: Player)
+	if player:GetAttribute("CampoEmCena") then return end
 	local d = jogadores[player]
 	local prox = d and C.Areas[d.area + 1]
 	if not d or not prox then
@@ -153,6 +154,16 @@ local function comprar(player: Player)
 		return
 	end
 	d.area += 1
+	local id, char = d.area, player.Character
+	player:SetAttribute("CampoEmCena",id)
+	task.delay(4.95,function()
+		if jogadores[player] == d and d.area == id and player.Character == char then
+			levar(player,C.localChute(id)+Vector3.new(0,0,78),-Vector3.zAxis)
+		end
+	end)
+	task.delay(6.6,function()
+		if player.Parent then player:SetAttribute("CampoEmCena",nil) end
+	end)
 	publicar(player, d)
 	remotos.Evento:FireClient(player, "AreaAberta", { area = d.area })
 end
@@ -173,6 +184,7 @@ end
 
 -- 0 = circulo de chute do campo em que o jogador esta
 remotos.Viajar.OnServerEvent:Connect(function(player, area: unknown)
+	if player:GetAttribute("CampoEmCena") then return end
 	local d, raiz = jogadores[player], raizDe(player)
 	if not d or not raiz or typeof(area) ~= "number" or area % 1 ~= 0 or area < 0 or area > d.area or os.clock() - d.viajou < 1 then
 		return
