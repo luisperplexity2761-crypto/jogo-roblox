@@ -157,6 +157,15 @@ function K.novo(pasta, cx, semente, refazerMoldes)
 			end
 		end
 	end
+	-- reserva tudo que ja esta no chao da paisagem pronta
+	function E.reservaPaisagem(paisagem)
+		for _, p in paisagem:GetDescendants() do
+			if p:IsA("BasePart") then
+				local maior = math.max(p.Size.X, p.Size.Y, p.Size.Z)
+				if maior > 5 and maior < 500 and p.Position.Y < maior * 0.6 + 4 then E.reserva(p.Position.X - cx, p.Position.Z, math.min(math.max(p.Size.X, p.Size.Z), math.max(p.Size.Y, p.Size.Z)) * 0.5) end
+			end
+		end
+	end
 	-- n tentativas dentro do retangulo; f(x, z, k) so onde estiver livre
 	function E.espalha(n, x0, x1, z0, z1, raio, f, junto)
 		local k, tent = 0, 0
@@ -208,11 +217,13 @@ function K.novo(pasta, cx, semente, refazerMoldes)
 		function D.P(tam, cf, cor) return poe(Instance.new("Part"), tam, cf, cor) end
 		function D.cunha(tam, cf, cor) return poe(Instance.new("WedgePart"), tam, cf, cor) end
 		function D.quina(tam, cf, cor) return poe(Instance.new("CornerWedgePart"), tam, cf, cor) end
-		function D.disco(raio, alt, cf, cor) local p = Instance.new("Part") p.Shape = Enum.PartType.Cylinder return poe(p, V(alt, raio * 2, raio * 2), cf * DE_PE, cor) end
-		function D.bola(d, cf, cor) local p = Instance.new("Part") p.Shape = Enum.PartType.Ball return poe(p, V(d, d, d), cf, cor) end
+		-- peca pequena vira bloco: de longe parece igual e pesa dez vezes menos no celular
+		function D.disco(raio, alt, cf, cor) if raio < 1.35 then return D.P(V(raio * 1.8, alt, raio * 1.8), cf, cor) end local p = Instance.new("Part") p.Shape = Enum.PartType.Cylinder return poe(p, V(alt, raio * 2, raio * 2), cf * DE_PE, cor) end
+		function D.bola(d, cf, cor) if d < 2.7 then return D.P(V(d, d, d) * 0.84, cf * A(0.5, 0.6, 0.3), cor) end local p = Instance.new("Part") p.Shape = Enum.PartType.Ball return poe(p, V(d, d, d), cf, cor) end
 		function D.vara(a, b, esp, cor)
 			local d = b - a
 			local cf = CFrame.lookAt((a + b) / 2, b, if math.abs(d.Unit.Y) > 0.98 then V(1, 0, 0) else V(0, 1, 0)) * A(0, math.pi / 2, 0)
+			if esp < 2.7 then return D.P(V(d.Magnitude, esp * 0.9, esp * 0.9), cf, cor) end
 			local p = Instance.new("Part") p.Shape = Enum.PartType.Cylinder
 			return poe(p, V(d.Magnitude, esp, esp), cf, cor)
 		end

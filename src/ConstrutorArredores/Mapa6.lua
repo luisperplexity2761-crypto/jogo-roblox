@@ -9,8 +9,8 @@ local function moldes(E)
 	for i, cor in FLOR do
 		E.molde("Cerejeira" .. i, nil, function(D)
 			D.vara(V(0, -1, 0), V(1, 9, 0), 2.2, rgb(136, 92, 84)) D.vara(V(1, 8, 0), V(5, 14, 1), 1.4, rgb(136, 92, 84)) D.vara(V(1, 8, 0), V(-4, 14, -1), 1.4, rgb(136, 92, 84))
-			for k = 0, 5 do local a = k * 1.047 D.bola(8 - k % 2 * 1.6, C(math.cos(a) * 5, 14 + k % 3 * 1.6, math.sin(a) * 5), if k % 2 == 0 then cor else cor:Lerp(BR, 0.35)) end
-			D.bola(9, C(0, 18.4, 0), cor:Lerp(BR, 0.2))
+			for k = 0, 2 do local a = k * 2.094 D.bola(9.4 - k * 0.7, C(math.cos(a) * 4.4, 14.4 + k * 0.8, math.sin(a) * 4.4), if k % 2 == 0 then cor else cor:Lerp(BR, 0.35)) end
+			D.bola(9, C(0, 18.6, 0), cor:Lerp(BR, 0.2))
 		end)
 	end
 	E.molde("Estatua", nil, function(D)
@@ -47,7 +47,8 @@ local function moldes(E)
 		end)
 	end
 	E.molde("Roseiral", nil, function(D)
-		for k = 0, 6 do local a = k * 0.9 local x, z = math.cos(a) * (k % 3) * 2, math.sin(a) * (k % 3) * 2 D.bola(4, C(x, 1.4, z), rgb(84, 176, 98)) D.bola(1.6, C(x + 0.6, 3.5, z + 0.5), if k % 2 == 0 then rgb(255, 90, 130) else BR) end
+		for k = 0, 2 do local a = k * 2.1 D.bola(5, C(math.cos(a) * 2.2, 1.4, math.sin(a) * 2.2), rgb(84, 176, 98)) end
+		for k = 0, 6 do local a = k * 0.9 D.bola(1.6, C(math.cos(a) * 2.8, 3.4 + k % 2 * 0.5, math.sin(a) * 2.8), if k % 2 == 0 then rgb(255, 90, 130) else BR) end
 	end)
 end
 

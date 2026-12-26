@@ -37,6 +37,7 @@
   - **Auto-venda:** o jogador marca as raridades (Comum a Mítico) e o que sobra sai depois de cada gol. Gold, Diamond, Secretos e Exclusivos nunca saem sozinhos.
   - **Guardar para Gold e Diamond** (ligado de fábrica): guarda até 15 cópias de quem falta em Diamond. Desligado, fica 1 cópia de cada.
   - Exclusivo não pode ser vendido, e quem está em campo fica com pelo menos uma cópia. O preço conta só até a melhor ilha do jogador. Números em `Venda`.
+- **Cenário externo e ilhas novas (26/12/2026):** o lado de fora do muro dos mapas é detalhado, sem área lisa. Fica em `workspace.ArredoresMundos`, feito por `ConstrutorArredores`. As ilhas 7 (Terra dos Doces) e 8 (Vale dos Dinossauros) estão montadas, mas **fechadas**: preços, craques e abertura ainda não foram decididos.
 - **Painel do dono:** o dono e as contas liberadas em `Donos.PAINEL` mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")

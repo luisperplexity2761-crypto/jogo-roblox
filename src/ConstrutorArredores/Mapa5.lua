@@ -53,7 +53,7 @@ local function moldes(E)
 	end)
 	E.molde("ArvoreAlien", nil, function(D)
 		D.vara(V(0, -1, 0), V(1, 12, 0), 2, rgb(110, 80, 170)) D.vara(V(1, 11, 0), V(-1, 20, 1), 1.5, rgb(110, 80, 170))
-		for k = 0, 4 do local a = k * 1.257 D.bola(6 - k % 2 * 1.4, C(math.cos(a) * 5, 17 + k % 3 * 3, math.sin(a) * 5), if k % 2 == 0 then rgb(90, 240, 210) else rgb(150, 130, 255)) end
+		for k = 0, 1 do local a = k * 2.8 D.bola(6 - k, C(math.cos(a) * 5, 17 + k * 3, math.sin(a) * 5), if k == 0 then rgb(90, 240, 210) else rgb(150, 130, 255)) end
 		D.bola(7.4, C(0, 24, 0), rgb(120, 250, 220))
 	end)
 	E.molde("Astronauta", nil, function(D)
