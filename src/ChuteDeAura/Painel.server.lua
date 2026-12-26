@@ -1,5 +1,5 @@
 --!strict
--- Painel do dono: so quem criou o jogo muda os proprios valores, para conferir tudo antes de lancar.
+-- Painel do dono: so quem criou o jogo e as contas em ADMINS mudam os proprios valores, para conferir tudo antes de lancar.
 -- A partir da primeira mudanca o jogador fica em MODO TESTE: o progresso de verdade fica guardado no Salvar
 -- e e ele que vai para o DataStore, ate o dono escolher "Voltar" ou "Guardar".
 -- O PainelCliente (filho deste script) so e entregue ao dono.
@@ -36,8 +36,14 @@ local LIMITES: { [string]: Limite } = {
 }
 local QUANTIDADE_MAXIMA = 9999 -- copias de um mesmo craque
 
+-- Alem do dono, estas contas tambem usam o painel (cada uma so muda os proprios valores).
+local ADMINS: { [number]: boolean } = {
+	[1641368595] = true, -- nathan2445677
+	[689553353] = true, -- roblox_user_689553353
+}
+
 local function ehDono(player: Player): boolean
-	return game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId
+	return ADMINS[player.UserId] == true or (game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId)
 end
 
 local function finito(v: unknown): boolean

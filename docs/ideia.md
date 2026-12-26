@@ -8,7 +8,7 @@
 - Treino da força do chute: **cadeira extensora nos 6 campos**. Sentou, treina sozinho (1 repetição a cada 1,6 s); tocar no verde dobra. Cada cadeira tem peso fixo, 4 pesos por campo e 2 cadeiras de cada. O multiplicador é o ganho real e só cresce de campo em campo: x2 a x4 no Campinho até x110 a x240 no Reino. Começo fácil para segurar o jogador e final um pouco mais demorado. Pesos maiores pedem poder mínimo. Números em `ConfigCadeiras`.
 - **Boost de velocidade de correr**, comprado com moedas na Loja: 10 níveis, de 16 até o limite de 100. Números em `ConfigVelocidade` (preços são proposta do Claude).
 - Treinar fora do jogo (ganho offline): fica para depois. Não burlar a desconexão de 20 minutos do Roblox.
-- **Painel do dono:** só quem criou o jogo muda os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
+- **Painel do dono:** o dono e as contas liberadas em `ADMINS` (script `Painel`) mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")
 - Protótipo **Chute de Aura**: barra de força, voo com anéis, goleiro, gol e craques inventados por raridade. Cópia do código em `src/ChuteDeAura/`.
