@@ -1,4 +1,4 @@
 VEZ: LUIS
-TAREFA: 29-verde-da-extensora
+TAREFA: 30-passes-da-loja
 ETAPA: entrega v1
-ATUALIZADO: 2026-12-26 por Claude (ao publicar, reiniciar todos os servidores; 17 a 28 com o Luis)
+ATUALIZADO: 2026-12-26 por Claude (faltam as imagens dos passes; ao publicar, reiniciar todos os servidores; 17 a 29 com o Luis)

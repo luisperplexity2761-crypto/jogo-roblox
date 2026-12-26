@@ -17,6 +17,7 @@
   - **Preços em Robux (26/12/2026):** compra progressiva. Avulsos 3, 5, 7 e 9, ou x5 direto por 18; Tudo 9, 15, 21 e 27, ou x5 direto por 54. Números e ids em `Boosts`.
   - **Developer products:** os boosts são 25 produtos, que devem ficar escondidos (Unlisted) para ninguém pular níveis pela página do jogo. O módulo `Compras`, no servidor, confere o recibo e guarda a compra. **Publicar o jogo primeiro e só depois pôr os produtos à venda.** Os 25 passes antigos ficam fora de venda. Compras únicas, como Double Coins e Double Training, continuam game passes.
   - **Onde aparecem:** na cadeira, só força (Treino e Chute). Chute também ao lado da barra. Sorte em pop-up no espaço e Dinheiro em pop-up depois do gol, no alto da tela e sem insistir. Quem minimiza ou recusa vê só uma caixinha no alto, que reabre com um toque. Tudo, Dinheiro e Sorte na aba PASSES. Tempos dos pop-ups em `OfertasUI`.
+- **Passes da loja (26/12/2026):** os 16 passes da aba PASSES existem no Roblox e estão à venda, além do Emotes VIP. Os 25 boosts continuam fora de venda por enquanto. Números em `Passes`.
 - Treinar fora do jogo (ganho offline): fica para depois. Não burlar a desconexão de 20 minutos do Roblox.
 - **Menu de comemorações (emotes):** kit da UIverse adaptado, no botão do topo ou na tecla B. Os 17 emotes estão grátis; vender VIP ainda não foi decidido.
 - **Ganhar o craque:** roleta de silhuetas que freia e para no craque, mostrando só a raridade (Comum a Secreto). Sem a contagem "1 em X". Números em `RoletaCraque`.
