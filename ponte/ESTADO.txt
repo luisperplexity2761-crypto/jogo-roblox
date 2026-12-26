@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 07-queda-meteoro
-ETAPA: entrega v1
+VEZ: CLAUDE
+TAREFA: 08-forca-dos-craques
+ETAPA: tarefa
 ATUALIZADO: 2026-12-25 por Claude
