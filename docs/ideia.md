@@ -30,15 +30,17 @@
   - Os nomes dos craques são paródias em inglês, iguais em todas as línguas (26/12/2026). Lamine Animal ficou como estava, por decisão do Luis. Eles não são traduzidos, e o painel do dono fica em português.
 - **Index do Stars (26/12/2026):** aba INDEX com Normal, Gold e Diamond (6 ilhas e 5 raridades em cada) e Secret. Secreto não conta nos indexes comuns.
   - Cada index dá moedas, cristais e um **craque exclusivo**; o mesmo index em Gold ou Diamond dá o mesmo craque nessa edição. O secreto do Reino é o **Ferenc Puskannon**.
-  - **Prêmios especiais:** Impossible dá o **King Pelegend** (Pelé), All Stars dá o **Neymarvelous 2011** (nas três edições) e os 6 secretos dão o **Euseboom** (Eusébio). O Neymarvelous Jr continua no sorteio do Reino. Quem já ganhou o King Pelegend fica com ele. Treino x15, x12 e x8,5 (os dois primeiros subiram em 26/12/2026 a pedido do Luis; números do Claude).
+  - **Prêmios especiais:** Impossible dá o **King Pelegend** (Pelé), All Stars dá o **Neymarvelous 2011** (nas três edições) e os 6 secretos dão o **Euseboom** (Eusébio). O Neymarvelous Jr continua no sorteio do Reino. Quem já ganhou o King Pelegend fica com ele. Treino x20, x15 e x17 (números do Claude, no rework pedido pelo Luis em 26/12/2026).
   - **Prêmios misteriosos:** King Pelegend e Neymarvelous 2011 aparecem só como "???", sem nome nem rosto, até o jogador ganhar. O treino e as moedas ficam visíveis. Marca `misterio` em `Config.Exclusivos`.
   - O que já foi descoberto fica salvo para sempre. Craque recebido em troca não conta, e exclusivo não pode ser trocado.
-  - **Chance mínima:** com sorte alta, quem não é secreto fica com pelo menos 1% por gol. Antes, os comuns sumiam. Número em `Config.PisoChance`.
+  - **Chance mínima:** com sorte alta, quem não é secreto fica com uma chance mínima por gol: de 1% no mundo 1 a 0,4% no mundo 7. Antes, os comuns sumiam. Número em `Config.PisoChance`.
   - Prêmios e badges em `Index`; força dos exclusivos em `Config.Exclusivos`. Imagens das 15 badges em `assets/badges`.
 - **7 mundos e 140 craques (26/12/2026):** o jogo vai só até a Terra dos Doces (mundo 7), com 20 craques por mundo. Isto vale no lugar do que diz "6 ilhas" ou "6 secretos" acima. Do Vale dos Dinossauros em diante, tudo fechado e fora do index; os mapas continuam guardados.
   - Saíram 17 craques pouco conhecidos fora do Brasil (como Arrascaeta, Pedro, Weverton e Gabigol) e entraram nomes mundiais (como Benzema, Figo, Agüero e Cole Palmer). Quem já tinha a carta continua com ela, marcada como fora do sorteio. Lista em `Config.LugarAntigo`.
-  - **Prêmio do index de cada mundo:** paga pelo próprio mundo, não pelo melhor do jogador. Normal: de 1.500 moedas e 100 cristais (mundo 1) a 23,4 milhões e 400 cristais (mundo 7). Os de raridade, Completo e Secreto seguem o melhor mundo, até o 7. Números em `Index.Premios`.
-  - O craque exclusivo do index do mundo 7 é o **Franck Blueberry** (Ribéry), com treino x7,8 (escolha e número do Claude, à espera do Luis).
+  - **Dificuldade por mundo (rework de 26/12/2026):** de Épico para cima, o "1 em X" é multiplicado por 1 / 1,2 / 1,6 / 2 / 3 / 4 / 5, do mundo 1 ao 7. O Secreto vai de 1 em 100.000 a 1 em 500.000. Números em `Config.Dificuldade`.
+  - **Prêmio do index de cada mundo:** proporcional ao mundo. Normal: de 1.500 moedas e 100 cristais (mundo 1) a 23,4 milhões e 500 cristais (mundo 7). O craque exclusivo é sempre mais forte que o Secreto do mundo: treino x3,4 / 4 / 4,8 / 5,8 / 7 / 8,5 / 10,5.
+  - **Coleções dos 7 mundos**, da mais fácil à mais difícil: Comum x9, Raro x9,5, Épico x11, Lendário x12, Mítico x13, Completo x15, Secreto x17 e Impossível x20. Moedas e cristais seguem a mesma ordem. Números em `Config.Exclusivos` e `Index.Premios`.
+  - O craque exclusivo do index do mundo 7 é o **Franck Blueberry** (Ribéry) (escolha do Claude, à espera do Luis).
 - **Venda de repetidos e auto-venda (26/12/2026):** aba VENDER no Time. Vender paga moedas pela raridade, pela ilha e pela edição, e nunca apaga o Index.
   - **Auto-venda:** o jogador marca as raridades (Comum a Mítico) e o que sobra sai depois de cada gol. Gold, Diamond, Secretos e Exclusivos nunca saem sozinhos.
   - **Guardar para Gold e Diamond** (ligado de fábrica): guarda até 15 cópias de quem falta em Diamond. Desligado, fica 1 cópia de cada.
