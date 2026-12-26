@@ -46,12 +46,13 @@ end
 
 -- tempos de uma repeticao, em segundos
 C.Ritmo = 1.6 -- quem esta sentado faz uma repeticao inteira a cada tanto tempo, sem tocar em nada
-C.Sobe = 0.5
-C.Segura = 0.42
-C.Desce = 0.5
-C.Duracao = C.Sobe + C.Segura + C.Desce -- precisa ser menor que o Ritmo
-C.PerfeitoDe = 0.48 -- tocar com a perna em cima dobra a repeticao
-C.PerfeitoAte = 0.94
+C.Prepara = 0.18 -- respira e se inclina para a frente
+C.Sobe = 0.7 -- puxa: trava no meio, quase perde e arranca
+C.Segura = 0.37
+C.Desce = 0.25
+C.Duracao = C.Prepara + C.Sobe + C.Segura + C.Desce -- precisa ser menor que o Ritmo
+C.PerfeitoDe = 0.84 -- tocar com a perna em cima dobra a repeticao
+C.PerfeitoAte = 1.28
 
 -- Pode usar esta carga? (campo aberto e poder suficiente)
 function C.liberada(carga: Carga, poder: number, areaMax: number): boolean
@@ -75,17 +76,39 @@ function C.faixaDoCampo(campo: number): (number, number)
 	return pesos[1].vezes, pesos[#pesos].vezes
 end
 
--- Quanto a perna esta esticada (0 a 1) no instante t da repeticao.
-function C.esticada(t: number): number
-	if t <= 0 or t >= C.Duracao then
-		return 0
-	elseif t < C.Sobe then
-		return math.sin(t / C.Sobe * math.pi / 2)
-	elseif t < C.Sobe + C.Segura then
-		return 1
+-- Passa macio de um valor para o outro. lista = { { tempo, valor }, ... } em ordem.
+local function quadros(lista: { { number } }, t: number): number
+	if t <= lista[1][1] then
+		return lista[1][2]
 	end
-	local k = (t - C.Sobe - C.Segura) / C.Desce
-	return 1 - k * k
+	for i = 2, #lista do
+		local a, b = lista[i - 1], lista[i]
+		if t < b[1] then
+			local k = (t - a[1]) / (b[1] - a[1])
+			return a[2] + (b[2] - a[2]) * k * k * (3 - 2 * k)
+		end
+	end
+	return lista[#lista][2]
+end
+local cima = C.Prepara + C.Sobe
+local solta = cima + C.Segura
+local PERNA = { { 0, 0 }, { C.Prepara, 0 }, { C.Prepara + C.Sobe * 0.24, 0.38 }, { C.Prepara + C.Sobe * 0.5, 0.5 }, { C.Prepara + C.Sobe * 0.66, 0.43 }, { cima, 1 }, { solta, 1 }, { C.Duracao, 0 } }
+local FORCA = { { 0, 0 }, { C.Prepara, 0.25 }, { C.Prepara + C.Sobe * 0.3, 0.8 }, { C.Prepara + C.Sobe * 0.66, 1 }, { cima, 1 }, { solta, 0.75 }, { C.Duracao, 0 } }
+local TRONCO = { { 0, 0 }, { C.Prepara, -0.7 }, { C.Prepara + C.Sobe * 0.35, 0.55 }, { C.Prepara + C.Sobe * 0.66, 0.65 }, { cima, 1 }, { solta, 0.85 }, { C.Duracao, -0.4 }, { C.Ritmo, 0 } }
+local GRITO = { { C.Prepara + C.Sobe * 0.6, 0 }, { cima, 1 }, { solta, 0.8 }, { C.Duracao, 0 } }
+
+-- Tudo no instante t da repeticao:
+function C.esticada(t: number): number -- quanto a perna esta esticada (0 a 1)
+	return quadros(PERNA, t)
+end
+function C.esforco(t: number): number -- quanta forca o corpo mostra (0 a 1)
+	return quadros(FORCA, t)
+end
+function C.tronco(t: number): number -- -1 inclinado para a frente, 1 jogado para tras
+	return quadros(TRONCO, t)
+end
+function C.grito(t: number): number -- cabeca jogada para tras na arrancada final (0 a 1)
+	return quadros(GRITO, t)
 end
 
 -- 1.25 vira "1,25" e 1000 vira "1.000"

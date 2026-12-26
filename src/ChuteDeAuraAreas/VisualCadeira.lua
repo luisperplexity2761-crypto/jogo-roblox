@@ -41,13 +41,18 @@ function Visual.nova(modelo, pai, aoBater)
 	self.almofada = peca(self.pasta, Vector3.new(1.2, 0.5, 0.5), Color3.fromRGB(30, 30, 42), Enum.Material.Rubber, Enum.PartType.Cylinder)
 	self:montar()
 	self:porPlaca()
-	self.cons = {
-		modelo:GetAttributeChangedSignal("Dono"):Connect(function() self:trocarDono() end),
-		modelo:GetAttributeChangedSignal("Rep"):Connect(function()
-			self.inicio = os.clock()
-		end),
-	}
-	self:trocarDono()
+	-- gotas de suor: saem da cabeca enquanto a perna sobe
+	self.testa = novo("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.new(1.2, 0.3, 1), Position = self.assento.Position }, self.pasta)
+	self.suor = novo("ParticleEmitter", {
+		Texture = "rbxasset://textures/particles/sparkles_main.dds", Color = ColorSequence.new(Color3.fromRGB(150, 220, 255)), LightInfluence = 0, Rate = 5 + self.dados.discos * 3, Enabled = false,
+		Lifetime = NumberRange.new(0.35, 0.6), Speed = NumberRange.new(3, 5), SpreadAngle = Vector2.new(70, 70), Acceleration = Vector3.new(0, -16, 0), Size = NumberSequence.new(0.28, 0.1),
+	}, self.testa)
+	-- bufada de ar quando solta o peso
+	self.sopro = novo("ParticleEmitter", {
+		Texture = "rbxasset://textures/particles/smoke_main.dds", Color = ColorSequence.new(Color3.new(1, 1, 1)), LightInfluence = 0, Enabled = false, EmissionDirection = Enum.NormalId.Front,
+		Lifetime = NumberRange.new(0.35, 0.5), Speed = NumberRange.new(4, 6), Drag = 5, SpreadAngle = Vector2.new(14, 14), Size = NumberSequence.new(0.3, 1.1), Transparency = NumberSequence.new(0.45, 1),
+	}, self.testa)
+	self:trocarDono(nil)
 	return self
 end
 
@@ -55,6 +60,7 @@ end
 function Visual:montar()
 	local c = C.Cargas[self.modelo:GetAttribute("Carga") or 1]
 	self.dados = c
+	self.numero = self.modelo:GetAttribute("Carga") or 1
 	self.carga = novo("Folder", { Name = "Carga" }, self.pasta)
 	local material = if c.brilha then Enum.Material.Neon elseif c.corrente then Enum.Material.Metal else Enum.Material.SmoothPlastic
 	self.fios = {}
@@ -79,15 +85,17 @@ end
 -- placa em cima do encosto: quanto a cadeira multiplica e se este jogador ja aguenta o peso
 function Visual:porPlaca()
 	local p = novo("Part", { Anchored = true, CanCollide = false, CanQuery = false, CanTouch = false, Transparency = 1, Size = Vector3.one * 0.2, CFrame = self.assento.CFrame * CFrame.new(0, 5.4, 1.9) }, self.pasta)
-	self.placa = novo("BillboardGui", { Size = UDim2.fromScale(5, 2.1), LightInfluence = 0, MaxDistance = 75 }, p)
+	self.placa = novo("BillboardGui", { Size = UDim2.fromScale(5, 2.9), LightInfluence = 0, MaxDistance = 75 }, p)
 	local function linha(y, h, cor)
 		local t = novo("TextLabel", { Position = UDim2.fromScale(0, y), Size = UDim2.fromScale(1, h), BackgroundTransparency = 1, TextScaled = true, TextColor3 = cor, FontFace = LETRA }, self.placa)
 		novo("UIStroke", { Color = Color3.fromRGB(12, 12, 30), Thickness = 2.5 }, t)
 		return t
 	end
-	self.vezes = linha(0, 0.6, self.dados.peso:Lerp(Color3.new(1, 1, 1), 0.2))
+	self.vezes = linha(0.27, 0.44, self.dados.peso:Lerp(Color3.new(1, 1, 1), 0.2))
 	self.vezes.Text = "x" .. C.numero(self.dados.vezes)
-	self.exige = linha(0.62, 0.38, Color3.new(1, 1, 1))
+	self.exige = linha(0.72, 0.28, Color3.new(1, 1, 1))
+	self.quantos = linha(0, 0.26, Color3.new(1, 1, 1))
+	self.quantos.Text = ""
 	self:rotular()
 end
 
@@ -104,10 +112,29 @@ function Visual:rotular()
 	self.exige.TextColor3 = if livre then Color3.fromRGB(110, 255, 150) else Color3.fromRGB(255, 200, 90)
 end
 
-function Visual:trocarDono()
-	local id = self.modelo:GetAttribute("Dono") or 0
-	self.jogador = if id ~= 0 then Players:GetPlayerByUserId(id) else nil
-	self.minha = self.jogador == Players.LocalPlayer
+-- Varias pessoas podem estar aqui. Cada tela mostra uma so: a propria pessoa ou quem chegou primeiro.
+function Visual:contar()
+	local n, eu = 0, Players.LocalPlayer
+	local fica, primeiro = false, nil
+	for _, p in Players:GetPlayers() do
+		if p:GetAttribute("Cadeira") == self.numero then
+			n += 1
+			fica = fica or p == self.jogador
+			if p == eu or not primeiro then
+				primeiro = p
+			end
+		end
+	end
+	local novoDono = if primeiro == eu or not fica then primeiro else self.jogador
+	if novoDono ~= self.jogador then
+		self:trocarDono(novoDono)
+	end
+	self.quantos.Text = if n > 0 then `👥 {n} TREINANDO` else ""
+end
+
+function Visual:trocarDono(jogador)
+	self.jogador = jogador
+	self.minha = jogador == Players.LocalPlayer
 	self.juntas, self.char = nil, nil
 	self.inicio = -10
 	self.quieta = false
@@ -117,7 +144,7 @@ function Visual:tempo()
 	return os.clock() - self.inicio
 end
 
-local PARTES = { "Waist", "Neck", "RightHip", "RightKnee", "RightAnkle", "LeftHip", "LeftKnee", "RightShoulder", "RightElbow", "LeftShoulder", "LeftElbow" }
+local PARTES = { "Root", "Waist", "Neck", "RightHip", "RightKnee", "RightAnkle", "LeftHip", "LeftKnee", "LeftAnkle", "RightShoulder", "RightElbow", "LeftShoulder", "LeftElbow" }
 function Visual:acharJuntas()
 	local char = self.jogador and self.jogador.Character
 	if not char then
@@ -150,20 +177,27 @@ function Visual:posar()
 	if not j then
 		return
 	end
-	local k = C.esticada(self:tempo())
+	local t = self:tempo()
+	local k, f, tronco, grito = C.esticada(t), C.esforco(t), C.tronco(t), C.grito(t)
+	-- quanto mais pesada a cadeira dentro do campo, mais o corpo treme; o tremor cresce junto com a forca
+	local peso, agora = 0.7 + self.dados.discos * 0.2, os.clock()
+	local treme = (math.sin(agora * 61) + math.noise(agora * 19, 3) * 1.4) * 1.5 * f * f * peso
+	local balanca = math.noise(agora * 7, 11) * 7 * f * f * peso
 	if self.r6 then
 		if j["Right Hip"] then
-			j["Right Hip"].Transform = graus(0, 0, 35 + 55 * k)
+			j["Right Hip"].Transform = graus(0, 0, 35 + 55 * k + treme)
 		end
 		return
 	end
-	-- faz forca: tronco vai para tras, bracos seguram no apoio e a perna treme no alto
-	local treme = if k > 0.9 then math.sin(os.clock() * 55) * 1.2 else 0
+	-- 1) respira e vai para a frente  2) agarra o apoio e puxa, com o queixo no peito  3) arranca jogando a cabeca para tras
+	-- 4) segura tremendo  5) solta e o corpo murcha antes de recomecar
 	local pose = {
-		Waist = graus(4 + 7 * k), Neck = graus(-2 - 8 * k),
-		RightHip = graus(88 + 4 * k), RightKnee = graus(-88 + 84 * k + treme), RightAnkle = graus(18 * k),
-		LeftHip = graus(88, 0, -4), LeftKnee = graus(-88),
-		RightShoulder = graus(-14 - 8 * k, 0, 16), RightElbow = graus(32), LeftShoulder = graus(-14 - 8 * k, 0, -16), LeftElbow = graus(32),
+		Root = CFrame.new(0, 0.1 * f, 0),
+		Waist = graus(4 + 17 * tronco + treme * 0.5, balanca, balanca * 0.5), Neck = graus(-4 - 20 * f + 38 * grito + treme * 0.6, -balanca * 1.4),
+		RightHip = graus(88 + 7 * k + treme * 0.4), RightKnee = graus(-88 + 84 * k + treme), RightAnkle = graus(24 * k),
+		LeftHip = graus(88 - 6 * f, 0, -4 - 4 * f), LeftKnee = graus(-88 - 16 * f + treme * 0.3), LeftAnkle = graus(14 * f),
+		RightShoulder = graus(-14 - 8 * f - 6 * tronco, 0, 16 + 3 * f), RightElbow = graus(32 - 4 * f + treme * 0.5), -- as maos ficam no apoio
+		LeftShoulder = graus(-14 - 8 * f - 6 * tronco, 0, -16 - 3 * f), LeftElbow = graus(32 - 4 * f - treme * 0.5),
 	}
 	for nome, cf in pose do
 		if j[nome] then
@@ -185,7 +219,18 @@ function Visual:desenhar(olho)
 	local k = C.esticada(self:tempo())
 	local tornozelo
 	local canela = self.jogador and self.char and (self.char:FindFirstChild("RightLowerLeg") or self.char:FindFirstChild("Right Leg"))
-	if canela and self.char:FindFirstChildOfClass("Humanoid") and self.char:FindFirstChildOfClass("Humanoid").SeatPart == self.assento then
+	local cabeca = self.char and self.char:FindFirstChild("Head")
+	local t = self:tempo()
+	self.suor.Enabled = cabeca ~= nil and C.esforco(t) > 0.75
+	local soltou = t > C.Duracao - C.Desce and t < C.Duracao
+	if soltou and not self.soltou and cabeca then
+		self.sopro:Emit(5)
+	end
+	self.soltou = soltou
+	if cabeca then
+		self.testa.CFrame = cabeca.CFrame * CFrame.new(0, cabeca.Size.Y * 0.4, 0)
+	end
+	if canela and (canela.Position - s.Position).Magnitude < 5 then
 		local ponta = canela.CFrame * CFrame.new(0, -canela.Size.Y * 0.32, -canela.Size.Z * 0.45)
 		tornozelo = ponta.Position
 		self.almofada.CFrame = ponta
@@ -230,19 +275,19 @@ function Visual:desenhar(olho)
 end
 
 function Visual:destruir()
-	for _, con in self.cons do
-		con:Disconnect()
-	end
 	self.pasta:Destroy()
 end
 
 -- liga todas as cadeiras, inclusive as que chegarem depois
 function Visual.ligar(pai, aoBater)
 	local CollectionService = game:GetService("CollectionService")
-	local todas = {}
+	local todas, criando = {}, {}
 	local function por(m)
-		if not todas[m] and m:IsDescendantOf(workspace) then
+		if not todas[m] and not criando[m] and m:IsDescendantOf(workspace) then
+			criando[m] = true -- Visual.nova pode esperar as pecas chegarem
 			todas[m] = Visual.nova(m, pai, aoBater)
+			criando[m] = nil
+			todas[m]:contar()
 		end
 	end
 	CollectionService:GetInstanceAddedSignal(C.Etiqueta):Connect(por)
@@ -262,6 +307,64 @@ function Visual.ligar(pai, aoBater)
 			end
 		end)
 	end
+	-- quem senta, levanta ou completa uma repeticao
+	local function contar()
+		for _, v in todas do
+			v:contar()
+		end
+	end
+	local function ouvir(p)
+		p:GetAttributeChangedSignal("Cadeira"):Connect(contar)
+		p:GetAttributeChangedSignal("CadeiraRep"):Connect(function()
+			for _, v in todas do
+				if v.jogador == p then
+					v.inicio = os.clock()
+				end
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(ouvir)
+	Players.PlayerRemoving:Connect(function() task.defer(contar) end)
+	for _, p in Players:GetPlayers() do
+		ouvir(p)
+	end
+
+	-- esconde nesta tela quem divide a cadeira com a pessoa mostrada, para os corpos nao se misturarem
+	local escondidos = {} -- personagem -> true
+	local function mostrar(char, sim)
+		for _, d in char:GetDescendants() do
+			if d:IsA("BasePart") or d:IsA("Decal") then
+				d.LocalTransparencyModifier = if sim then 0 else 1
+			elseif d:IsA("Humanoid") then
+				d.DisplayDistanceType = if sim then Enum.HumanoidDisplayDistanceType.Viewer else Enum.HumanoidDisplayDistanceType.None
+			end
+		end
+	end
+	task.spawn(function()
+		while true do
+			local agora = {}
+			for _, p in Players:GetPlayers() do
+				local n = p:GetAttribute("Cadeira")
+				if n and p.Character and p ~= Players.LocalPlayer then
+					for _, v in todas do
+						if v.numero == n and v.jogador and v.jogador ~= p then
+							agora[p.Character] = true
+						end
+					end
+				end
+			end
+			for char in escondidos do
+				if not agora[char] then
+					mostrar(char, true)
+				end
+			end
+			for char in agora do
+				mostrar(char, false)
+			end
+			escondidos = agora
+			task.wait(0.15)
+		end
+	end)
 	RunService.PreSimulation:Connect(function()
 		for _, v in todas do
 			v:posar()

@@ -228,14 +228,14 @@ local function janelaAberta()
 end
 
 local function levantar()
-	local hum = jogador.Character and jogador.Character:FindFirstChildOfClass("Humanoid")
-	if hum and hum.SeatPart then
-		hum.Sit = false
+	if jogador:GetAttribute("NaCadeira") then
+		remoto:FireServer("Sair")
 	end
 end
+UserInputService.JumpRequest:Connect(levantar) -- pular tambem levanta
 sair.Activated:Connect(levantar)
 
--- o botao TREINAR leva ate a cadeira livre mais pesada que o jogador aguenta
+-- o botao TREINAR leva ate a cadeira mais pesada que o jogador aguenta
 acaoTreinar.Pressed:Connect(function()
 	local raiz = jogador.Character and jogador.Character:FindFirstChild("HumanoidRootPart")
 	if raiz and not janelaAberta() and not jogador:GetAttribute("NaCadeira") and workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable then
@@ -259,11 +259,11 @@ remoto.OnClientEvent:Connect(function(tipo, valor)
 		avisar(`{C.numero(c.kg)} KG LIBERADO!\nTROQUE PARA A CADEIRA x{C.numero(c.vezes)}`, c.peso:Lerp(BRANCO, 0.25), 2.6)
 		tocar("carga", 1.1)
 		atualizarCarga()
-	elseif tipo == "Cheio" or tipo == "Pesado" then
+	elseif tipo == "Pesado" then
 		local antes = gui.Enabled
 		gui.Enabled = true
 		quadro.Visible = antes
-		avisar(if tipo == "Cheio" then "AS CADEIRAS LIBERADAS ESTÃO OCUPADAS" else `PESADO DEMAIS! PRECISA DE {Areas.curto(C.Cargas[valor].poder)} DE PODER`, OURO, 2)
+		avisar(`PESADO DEMAIS! PRECISA DE {Areas.curto(C.Cargas[valor].poder)} DE PODER`, OURO, 2)
 		task.delay(2, function()
 			if not jogador:GetAttribute("NaCadeira") then
 				gui.Enabled = false
@@ -273,14 +273,30 @@ remoto.OnClientEvent:Connect(function(tipo, valor)
 end)
 
 -- senta e levanta ---------------------------------------------------------
-local cameraMexida = false
+-- a camera volta a seguir o boneco em qualquer saida: pular, botao Sair, viajar ou morrer
+local ZOOM_MINIMO, ZOOM_MAXIMO = jogador.CameraMinZoomDistance, jogador.CameraMaxZoomDistance
+local function soltarCamera()
+	jogador.CameraMinZoomDistance, jogador.CameraMaxZoomDistance = ZOOM_MINIMO, ZOOM_MAXIMO
+	local hum = jogador.Character and jogador.Character:FindFirstChildOfClass("Humanoid")
+	local cam = workspace.CurrentCamera
+	if hum then
+		hum.CameraOffset = Vector3.zero
+		cam.CameraSubject = hum
+	end
+	cam.CameraType = Enum.CameraType.Custom
+end
+local sentou = false
 local function trocar()
 	local sim = jogador:GetAttribute("NaCadeira") == true
-	local hum = jogador.Character and jogador.Character:FindFirstChildOfClass("Humanoid")
-	if hum and (sim or cameraMexida) then
-		hum.CameraOffset = if sim then desceCamera else Vector3.zero -- deixa o peso acima do painel
-		cameraMexida = sim
+	if sim then
+		local hum = jogador.Character and jogador.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.CameraOffset = desceCamera -- deixa o peso acima do painel
+		end
+	elseif sentou then
+		soltarCamera()
 	end
+	sentou = sim
 	gui.Enabled, quadro.Visible = sim, sim
 	contexto.Enabled = sim
 	aviso.Visible = false
@@ -310,16 +326,18 @@ local function trocar()
 	-- mostra a perna e o peso de frente, um pouco de lado; depois a camera fica livre
 	local s = v.assento.CFrame
 	local cam = workspace.CurrentCamera
-	local minimo, maximo = jogador.CameraMinZoomDistance, jogador.CameraMaxZoomDistance
 	jogador.CameraMaxZoomDistance = 13
 	jogador.CameraMinZoomDistance = 13
 	local olhar = CFrame.lookAt((s * CFrame.new(7.5, 4.5, -8)).Position, (s * CFrame.new(0, 1, 0)).Position)
 	for _ = 1, 8 do -- insiste um pouco: a camera do jogo ainda esta acompanhando o corpo ate a cadeira
+		if not jogador:GetAttribute("NaCadeira") then
+			return -- ja saiu: soltarCamera cuidou de tudo
+		end
 		cam.CFrame = olhar
 		RunService.PreRender:Wait()
 	end
 	task.wait(0.2)
-	jogador.CameraMinZoomDistance, jogador.CameraMaxZoomDistance = minimo, maximo
+	jogador.CameraMinZoomDistance, jogador.CameraMaxZoomDistance = ZOOM_MINIMO, ZOOM_MAXIMO
 end
 jogador:GetAttributeChangedSignal("NaCadeira"):Connect(trocar)
 trocar()
