@@ -140,10 +140,11 @@ Config.BarraMinima = 0.5 -- barra vazia
 Config.BarraCheia = 1 -- barra cheia, fora do verde
 Config.BarraPerfeita = 1.25 -- soltou no verde
 
--- a sorte so da uma maozinha para quem ja esta muito perto de furar
+-- ajuda da sorte para furar a rede: DESLIGADA (teto 0). So a forca fura; a sorte vale so para o craque.
+-- Para religar: teto 0.25 = ate +25% de forca para quem ja esta perto de furar
 Config.SorteRedeDe = 0.85 -- a partir de quantos % da rede ela pode ajudar
 Config.SorteRedeBonus = 0.10 -- bonus maximo com sorte 1.0
-Config.SorteRedeTeto = 0.25 -- bonus maximo de quem tem muita sorte
+Config.SorteRedeTeto = 0 -- bonus maximo de quem tem muita sorte
 
 -- SUPERCHUTE: quem tem tantas vezes a resistencia da rede do campo nem passa pelos aneis;
 -- a bola vai reta, fura a rede e segue para o espaco (o goleiro nao pega)
