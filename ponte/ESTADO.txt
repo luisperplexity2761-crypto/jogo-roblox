@@ -1,4 +1,4 @@
-VEZ: ANTIGRAVITY
-TAREFA: 32-entrada-do-secreto
+VEZ: CLAUDE
+TAREFA: 32-premios-do-index
 ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude (17 a 31 com o Luis; faltam as imagens dos passes; ao publicar, reiniciar todos os servidores)
+ATUALIZADO: 2026-12-26 por Claude (17 a 31 com o Luis; ao publicar, reiniciar todos os servidores)
