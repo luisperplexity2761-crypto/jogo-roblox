@@ -22,6 +22,7 @@ local VooEspacial = require(pasta:WaitForChild("VooEspacial"))
 local PlacarSorte = require(pasta:WaitForChild("PlacarSorte"))
 local AnimaCraque = require(pasta:WaitForChild("AnimaCraque"))
 local RoletaCraque = require(pasta:WaitForChild("RoletaCraque"))
+local EntradaSecreto = require(pasta:WaitForChild("EntradaSecreto"))
 local Passes = require(pasta:WaitForChild("Passes"))
 local Auras = require(game:GetService("ReplicatedStorage"):WaitForChild("SistemaAuras"):WaitForChild("AurasCliente"))
 local remotos = pasta:WaitForChild("Remotos")
@@ -387,6 +388,9 @@ local function revelar(r, placar)
 	local cena = RoletaCraque.nova(craque, ui, placar, efeitos)
 	if not pular then
 		cena:preparar() -- monta as silhuetas enquanto o ovo racha
+		if ordem == 6 then
+			EntradaSecreto.preparar(campo)
+		end
 	end
 	local ovo = Modelos.bola(2.6, false, campo)
 	ovo.Parent = efeitos
@@ -473,6 +477,26 @@ local function revelar(r, placar)
 		caco.AssemblyLinearVelocity = Vector3.new(math.random(-32, 32), math.random(12, 42), math.random(-24, 8))
 		caco.AssemblyAngularVelocity = Vector3.new(math.random(-15, 15), math.random(-15, 15), 0)
 		task.delay(1.6, caco.Destroy, caco)
+	end
+	if ordem == 6 then
+		EntradaSecreto.exibir({
+			r = r, craque = craque, raridade = raridade, campo = campo,
+			centro = centro, camPos = camPos, localChute = localChute(),
+			ui = ui, placar = placar, cena = cena, efeitos = efeitos,
+			tocar = tocar, clarao = clarao, posicionar = posicionar,
+			tremer = function(v) tremor = math.max(tremor, v) end,
+			decairTremor = function(dt, taxa) tremor = math.max(tremor - dt * (taxa or 2), 0) end,
+			pular = function() return pular end,
+			pararDePular = pararDePular,
+		})
+		if r.trio then
+			mostrarTrio(r.trio, centro)
+		end
+		if jogador.Character then
+			Poses.tocar(jogador.Character, "comemorar")
+		end
+		festaPet[jogador] = os.clock()
+		return
 	end
 	local tempoSilhueta = Config.tempoSilhueta(ordem)
 	local fundo, roda = AberturaOvo.raios(centro + Vector3.new(0, -1.5, -5), BRANCO, 22 + ordem * 2, efeitos)

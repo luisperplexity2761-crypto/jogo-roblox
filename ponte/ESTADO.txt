@@ -1,4 +1,4 @@
-VEZ: ANTIGRAVITY
+VEZ: LUIS
 TAREFA: 32-entrada-do-secreto
-ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude (17 a 31 e 32-premios-do-index com o Luis; ao publicar, reiniciar todos os servidores)
+ETAPA: entrega v1
+ATUALIZADO: 2026-12-26 por Claude (32 recolhida do Antigravity e com 1 correcao, falta o Luis testar; 17 a 31 e 32-premios-do-index com o Luis; ao publicar, reiniciar todos os servidores)
