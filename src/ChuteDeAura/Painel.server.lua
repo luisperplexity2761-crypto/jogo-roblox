@@ -126,7 +126,7 @@ end
 
 function acoes.Zerar(player)
 	return testar(player, {
-		moedas = 0, poder = 1, aura = 0, gols = 0, sequencia = 0, sorte = 0, semEpico = 0, recorde = 0, area = 1, velocidade = 0, craques = nadaDeCraques(),
+		renascimentos=0,banco={},edicoes={},moedas = 0, poder = Config.ForcaInicial, aura = 0, gols = 0, sequencia = 0, sorte = 0, semEpico = 0, recorde = 0, area = 1, velocidade = 0, craques = nadaDeCraques(),
 	})
 end
 
@@ -146,7 +146,7 @@ function acoes.Voltar(player)
 		craques[id] = q
 	end
 	local ok = aplicar(player, {
-		moedas = foto.moedas, poder = foto.poder, aura = foto.aura, gols = foto.gols, sequencia = 0, sorte = foto.sorte,
+		renascimentos=foto.renascimentos,banco=foto.banco,edicoes=foto.edicoes,moedas = foto.moedas, poder = foto.poder, aura = foto.aura, gols = foto.gols, sequencia = 0, sorte = foto.sorte,
 		semEpico = foto.semEpico, recorde = foto.recorde, area = foto.area, velocidade = foto.velocidade, craques = craques, equipado = foto.equipado or false, proximo = false,
 	})
 	if not ok then

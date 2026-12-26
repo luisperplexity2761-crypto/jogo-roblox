@@ -354,7 +354,7 @@ RunService.RenderStepped:Connect(function()
 	local tecla = if modo == Enum.PreferredInput.Touch then "" elseif modo == Enum.PreferredInput.Gamepad then "  [Y]" else "  [Q]"
 	-- o botao leva ate a melhor cadeira (ClienteCadeiras cuida do resto)
 	botaoTreinar.Text = `💪 TREINAR{tecla}\nmelhor cadeira`
-	botaoTreinar.Visible = not jogador:GetAttribute("NaCadeira")
+	botaoTreinar.Visible = not jogador:GetAttribute("NaCadeira") and not jogador:GetAttribute("MundoTreino")
 end)
 
 task.delay(6, function()

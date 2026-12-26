@@ -8,6 +8,10 @@ local ServerScriptService = game:GetService("ServerScriptService")
 
 local pasta = ReplicatedStorage:WaitForChild("ChuteDeAuraAreas")
 local C = require(pasta.ConfigAreas)
+local Clube = require(ReplicatedStorage.ChuteDeAura.Clube)
+local Config = require(ReplicatedStorage.ChuteDeAura.Config)
+local Cadeiras = require(pasta.ConfigCadeiras)
+local Renascer = require(ServerScriptService.ChuteDeAura.Renascer)
 local Salvar = require(ServerScriptService:WaitForChild("ChuteDeAura"):WaitForChild("Salvar"))
 local remotos = pasta.Remotos
 local mapa = workspace:WaitForChild("ChuteDeAuraAreas")
@@ -84,6 +88,29 @@ local function levar(player: Player, destino: Vector3, olhar: Vector3)
 end
 
 -- treino -----------------------------------------------------------
+-- O multiplicador permanente vale para a cadeira e as duas ilhas.
+local function treinar(player: Player,d: Dados,base: number): number
+	local ganho = math.round(base * Clube.treino(player:GetAttribute("Renascimentos") or 0)*100)/100
+	d.poder = math.round((d.poder + ganho)*100)/100
+	publicar(player,d)
+	return ganho
+end
+
+-- A conferência da meta usa o poder verdadeiro. Nada aqui cede o controle
+-- entre a conferência e a atualização permanente do nível em Renascer.
+Renascer.ligarAreas(function(player: Player,meta: number?,bonus: number?): number?
+	local d = jogadores[player]
+	if not d then return nil end
+	if meta and d.poder >= meta then
+		d.poder = Config.ForcaInicial
+		publicar(player,d)
+		return d.poder
+	elseif bonus and not meta then
+		local carga = Cadeiras.Cargas[Cadeiras.melhorCarga(d.area,d.poder)]
+		return treinar(player,d,carga.vezes*bonus)
+	end
+	return nil
+end)
 -- A cadeira extensora (ServidorCadeiras) soma poder por aqui. Devolve quanto ganhou.
 local pontePoder = Instance.new("BindableFunction")
 pontePoder.Name = "PontePoder"
@@ -92,9 +119,7 @@ pontePoder.OnInvoke = function(player: Player, vezes: number, area: number): num
 	if not d or area > d.area then
 		return nil
 	end
-	d.poder = math.round((d.poder + vezes) * 100) / 100
-	publicar(player, d)
-	return vezes
+	return treinar(player,d,vezes)
 end
 pontePoder.Parent = script.Parent
 

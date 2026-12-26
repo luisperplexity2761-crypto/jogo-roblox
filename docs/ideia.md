@@ -6,6 +6,8 @@
 - Estilo da interface: ícones coloridos com contorno grosso, como nos kits da UIverse (créditos em `docs/ferramentas.md`).
 - Por enquanto é só um esboço.
 - Treino da força do chute: **cadeira extensora nos 6 campos**. Sentou, treina sozinho (1 repetição a cada 1,6 s); tocar no verde dobra. Cada cadeira tem peso fixo, 4 pesos por campo e 1 cadeira de cada, que várias pessoas usam ao mesmo tempo (cada um se vê sozinho nela). O multiplicador é o ganho real e só cresce de campo em campo: x2 a x4 no Campinho até x110 a x240 no Reino. Começo fácil para segurar o jogador e final um pouco mais demorado. Pesos maiores pedem poder mínimo. Números em `ConfigCadeiras`.
+- **Sorte da bola sem sorteio:** depende só da altura que a bola alcança e cresce sem parar na tela, de 1X a 100X. Tabela `PatamaresSorte` em `ZonasVoo`.
+- **Voo:** subida um pouco mais rápida e queda bem mais rápida, com efeito de meteoro. Tempos em `ZonasVoo.planejar`.
 - **Boost de velocidade de correr**, comprado com moedas na Loja: 10 níveis, de 16 até o limite de 100. Números em `ConfigVelocidade` (preços são proposta do Claude).
 - Treinar fora do jogo (ganho offline): fica para depois. Não burlar a desconexão de 20 minutos do Roblox.
 - **Painel do dono:** o dono e as contas liberadas em `ADMINS` (script `Painel`) mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.

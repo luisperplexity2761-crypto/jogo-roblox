@@ -142,58 +142,44 @@ function Config.resultadoRede(forcaEfetiva: number, area: number): (number, bool
 	return 0, parte >= Config.LimiteTensao
 end
 
--- 0 = a rede segura; 1 = a rede rasga e a bola sobe pelo ceu; 2 = chute perfeito: fura e vai ao espaco
+-- As zonas visuais e a trajetória ficam no módulo ZonasVoo.
+local Voo = require(script.Parent.ZonasVoo)
+Config.Zonas = Voo.Zonas
+Config.zonaEm = Voo.zonaEm
 
--- lugares por onde a bola passa; quanto mais longe, maior a sorte
-export type Zona = { nome: string, metros: number, sorte: number, cor: Color3 }
-Config.Zonas = {
-	{ nome = "CÉU DO ESTÁDIO", metros = 0, sorte = 1, cor = Color3.fromRGB(110, 200, 255) },
-	{ nome = "NUVENS", metros = 500, sorte = 1.2, cor = Color3.fromRGB(60, 150, 255) },
-	{ nome = "ESTRATOSFERA", metros = 8e3, sorte = 1.5, cor = Color3.fromRGB(45, 60, 190) },
-	{ nome = "ESPAÇO", metros = 3e4, sorte = 2, cor = Color3.fromRGB(18, 16, 60) },
-	{ nome = "LUA", metros = 1e6, sorte = 3, cor = Color3.fromRGB(14, 14, 24) },
-	{ nome = "MARTE", metros = 2.5e7, sorte = 4, cor = Color3.fromRGB(90, 30, 18) },
-	{ nome = "SATURNO", metros = 5e8, sorte = 6, cor = Color3.fromRGB(85, 60, 25) },
-	{ nome = "GALÁXIA", metros = 3e9, sorte = 9, cor = Color3.fromRGB(60, 15, 110) },
-	{ nome = "BURACO NEGRO", metros = 5e10, sorte = 14, cor = Color3.fromRGB(35, 0, 40) },
-	{ nome = "REINO DA AURA", metros = 1e12, sorte = 25, cor = Color3.fromRGB(150, 100, 15) },
-} :: { Zona }
-function Config.zonaEm(metros: number): number
-	local z = 1
-	for i, q in Config.Zonas do
-		if metros >= q.metros then
-			z = i
+-- Sorte de cada altura, sem sorteio: quanto mais alto, maior. E o mesmo numero que a tela mostra subindo.
+local patamares = Voo.PatamaresSorte
+function Config.sorteAltura(metros: number): number
+	local s = patamares[#patamares][2]
+	for i = 1, #patamares - 1 do
+		local a, b = patamares[i], patamares[i + 1]
+		if metros < b[1] then
+			local de = math.log(math.max(a[1], 50))
+			local k = math.clamp((math.log(math.max(metros, 50)) - de) / (math.log(b[1]) - de), 0, 1)
+			s = a[2] * (b[2] / a[2]) ^ k
+			break
 		end
 	end
-	return z
+	local casas = if s < 10 then 100 else 10
+	return math.floor(s * casas + 0.5) / casas
 end
 
--- Distancia depois de furar: cada pouco de forca acima da rede leva MUITO mais longe, entao treinar sempre compensa.
--- >>> AJUSTE AQUI a viagem <<<
-Config.MetrosNaRuptura = 10000 -- com 100% da rede: chega na estratosfera
-Config.CurvaDistancia = 5 -- 2x a rede = 2^5 = 32 vezes mais longe
-Config.DistanciaArea = 3 -- cada area seguinte vai 3x mais longe com a mesma sobra
+-- Ajuste a curva e a altura inicial em ZonasVoo.
 -- acaso: 0.9 a 1.1, sorteado no servidor
 function Config.metros(forcaEfetiva: number, area: number, aneis: number, acaso: number): number
 	local parte = forcaEfetiva / Config.resistencia(area)
 	if parte < Config.LimiteRuptura then
 		return 0
 	end
-	return math.min(Config.MetrosNaRuptura * parte ^ Config.CurvaDistancia * Config.DistanciaArea ^ (area - 1) * (1 + aneis * 0.25) * acaso, 1e15)
+	return math.min(Voo.MetrosNaRuptura * parte ^ Voo.CurvaDistancia * Voo.DistanciaArea ^ (area - 1) * (1 + aneis * 0.25) * acaso, Voo.Teto)
 end
 
--- sorte da bola: a zona da o piso e o dado (0 a 1) pode multiplicar muito. So o servidor joga o dado.
-Config.SorteBolaMaxima = 10000
-function Config.sorteBola(furo: number, metros: number, dado: number): number
-	if furo == 0 then
-		return 1
-	end
-	local s = math.min(Config.Zonas[Config.zonaEm(metros)].sorte * math.max(dado, 1e-6) ^ -0.6, Config.SorteBolaMaxima)
-	local casas = if s < 10 then 100 elseif s < 100 then 10 else 1
-	return math.floor(s * casas + 0.5) / casas
+-- sorte da bola: so depende da altura que ela alcancou
+function Config.sorteBola(furo: number, metros: number): number
+	return if furo == 0 then 1 else Config.sorteAltura(metros)
 end
 function Config.corSorte(s: number): Color3
-	return if s >= 1000 then Color3.fromRGB(255, 65, 85) elseif s >= 200 then Color3.fromRGB(255, 195, 45) elseif s >= 30 then Color3.fromRGB(185, 95, 255) elseif s >= 8 then Color3.fromRGB(80, 170, 255) elseif s >= 2 then Color3.fromRGB(95, 230, 110) else Color3.new(1, 1, 1)
+	return if s >= 50 then Color3.fromRGB(255, 65, 85) elseif s >= 20 then Color3.fromRGB(255, 195, 45) elseif s >= 10 then Color3.fromRGB(185, 95, 255) elseif s >= 5 then Color3.fromRGB(80, 170, 255) elseif s >= 2 then Color3.fromRGB(95, 230, 110) else Color3.new(1, 1, 1)
 end
 
 -- "1 em 100.000"
@@ -239,8 +225,8 @@ end
 
 Config.FestaGol = 2.6 -- segundos da cena do gol quando a rede segura
 -- do gol ate a bola-ovo parar na frente da camera para rachar
-function Config.tempoGol(furo: number): number
-	return if furo == 2 then 7.6 elseif furo == 1 then 5.2 else Config.FestaGol
+function Config.tempoGol(furo: number, plano: Voo.Plano?): number
+	return if furo > 0 and plano then Voo.CorteRede + plano.total else Config.FestaGol
 end
 -- depois que o ovo abre: silhueta preta com o "1 em X" subindo, antes de mostrar o craque
 function Config.tempoSilhueta(ordem: number): number

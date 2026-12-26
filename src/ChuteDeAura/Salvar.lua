@@ -9,7 +9,9 @@ local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAura"):WaitForChild("Config"))
 
-local VERSAO = 1
+local M = require(game.ReplicatedStorage.ChuteDeAura.Clube)
+local Acordo = require(script.Parent.Acordo)
+local VERSAO = 2
 local INTERVALO = 120 -- segundos entre salvamentos automaticos
 local TRAVA_VELHA = 300 -- trava parada ha tanto tempo e de um servidor que caiu
 local TENTATIVAS = 4 -- quando o DataStore falha
@@ -53,8 +55,25 @@ local function limpar(bruto)
 			end
 		end
 	end
+	local edicoes,banco={},{}
+	if type(bruto.edicoes)=="table" then
+		for id,total in colecao do
+			local resto=total
+			for k=#M.Edicoes,2,-1 do
+				local chave=M.chave(id,k)
+				local q=math.min(resto,math.floor(numero(bruto.edicoes[chave],0)))
+				if q>0 then edicoes[chave]=q resto-=q end
+			end
+		end
+	end
+	if type(bruto.banco)=="table" then
+		for _,id in bruto.banco do
+			if #banco<2 and colecao[id] and id~=bruto.equipado and not table.find(banco,id) then table.insert(banco,id) end
+		end
+	end
 	return {
 		versao = VERSAO,
+		edicoes=edicoes,banco=banco,renascimentos=math.floor(numero(bruto.renascimentos,0)),
 		moedas = math.floor(numero(bruto.moedas, 0)),
 		aura = math.floor(numero(bruto.aura, 0)),
 		gols = math.floor(numero(bruto.gols, 0)),
@@ -103,20 +122,33 @@ local function travadoPorOutro(antigo, id)
 end
 
 local function abrir(player, id)
+	local decisoes={}
 	for _ = 1, ESPERAS do
-		local lido, ocupado = nil, false
+		local lido, ocupado, pendente = nil, false, nil
 		local ok, erro = gravar(player, function(antigo)
 			lido, ocupado = nil, travadoPorOutro(antigo, id)
 			if ocupado then
 				return nil
 			end
+			pendente = nil
 			lido = limpar(antigo)
+			if antigo and antigo.pendente then
+				local oferta = antigo.pendente
+				if not decisoes[oferta.token] then pendente=oferta.token return nil end
+				Acordo.recuperar(lido,oferta,decisoes[oferta.token])
+			end
 			local novo = table.clone(lido)
 			novo.trava = { sessao = id, quando = os.time() }
 			return novo
 		end)
 		if not ok then
 			return nil, erro
+		end
+		if pendente then
+			-- Se nada foi decidido até a expiração da trava, cancela nos dois lados.
+			decisoes[pendente]=Acordo.decidir(pegarLoja(),pendente,false)
+			if not decisoes[pendente] then return nil,"aguardando confirmação da troca" end
+			continue
 		end
 		if not ocupado then
 			return lido, nil
@@ -150,6 +182,7 @@ local function salvar(player, s, sair)
 	while s.ocupado do
 		task.wait()
 	end
+	if s.semSalvar then return end
 	s.ocupado = true
 	local ok, dados = pcall(juntar, s)
 	if not ok then
@@ -178,6 +211,56 @@ local function salvar(player, s, sair)
 	else
 		warn(`[Salvar] nao gravou {player.Name}: {erro}`)
 	end
+end
+
+-- Os dois jogadores já confirmaram a mesma oferta. Impede que um salvamento
+-- automático, saída ou teste de administrador atravesse a troca.
+function Salvar.trocar(a,b,da,db,ofertaA,ofertaB)
+	local sa,sb = sessoes[a],sessoes[b]
+	if not sa or not sb or a==b then return false end
+	for _,s in {sa,sb} do
+		if s.fim or s.foto or s.ocupado or not s.pronto then return false end
+	end
+	if sa.semSalvar or sb.semSalvar then
+		if NO_STUDIO and sa.semSalvar and sb.semSalvar then
+			M.aplicarTroca(da,ofertaA)
+			M.aplicarTroca(db,ofertaB)
+			return true
+		end
+		return false
+	end
+	sa.ocupado,sb.ocupado,sa.trocando,sb.trocando=true,true,true,true
+	local function preparar(p,s,oferta)
+		local novo=juntar(s)
+		novo.pendente=oferta
+		local aceito=false
+		local ok=gravar(p,function(antigo)
+			aceito=antigo and antigo.trava and antigo.trava.sessao==s.id
+			if not aceito then return nil end
+			novo.trava={sessao=s.id,quando=os.time()}
+			return novo
+		end)
+		return ok and aceito
+	end
+	local ok,resultado=pcall(function()
+		if not preparar(a,sa,ofertaA) or not preparar(b,sb,ofertaB) then return "cancelada" end
+		local decisao=Acordo.decidir(pegarLoja(),ofertaA.token,true)
+		if decisao=="ok" then
+			M.aplicarTroca(da,ofertaA)
+			M.aplicarTroca(db,ofertaB)
+		end
+		return decisao
+	end)
+	if not ok or not resultado then
+		-- Sem resposta, não sobrescrever os registros pendentes com dados incertos.
+		sa.semSalvar,sb.semSalvar=true,true
+		for _,p in {a,b} do
+			if p.Parent then p:Kick("Estamos verificando sua troca. Entre novamente em alguns minutos.") end
+		end
+	end
+	sa.ocupado,sb.ocupado,sa.trocando,sb.trocando=false,false,false,false
+	sa.proximo,sb.proximo=os.clock()+4,os.clock()+4
+	return ok and resultado=="ok"
 end
 
 function Salvar.carregar(player)
@@ -226,7 +309,7 @@ end
 -- Modo teste do painel do dono: enquanto existe uma foto do progresso, e ela que vai para o DataStore.
 function Salvar.guardarFoto(player)
 	local s = sessoes[player]
-	if not s or not s.pronto or s.fim then
+	if not s or not s.pronto or s.fim or s.trocando then
 		return false
 	end
 	s.foto = s.foto or juntar(s)

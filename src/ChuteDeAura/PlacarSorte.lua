@@ -1,6 +1,6 @@
 -- Placar da sorte: o que aparece na tela enquanto a bola sobe ao espaco e quando o ovo abre.
 --   local placar = PlacarSorte.nova(ui)      sempre o mesmo placar, zerado (nada e criado durante o voo)
---   placar:subir(metros, zona)               todo quadro da subida: sorte rolando, linha com a distancia e painel do lugar
+--   placar:subir(metros, zona)               todo quadro da subida: sorte crescendo, linha com a distancia e painel do lugar
 --   placar:travar(mult, recorde)             a sorte para no valor de verdade
 --   placar:cair(metros)                      a distancia desce e o painel sai
 --   placar:reduzir(mult)                     fica so a sorte pequena no topo (mult e opcional: mostra sem festa)
@@ -19,8 +19,8 @@ local BRANCO, PRETO, CONTORNO = Color3.new(1, 1, 1), Color3.new(), Color3.fromRG
 local VERMELHO, OURO = Color3.fromRGB(255, 70, 70), Color3.fromRGB(255, 220, 70)
 local FOLHA, STUDS = "rbxassetid://80802791043649", "rbxassetid://6927295847" -- as mesmas artes da Interface
 local TREVO = Vector2.new(20 % 8 * 128, 20 // 8 * 128)
-local ICONES_ZONA = { "🏟️", "☁️", "🌤️", "🚀", "🌙", "🔴", "🪐", "🌌", "⚫", "👑" }
-local ALTURA_LINHA = 0.37 -- a bola fica no meio da tela, logo abaixo
+local ZonasVoo = require(script.Parent.ZonasVoo)
+local ALTURA_LINHA = 0.347 -- a bola fica no meio da tela, logo abaixo
 local TREVOS, RAIOS = 22, 10
 local FRASES = { "", "SORTE GRANDE!", "SORTE ABSURDA!", "SORTE CÓSMICA!" }
 local ENTRA = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
@@ -170,7 +170,7 @@ local function criar(ui)
 	end
 
 	-- linha vermelha com a distancia
-	self.linha = novo("Frame", { Name = "Linha", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(1, 0, 0, 4), BackgroundColor3 = VERMELHO, BorderSizePixel = 0, ZIndex = 2 }, gui)
+	self.linha = novo("Frame", { Name = "Linha", AnchorPoint = Vector2.new(0, 0.5), Size = UDim2.new(1, 0, 0, 2), BackgroundTransparency = 0.32, BackgroundColor3 = VERMELHO, BorderSizePixel = 0, ZIndex = 2 }, gui)
 	novo("UIGradient", { Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.12, 0), NumberSequenceKeypoint.new(1, 0) }) }, self.linha)
 	self.distancia = texto(self.linha, { Name = "Distancia", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 0, -2), Size = UDim2.fromOffset(500, 44), TextSize = 34, TextColor3 = VERMELHO }, 3)
 	self.distanciaEscala = novo("UIScale", {}, self.distancia)
@@ -230,6 +230,22 @@ local function criar(ui)
 	for i = 1, TREVOS do
 		self.trevos[i] = trevo(gui, { Name = "TrevoSolto", AnchorPoint = Vector2.new(0.5, 0.5), Visible = false, ZIndex = 4 })
 	end
+
+	-- Uma única faixa reutilizada nas duas direções e no resumo de pouso.
+	local faixa = novo("Frame", {Name="Altitude", AnchorPoint=Vector2.new(0.5,0.5),
+		Position=UDim2.fromScale(0.5,0.813), Size=UDim2.fromScale(0.81,0.134),
+		BackgroundColor3=Color3.fromRGB(13,16,39), BackgroundTransparency=0.09,
+		Visible=false, ZIndex=7},gui)
+	novo("UISizeConstraint",{MaxSize=Vector2.new(454,90)},faixa)
+	novo("UICorner",{CornerRadius=UDim.new(0.21,0)},faixa)
+	self.borda = novo("UIStroke",{Thickness=2,Transparency=0.12},faixa)
+	self.faixa,self.zoom = faixa,novo("UIScale",{},faixa)
+	self.tituloVoo = texto(faixa,{Name="Etapa",Position=UDim2.fromScale(0.05,0.09),
+		Size=UDim2.fromScale(0.9,0.29),TextScaled=true},1)
+	self.legendaVoo = texto(faixa,{Name="Zona",Position=UDim2.fromScale(0.04,0.445),
+		Size=UDim2.fromScale(0.92,0.43),TextScaled=true},2)
+	novo("UITextSizeConstraint",{MaxTextSize=19},self.tituloVoo)
+	novo("UITextSizeConstraint",{MaxTextSize=31},self.legendaVoo)
 
 	local function arrumar()
 		local tela = gui.AbsoluteSize
@@ -293,17 +309,40 @@ function PlacarSorte:mostrarPainel(sim)
 	self:animar(self.painel, if sim then ENTRA else SAI, { Position = UDim2.new(1, if sim then -self.margem else 340 * self.s, 0, self.topo) })
 end
 
+function PlacarSorte:avisar(etapa,i,fixa)
+	local zona = ZonasVoo.Zonas[i]
+	local cor = zona.rastro:Lerp(BRANCO,0.24)
+	self.borda.Color, self.tituloVoo.TextColor3 = cor,cor
+	self.tituloVoo.Text,self.legendaVoo.Text = etapa,zona.nome
+	self.faixa.Visible = true
+	self.zoom.Scale = if self.ui.calmo then 1 else 0.7
+	self:animar(self.zoom,ENTRA,{Scale=1})
+	self.avisoId = (self.avisoId or 0)+1
+	local id = self.avisoId
+	if not fixa then
+		task.delay(1.1,function()
+			if self.avisoId == id then self:animar(self.zoom,SAI,{Scale=0}) end
+		end)
+	end
+end
+
+function PlacarSorte:resumo(pico,zona,recorde)
+	local titulo = if recorde then "NOVO RECORDE" else "ALTURA MÁXIMA"
+	self:avisar(titulo.."  •  "..PlacarSorte.metros(pico),zona,true)
+end
+
 function PlacarSorte:mostrarZona(i)
+	self:avisar("VOCÊ ALCANÇOU",i,false)
 	self.zona = i
 	local z = Config.Zonas[i]
 	local viva = z.cor:Lerp(BRANCO, 0.25)
-	self.nomeZona.Text, self.iconeZona.Text = z.nome, ICONES_ZONA[i] or "⭐"
+	self.nomeZona.Text, self.iconeZona.Text = z.nome, z.icone
 	self.corCabeca.Color = ColorSequence.new(z.cor:Lerp(BRANCO, 0.45), viva)
 	self.cheio.BackgroundColor3 = z.cor:Lerp(BRANCO, 0.4)
 	local prox = Config.Zonas[i + 1]
 	self.proximoFundo.Visible = prox ~= nil
 	if prox then
-		self.proximoTexto.Text = `PRÓXIMO: <font color="#ffe14f">{prox.nome}</font> EM {PlacarSorte.metros(prox.metros)}`
+		self.proximoTexto.Text = `<font color="#ffe14f">{prox.nome}</font>  •  {PlacarSorte.metros(prox.metros)}`
 	end
 	if not self.ui.calmo then
 		self.painelEscala.Scale = self.s * 1.18
@@ -311,35 +350,28 @@ function PlacarSorte:mostrarZona(i)
 	end
 end
 
--- valor de mentira enquanto rola: quase sempre baixo, as vezes enorme. O de verdade so aparece em travar.
-local function sortear()
-	return math.min(rng:NextNumber(0.0004, 1) ^ -1.05, 4000)
-end
-
 function PlacarSorte:subir(metros, zona)
 	local agora = os.clock()
 	if self.fase ~= "subindo" then
 		self:esconder()
 		self.fase, self.gui.Enabled = "subindo", true
-		self.antes, self.metrosAntes, self.vel, self.pico, self.proximaTroca, self.pulo = agora, metros, 0, 0, 0, 0
+		self.antes, self.sorteVista, self.pulo = agora, nil, 0
 		self.sorte.Visible, self.linha.Visible = true, true
-		self.linha.BackgroundColor3, self.distancia.TextColor3 = VERMELHO, VERMELHO
+		self.linha.BackgroundColor3, self.distancia.TextColor3 = BRANCO, BRANCO
 		self.linha.Position = UDim2.fromScale(0, 0.55)
 		self:animar(self.linha, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = UDim2.fromScale(0, ALTURA_LINHA) })
 		self:mostrarPainel(true)
 	end
 	local dt = math.clamp(agora - self.antes, 1 / 240, 0.1)
-	local vel = math.max(metros - self.metrosAntes, 0) / dt
-	self.antes, self.metrosAntes = agora, metros
-	self.vel += (vel - self.vel) * (1 - math.exp(-8 * dt))
-	self.pico = math.max(self.pico, self.vel)
-	-- quando a bola perde velocidade, os numeros trocam mais devagar
-	if agora >= self.proximaTroca then
-		local freio = if self.pico > 0 then 1 - self.vel / self.pico else 0
-		self.proximaTroca = agora + (if self.ui.calmo then 0.16 else 0.06) + 0.24 * freio * freio
-		local n = sortear()
+	self.antes = agora
+	-- a sorte cresce junto com a altura ate o valor de verdade, com um pulinho a cada numero inteiro
+	local n = Config.sorteAltura(metros)
+	if n ~= self.sorteVista then
+		if math.floor(n) > math.floor(self.sorteVista or n) and not self.ui.calmo then
+			self.pulo = 0.16
+		end
+		self.sorteVista = n
 		self:numero(n)
-		self.pulo = if self.ui.calmo then 0 else math.clamp(math.log10(n) * 0.13, 0.03, 0.4)
 	end
 	self.pulo *= math.exp(-10 * dt)
 	self.numeroEscala.Scale = 1 + self.pulo
@@ -351,8 +383,8 @@ function PlacarSorte:subir(metros, zona)
 	end
 	local prox = Config.Zonas[zona + 1]
 	if prox then
-		local de, ate = math.log10(math.max(Config.Zonas[zona].metros, 10)), math.log10(prox.metros)
-		self.cheio.Size = UDim2.fromScale(math.clamp((math.log10(math.max(metros, 1)) - de) / (ate - de), 0, 1), 1)
+		local de = Config.Zonas[zona].metros
+		self.cheio.Size = UDim2.fromScale(math.clamp((metros-de)/(prox.metros-de),0,1),1)
 		self.parte.Text = `{PlacarSorte.metros(metros)} / {PlacarSorte.metros(prox.metros)}`
 	else
 		self.cheio.Size = UDim2.fromScale(1, 1)
@@ -375,7 +407,7 @@ function PlacarSorte:travar(mult, recorde)
 	self.fase, self.travado, self.gui.Enabled, self.sorte.Visible = "travado", true, true, true
 	self.versao += 1
 	local v = self.versao
-	local nivel = if mult >= 1000 then 4 elseif mult >= 200 then 3 elseif mult >= 30 then 2 else 1
+	local nivel = if mult >= 50 then 4 elseif mult >= 20 then 3 elseif mult >= 10 then 2 else 1
 	local cor, calmo = Config.corSorte(mult), self.ui.calmo
 	self:numero(mult, cor)
 	-- soco: o numero enche a tela e volta um pouco maior que antes
@@ -422,16 +454,24 @@ function PlacarSorte:travar(mult, recorde)
 	end
 end
 
-function PlacarSorte:cair(metros)
+function PlacarSorte:cair(metros,zona)
 	if self.fase ~= "caindo" then
 		self.fase, self.gui.Enabled, self.linha.Visible = "caindo", true, true
 		self.linha.BackgroundColor3, self.distancia.TextColor3 = BRANCO, BRANCO
 		self:mostrarPainel(false)
+		self.zona = nil
+		self.frase.Visible, self.recorde.Visible = false,false
+	end
+	zona = zona or ZonasVoo.zonaEm(metros)
+	if self.zona ~= zona then
+		self.zona = zona
+		self:avisar(if metros < ZonasVoo.Reentrada then "REENTRADA" else "EM QUEDA",zona,true)
 	end
 	self.distancia.Text = PlacarSorte.metros(metros)
 end
 
 function PlacarSorte:reduzir(mult)
+	self.faixa.Visible = false
 	if mult then
 		self:numero(mult, Config.corSorte(mult))
 		self.travado = true
@@ -487,6 +527,8 @@ function PlacarSorte:escuro(sim)
 end
 
 function PlacarSorte:esconder()
+	self.avisoId = (self.avisoId or 0)+1
+	self.faixa.Visible = false
 	self.versao += 1
 	for _, t in self.vivos do
 		t:Cancel()

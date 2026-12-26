@@ -58,6 +58,9 @@ local MENU = {
 	{ id = "campo", nome = "Campo", icone = "casa" },
 	{ id = "ajustes", nome = "Ajustes", icone = "engrenagem" },
 	{ id = "ajuda", nome = "Ajuda", icone = "interrogacao" },
+	{ id = "renascer", nome = "Renascer", icone = "coroa" },
+	{ id = "time", nome = "Time", icone = "estrela" },
+	{ id = "eventos", nome = "Eventos", icone = "presente" },
 }
 local COMO_JOGAR = {
 	"1. Vá até o círculo no campo.",
@@ -279,7 +282,7 @@ function Interface.criar()
 	end
 
 	-- menu da esquerda ---------------------------------------------------
-	local menu = area({ Name = "Menu", Size = UDim2.fromOffset(294, 200) })
+	local menu = area({ Name = "Menu", Size = UDim2.fromOffset(294, 304) })
 	novo("UIGridLayout", { CellSize = UDim2.fromOffset(94, 96), CellPadding = UDim2.fromOffset(4, 6), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
 	local botoesMenu = {}
 	for i, m in MENU do
@@ -434,6 +437,7 @@ function Interface.criar()
 		return f, conteudo, t, fechar
 	end
 
+	require(script.Parent.Central).iniciar(janela,ui,botao,FONTE,CORES,botoesMenu)
 	-- craques
 	local conteudo
 	ui.painel, conteudo, ui.painelTitulo, ui.fechar = janela("album", "", "trofeu", CORES.roxo)
@@ -659,8 +663,10 @@ function Interface.criar()
 		local topo = if tv then my else 2
 		local abaixo = topo + 66 * s + 8
 		placar.AnchorPoint, placar.Position, placar.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, topo), UDim2.fromOffset(880, 66)
+		local escalaMenu = menu:FindFirstChildOfClass("UIScale")
+		if escalaMenu and toque then escalaMenu.Scale = math.min(s,math.max(0.41,(tela.Y-abaixo-85)/304)) end
 		menu.Position = UDim2.fromOffset(mx, abaixo)
-		dicaMenu.Position = UDim2.fromOffset(mx, abaixo + 206 * s)
+		dicaMenu.Position = UDim2.fromOffset(mx, abaixo + 310 * s)
 		baixo.Position = UDim2.new(0.5, 0, 1, -my)
 		ui.setas.Position = UDim2.new(0.5, 0, 1, -my)
 		faixaArea.Position = UDim2.new(0.5, 0, 0, abaixo)

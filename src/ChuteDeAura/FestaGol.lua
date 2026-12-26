@@ -13,7 +13,7 @@ FestaGol.__index = FestaGol
 
 local V = Vector3.new
 local CORTE = 1.3 -- segundos ate a camera sair da rede
-FestaGol.CORTE_FURO = 1.5 -- rede furada: segundos ate entregar a cena para o voo
+FestaGol.CORTE_FURO = require(script.Parent.ZonasVoo).CorteRede -- rede furada: segundos ate entregar a cena para o voo
 local FRASE_QUASE = "QUASE FUROU!"
 local FRASES_FURO = { "FUROU A REDE!", "RASGOU TUDO! RUMO AO ESPAÇO!" }
 local BRANCO, OURO, ESCURO = Color3.new(1, 1, 1), Color3.fromRGB(255, 215, 60), Color3.fromRGB(20, 16, 44)
@@ -120,7 +120,7 @@ function FestaGol:chamas()
 end
 
 -- letras gordas que caem uma por uma e ficam dancando
-function FestaGol:letras(sequencia)
+function FestaGol:letras(sequencia, resultado)
 	local g = Instance.new("ScreenGui")
 	g.Name, g.IgnoreGuiInset, g.DisplayOrder, g.ResetOnSpawn = "FestaGol", true, 7, false
 	g.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
@@ -159,6 +159,46 @@ function FestaGol:letras(sequencia)
 	-- no furo a frase so entra quando a rede arrebenta
 	self.pecaFrase = { t = t, e = e, x = 0.5, y = 0.345, espera = if furo == 0 then 0.4 elseif self.tFuro then 0.06 else math.huge, i = 0 }
 	table.insert(self.pecasTexto, self.pecaFrase)
+	-- O servidor já calculou o impacto com a barra e a sorte deste chute.
+	if furo == 0 and resultado and resultado.resistencia then
+		local alvo = resultado.resistencia * Config.LimiteRuptura
+		local impacto = resultado.forcaEfetiva
+		local proporcao = math.clamp(impacto / alvo, 0, 1)
+		local painel = Instance.new("Frame")
+		painel.Name = "ImpactoRede"
+		painel.AnchorPoint = Vector2.new(0.5, 0.5)
+		painel.Position = UDim2.fromScale(0.5, 0.77)
+		painel.Size = UDim2.fromScale(0.84, 0.17)
+		painel.BackgroundColor3 = ESCURO
+		painel.BackgroundTransparency = 0.08
+		painel.Parent = g
+		local limite = Instance.new("UISizeConstraint")
+		limite.MaxSize = Vector2.new(440, 94)
+		limite.Parent = painel
+		Instance.new("UICorner", painel).CornerRadius = UDim.new(0.15, 0)
+		local cor = if self.quase then OURO else Color3.fromRGB(77, 223, 255)
+		local function linha(msg, y, h, tinta)
+			local t, escala = rotulo(msg, 0.5, y, 0.92, h, tinta)
+			t.Parent = painel
+			t:FindFirstChildOfClass("UIStroke").Thickness = 1
+			escala.Scale = 1
+		end
+		linha(`IMPACTO   {math.floor(impacto)} / {alvo}   •   {math.floor(proporcao * 100)}%`, 0.24, 0.30, cor)
+		local trilho = Instance.new("Frame")
+		trilho.BackgroundColor3 = Color3.fromRGB(63, 60, 93)
+		trilho.Position = UDim2.fromScale(0.06, 0.45)
+		trilho.Size = UDim2.fromScale(0.88, 0.11)
+		trilho.Parent = painel
+		Instance.new("UICorner", trilho).CornerRadius = UDim.new(0.5, 0)
+		local barra = trilho:Clone()
+		barra.BackgroundColor3 = cor
+		barra.Position = UDim2.fromScale(0, 0)
+		barra.Size = UDim2.fromScale(0, 1)
+		barra.Parent = trilho
+		TweenService:Create(barra, TweenInfo.new(0.38), {Size = UDim2.fromScale(proporcao, 1)}):Play()
+		local poder = Players.LocalPlayer:GetAttribute("Poder") or Config.ForcaInicial
+		linha(if poder * Config.BarraPerfeita >= alvo then "Solte no verde para furar a rede!" else "Treine na cadeira extensora!", 0.77, 0.26, BRANCO)
+	end
 	g.Parent = Players.LocalPlayer.PlayerGui
 	self.tTexto = 0
 end
@@ -167,7 +207,7 @@ end
 function FestaGol:confirmar(r)
 	self.confirmado = true
 	self.sequencia = r.sequencia
-	self:letras(r.sequencia)
+	self:letras(r.sequencia, r)
 end
 
 function FestaGol:impacto()

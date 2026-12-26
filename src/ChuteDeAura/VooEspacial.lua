@@ -1,6 +1,8 @@
--- O voo da bola-ovo: sobe pelas zonas do Config ate o espaco, para no alto com trevos e despenca de volta.
--- Tudo acontece longe do mapa, so no cliente. A cena inteira e desenhada a partir de "u" (1 = uma zona),
--- por isso a queda e a subida ao contrario. Nao mexe em Lighting.
+-- O voo usa a trajetória calculada pelo servidor. A bola de cena e o cenário
+-- se movem em torno da câmera para não perder precisão em grandes altitudes.
+local Z = require(script.Parent.ZonasVoo)
+local Ambiente = require(script.Parent.AmbienteVoo)
+local Meteoro = require(script.Parent.MeteoroVoo)
 local Players = game:GetService("Players")
 local Config = require(script.Parent.Config)
 local Efeitos = require(script.Parent.Efeitos)
@@ -12,14 +14,11 @@ VooEspacial.__index = VooEspacial
 local V, CF, A = Vector3.new, CFrame.new, CFrame.Angles
 local rgb = Color3.fromRGB
 local BRANCO, PRETO, ROXO = Color3.new(1, 1, 1), Color3.new(), rgb(165, 80, 255)
-local CENTRO = V(0, 20000, 0) -- meio da tela no tunel
-local ALTO_BOLA = 1.7 -- o topo da bola encosta na linha da distancia do PlacarSorte (0.37 da tela)
-local DIST, FOV = 22, 60
+local CENTRO, ALTO_BOLA = Z.Centro, Z.BolaY
+local DIST, FOV = 18, Z.FovMin
 local FUNDO_Z = -170
-local TOPO, CAI = { 0.55, 0.7 }, { 0.55, 0.7 } -- por nivel de furo; a subida fica com o resto do tempo
-local CHAO = { 0.85, 0.95 }
-local CONGELA, BATE = 0.35, 0.2
-local MEIA = math.tan(math.rad(FOV / 2))
+local CONGELA, BATE = Z.Pausa*0.68, 0.14
+local MEIA = math.tan(math.rad((Z.FovMin+Z.FovMax)/4))
 local rng = Random.new()
 
 local function suave(k)
@@ -131,90 +130,93 @@ function VooEspacial:enfeite(zona, lugar, x, z, partes, o)
 		e.raio = math.max(e.raio, p.Size.Magnitude * 0.4)
 	end
 	-- w: quantas zonas leva do meio ate a borda da tela
-	e.w = if o.heroi then math.clamp(0.4 * self.ritmo, 0.65, 1.2) * (o.lento or 1) else math.max(0.3 * self.ritmo * (DIST - z) / 60, 0.2)
+	e.w = if o.heroi then 0.54 else math.clamp(0.24*(DIST-z)/55,0.11,0.46)
 	table.insert(self.enfeites, e)
 	return e
 end
 
-local MONTAR = {
-	function(s) -- ceu do estadio: morros, baloes, aviao e passaros
-		for i, m in { { -0.75, 95 }, { 0.15, 70 }, { 0.95, 110 } } do
-			local b = peca("Morro", Vector3.one * m[2], if i == 2 then rgb(95, 205, 80) else rgb(70, 180, 75))
-			b.Shape = Enum.PartType.Ball
-			local e = s:enfeite(1, 0, m[1], -118 - i * 4, { b }, { heroi = true, lento = 0.8 })
-			e.u0 = -e.w * 1.15
-		end
-		s:enfeite(1, 0.3, -0.58, -26, { arte("Balao", 1.35) }, { heroi = true, balanca = 0.08 })
-		s:enfeite(1, 0.72, 0.8, -60, { arte("Balao", 1.8) }, { heroi = true, balanca = 0.06, base = A(0, 1, 0) })
-		s:enfeite(1, 0.55, 0.5, -30, { arte("Aviao", 1.05) }, { heroi = true, balanca = 0.05, base = A(0.25, -0.5, 0.12) })
-		return { "Passaro", "Nuvem", "Passaro" }, { 0.9, 1.2 }
-	end,
-	function(s) -- nuvens
-		s:enfeite(2, 0.15, -0.72, -45, { arte("Nuvem", 3.2) }, { heroi = true })
-		s:enfeite(2, 0.45, 0.72, -85, { arte("Nuvem", 5.4) }, { heroi = true })
-		s:enfeite(2, 0.8, -0.35, -110, { arte("Nuvem", 5) }, { heroi = true })
-		s:enfeite(2, 0.6, 1.05, 5, { arte("Nuvem", 0.95) })
-		s:enfeite(2, 0.3, -1.1, 5, { arte("Nuvem", 0.95) })
-		s:enfeite(2, 0.6, 0.45, -36, { arte("Aviao", 1.2) }, { heroi = true, balanca = 0.05, base = A(-0.2, 2.6, 0.1) })
-		return { "Nuvem" }, { 1.1, 1.9 }
-	end,
-	function(s) -- estratosfera
-		s:enfeite(3, 0.25, 0.58, -34, { arte("Satelite", 1.3) }, { heroi = true, balanca = 0.15, base = A(0.35, 0.5, 0.35) })
-		s:enfeite(3, 0.55, -0.6, -40, { arte("Foguete", 1.7) }, { heroi = true, gira = 1.5, base = A(0, 0, -0.18) })
-		s:enfeite(3, 0.85, 0.7, -80, { arte("Balao", 1.8, rgb(235, 240, 255)) }, { heroi = true, balanca = 0.1 })
-		return { "Nuvem", "Satelite" }, { 0.5, 0.9 }
-	end,
-	function(s) -- espaco: a Terra fica para tras e vai encolhendo
-		s:enfeite(4, 0.35, -0.6, -85, { arte("Terra", 3.4) }, { heroi = true, gira = 0.35, fase = 6, base = A(0.3, 0, 0.35), afasta = 45, lento = 1.25 })
-		s:enfeite(4, 0.35, 0.62, -42, { arte("Ufo", 1.4) }, { heroi = true, gira = 3, balanca = 0.2, base = A(0.3, 0, -0.2) })
-		s:enfeite(4, 0.8, 0.42, -20, { arte("Astronauta", 1.05) }, { heroi = true, balanca = 0.5, base = A(0.2, -0.4, 0.5) })
-		return { "Satelite", "Asteroide" }, { 0.5, 0.8 }
-	end,
-	function(s) -- lua
-		s:enfeite(5, 0.5, 0.62, -85, { arte("Lua", 3) }, { heroi = true, gira = 0.3, base = A(0.2, 0.3, 0) })
-		s:enfeite(5, 0.55, -0.62, -36, { arte("Foguete", 1.4) }, { heroi = true, gira = 1.5, base = A(0, 0, 0.3) })
-		s:enfeite(5, 0.95, -0.4, -26, { arte("Astronauta", 1.2) }, { heroi = true, balanca = 0.5, base = A(0, 0.5, -0.4) })
-		return { "Asteroide" }, { 0.6, 1.3 }
-	end,
-	function(s) -- marte
-		s:enfeite(6, 0.5, -0.6, -80, { arte("Marte", 3) }, { heroi = true, gira = 0.35, base = A(0.25, 0, -0.3) })
-		s:enfeite(6, 0.4, 0.65, -40, { arte("Ufo", 1.3) }, { heroi = true, gira = 3, balanca = 0.2, base = A(0.35, 0, 0.2) })
-		return { "Asteroide" }, { 0.7, 1.7 }, rgb(190, 105, 80)
-	end,
-	function(s) -- saturno com aneis de verdade
-		local a1, a2 = arte("Anel", 1, rgb(235, 200, 140)), arte("Anel", 1, rgb(190, 140, 95))
-		a1.Size, a2.Size = V(92, 0.7, 92), V(112, 0.7, 112)
-		s:enfeite(7, 0.5, 0.56, -100, { arte("Saturno", 2.6), a1, a2, arte("AnelPedras", 6.2) }, { heroi = true, gira = 0.5, base = A(0.5, 0, -0.32) })
-		s:enfeite(7, 0.55, -0.7, -60, { arte("Asteroide", 2.6) }, { heroi = true, gira = 1 })
-		return { "Asteroide" }, { 0.6, 1.2 }, rgb(230, 205, 160)
-	end,
-	function(s) -- galaxia
-		s:enfeite(8, 0.5, -0.5, -140, { galaxia(130, rgb(190, 70, 255), rgb(90, 210, 255)) }, { heroi = true, roda = true, base = A(-0.75, 0.25, 0), gira = 0.8 })
-		s:enfeite(8, 0.75, 0.72, -150, { galaxia(75, rgb(255, 90, 190), rgb(255, 210, 120)) }, { heroi = true, roda = true, base = A(-0.4, -0.6, 0), gira = -0.8 })
-		s:enfeite(8, 0.4, 0.6, -60, { arte("Saturno", 1, rgb(90, 225, 220)), arte("Anel", 1.7, rgb(255, 130, 215)) }, { heroi = true, gira = 1, base = A(0.5, 0, 0.5) })
-		return { "Saturno", "Asteroide" }, { 0.22, 0.45 }, rgb(200, 130, 255)
-	end,
-	function(s) -- buraco negro: miolo sem luz, disco inclinado e o anel de luz em volta
-		local miolo = peca("Miolo", Vector3.one * 42, PRETO, Enum.Material.Neon)
+-- Cada cenário escolhe peças da biblioteca do jogo. Os detalhes visíveis são
+-- movidos em lote, com deslocamento maior para o que passa perto da câmera.
+local function ilha(s,i,lugar,x,z,tam)
+	local partes, encaixes = {}, {}
+	local function bloco(nome, dim, pos, cor, forma, mat, rot)
+		local p = peca(nome, dim*tam, cor, mat)
+		p.Shape = forma or Enum.PartType.Block
+		table.insert(partes,p)
+		table.insert(encaixes, CF(pos*tam)*(rot or CFrame.identity))
+	end
+	local redondo = Enum.PartType.Ball
+	bloco("Rocha",V(23,10,16),V(0,-3,0),rgb(123,83,70),redondo,Enum.Material.Slate)
+	bloco("Ponta",V(13,10,10),V(-1,-7,0),rgb(92,73,88),redondo,Enum.Material.Slate)
+	bloco("Relva",V(25,4,18),V(0,0,0),rgb(101,216,94),redondo,Enum.Material.Grass)
+	bloco("Cascata",V(2.1,11,0.55),V(2,-4.9,8.1),rgb(81,217,255),nil,Enum.Material.Neon,A(-0.14,0,0))
+	for j=-1,1,2 do
+		local h = if j<0 then 6 else 4
+		bloco("Tronco",V(1,h,1),V(j*5,h/2,1),rgb(118,66,48))
+		bloco("Copa",V(h+1,h+3,h+1),V(j*5,h+1,1),if j<0 then rgb(41,167,92) else rgb(127,211,53),redondo)
+	end
+	s:enfeite(i,lugar,x,z,partes,{encaixes=encaixes, heroi=true, base=A(0.19,-0.18,0),balanca=0.035})
+end
+
+local MONTAR = {}
+function MONTAR.ilhas(s,i)
+	ilha(s,i,0.25,-0.58,-37,1.34)
+	ilha(s,i,0.78,0.65,-67,2.15)
+	s:enfeite(i,0.52,0.47,-21,{arte("Balao",1.1)},{balanca=0.1})
+	s:enfeite(i,0.91,-0.7,-20,{arte("Nuvem",1.8)})
+	return {"Nuvem","Nuvem","Passaro"}, {0.9,1.7}
+end
+function MONTAR.estratosfera(s,i)
+	s:enfeite(i,0.24,0.56,-58,{arte("Aviao",2.3)},{heroi=true, base=A(0.23,-0.4,0.12)})
+	s:enfeite(i,0.67,-0.56,-38,{arte("Foguete",1.6)},{heroi=true, gira=1,base=A(0,0,-0.22)})
+	s:enfeite(i,0.1,-0.64,-84,{arte("Nuvem",4)})
+	return {"Nuvem"}, {0.65,1.23}
+end
+function MONTAR.orbita(s,i)
+	s:enfeite(i,0.28,-0.55,-85,{arte("Terra",4.1)},{heroi=true,gira=0.3,base=A(0.3,0,0.35),afasta=46})
+	s:enfeite(i,0.55,0.61,-40,{arte("Satelite",1.65)},{heroi=true,balanca=0.15,base=A(0.25,0.55,0.42)})
+	s:enfeite(i,0.85,-0.44,-26,{arte("Astronauta",1.1)},{balanca=0.55,base=A(0.2,-0.5,-0.33)})
+	return {"Asteroide","Satelite"}, {0.32,0.57}
+end
+function MONTAR.rochas(s,i)
+	s:enfeite(i,0.15,0.65,-65,{arte("Lua",2.4)},{heroi=true,gira=0.28})
+	for j=1,9 do
+		local lado = if j%2==0 then 1 else -1
+		local escala = rng:NextNumber(0.35,0.95)
+		local rocha = arte("Asteroide",escala,rgb(154,104,85))
+		local cauda = peca("Meteoro",V(0.55,12,0.54)*escala,rgb(255,146,68),Enum.Material.Neon)
+		cauda.Shape, cauda.Transparency = Enum.PartType.Ball,0.2
+		s:enfeite(i,(j-1)/9,lado*rng:NextNumber(0.36,0.92),rng:NextNumber(-21,1),
+			{rocha,cauda},{encaixes={CFrame.identity,CF(0,6*escala,0)},base=A(0,0,lado*0.24)})
+	end
+	return {"Asteroide"}, {0.6,1.7}, rgb(183,127,104)
+end
+function MONTAR.nebulosa(s,i)
+	s:enfeite(i,0.38,-0.46,-137,{galaxia(164,rgb(233,77,248),rgb(41,242,255))},{heroi=true,roda=true,base=A(-0.45,0.26,0),gira=0.55})
+	s:enfeite(i,0.62,0.6,-82,{arte("Saturno",2.3,rgb(68,227,240)),arte("Anel",3.9,rgb(254,127,222)),arte("AnelPedras",4.5)},{heroi=true,gira=0.4,base=A(0.55,0,0.42)})
+	return {"Asteroide"}, {0.35,0.76},rgb(218,91,248)
+end
+function MONTAR.vazio(s,i)
+	-- As órbitas de luz ficam sempre no fundo e são recicladas a cada passagem.
+	s.espirais = {}
+	for j=1,9 do
+		local p = anelNeon(14+j*7,0.65,if j%2==0 then rgb(130,81,255) else rgb(66,240,255),0.35)
+		table.insert(s.espirais,p)
+	end
+	for j=0,math.floor(math.min(s.uFim-i+1,if Z.Zonas[i+1] then 0 else math.huge)) do
+		local lado = if j%2==0 then 1 else -1
+		local disco = A(0.48,0,-0.36*lado)
+		local miolo = peca("Horizonte",Vector3.one*36,PRETO,Enum.Material.Neon)
 		miolo.Shape = Enum.PartType.Ball
-		local disco = A(0.5, 0, -0.3)
-		s:enfeite(9, 0.5, 0.5, -100, { miolo, anelNeon(26, 1, rgb(215, 120, 40), 0), anelNeon(38, 0.6, rgb(225, 165, 95), 0), anelNeon(47, 0.6, rgb(190, 70, 20), 0.1), anelNeon(57, 0.5, rgb(105, 35, 160), 0.3), arte("AnelPedras", 6.4, rgb(255, 170, 110)) }, {
-			heroi = true, encaixes = { CFrame.identity, A(math.pi / 2, 0, 0), disco, disco, disco, disco },
-		}).giraDentro = 1.4
-		s:enfeite(9, 0.4, -0.68, -55, { arte("Asteroide", 2.4, rgb(130, 70, 170)) }, { heroi = true, gira = 1 })
-		return { "Asteroide" }, { 0.6, 1.3 }, rgb(170, 90, 200)
-	end,
-	function(s) -- reino da aura
-		s:enfeite(10, 0.5, -0.6, -58, { arte("Castelo", 2.1) }, { heroi = true, balanca = 0.03, base = A(0.08, 0.35, 0) })
-		s:enfeite(10, 0.55, 0.6, -34, { arte("Coroa", 1.5) }, { heroi = true, gira = 1.6, base = A(0.35, 0, -0.15) })
-		s:enfeite(10, 1, 0.75, -105, { arte("Castelo", 2.6) }, { heroi = true, balanca = 0.03, base = A(0.08, -0.4, 0) })
-		s:enfeite(10, 0.15, 0.7, -90, { arte("Nuvem", 5, rgb(255, 232, 175)) }, { heroi = true })
-		return { "Nuvem", "Coroa" }, { 0.8, 1.2 }, rgb(255, 225, 150)
-	end,
-}
+		s:enfeite(i,j+0.36,0.58*lado,-95,{miolo,anelNeon(21,1,rgb(250,189,255),0),anelNeon(32,1.8,rgb(248,82,207),0.1),anelNeon(42,0.8,rgb(73,226,254),0.15)},
+			{heroi=true,encaixes={CFrame.identity,A(math.pi/2,0,0),disco,disco}}).giraDentro=1
+		s:enfeite(i,j+0.72,-0.65*lado,-57,{arte(if j%2==0 then "Castelo" else "Marte",1.6)},{heroi=true,gira=0.38})
+	end
+	return {"Asteroide"}, {0.23,0.57},rgb(129,84,254)
+end
 
 function VooEspacial:montarZona(i)
-	local nomes, escalas, cor = MONTAR[i](self)
+	local nomes, escalas, cor = (MONTAR[Z.Zonas[i].arte] or MONTAR.orbita)(self,i)
 	local n = math.clamp(math.ceil(7 / self.ritmo), 2, 7)
 	for k = 1, n do
 		local nome = nomes[(k - 1) % #nomes + 1]
@@ -236,7 +238,7 @@ function VooEspacial:moverEnfeites(u, tv)
 		local yn = (e.u0 - u) / e.w
 		local z = e.z - e.afasta * math.clamp((1 - yn) / 2, 0, 1)
 		local meia = meiaAltura(z)
-		local dentro = math.abs(yn) * meia < meia * 1.35 + e.raio
+		local dentro = math.abs(yn) * meia < meia * 1.55 + e.raio
 		if dentro ~= e.dentro then
 			e.dentro = dentro
 			for _, p in e.p do
@@ -255,7 +257,21 @@ function VooEspacial:moverEnfeites(u, tv)
 		end
 	end
 	-- riscos verticais que passam correndo
-	local passou = u / self.ritmo * 150
+	if self.espirais then
+		local warp = self.warp
+		local fade = suave((u-self.zona+1)/0.34)
+		for j,p in self.espirais do
+			if warp ~= (p.Parent~=nil) then p.Parent = if warp then self.tunel else nil end
+			if warp then
+				local a = j*0.64+tv*0.86
+				local fase = (u*1.65+j/9)%1
+				table.insert(ps,p)
+				table.insert(cs, CF(CENTRO+V(9*math.sin(a),7*math.cos(a),-158+fase*147))*A(0,0,a)*A(1.22,0,0))
+				p.Transparency = 1-0.38*fade*math.sin(fase*math.pi)
+			end
+		end
+	end
+	local passou = u * 178
 	for _, r in self.riscos do
 		table.insert(ps, r.p)
 		table.insert(cs, CF(CENTRO + V(r.x, (r.y - passou) % r.h - r.h / 2, r.z)) * r.rot)
@@ -265,17 +281,17 @@ end
 
 -- FUNDO E TELA --------------------------------------------------------
 function VooEspacial:criarFundo()
-	local p = peca("Fundo", V(980, 420, 1), PRETO, Enum.Material.Neon)
+	local p = peca("Fundo", V(1536, 580, 1), PRETO, Enum.Material.Neon)
 	p.Position = CENTRO + V(0, 0, FUNDO_Z)
 	local g = telaNaPeca(p, Enum.NormalId.Back, 1960, 840)
 	self.fundoBaixo = quadroGui(g, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), BRANCO)
 	self.fundoCima = quadroGui(g, UDim2.fromScale(0.5, 0.5), UDim2.fromScale(1, 1), BRANCO)
 	self.fundoCima.ZIndex = 2
 	degrade(self.fundoCima, 90, NumberSequence.new({ NumberSequenceKeypoint.new(0, 0), NumberSequenceKeypoint.new(0.25, 0), NumberSequenceKeypoint.new(0.8, 1), NumberSequenceKeypoint.new(1, 1) }))
-	if self.zonaFinal >= 4 then -- estrelas em dois azulejos iguais, para rolar sem fim
+	if self.zonaFinal >= 2 then -- estrelas em dois azulejos iguais, para rolar sem fim
 		local ceu = quadroGui(g, UDim2.fromScale(0.5, 0), UDim2.fromScale(1, 2), BRANCO, 1)
 		ceu.ZIndex, ceu.Visible = 3, false
-		for i = 1, 60 do
+		for i = 1, 136 do
 			local x, y, s = rng:NextNumber(0.18, 0.82), rng:NextNumber(0, 0.5), if i % 9 == 0 then 5 else rng:NextInteger(2, 3)
 			local cor = if i % 5 == 0 then rgb(255, 225, 170) elseif i % 7 == 0 then rgb(170, 210, 255) else BRANCO
 			for k = 0, 1 do
@@ -284,13 +300,17 @@ function VooEspacial:criarFundo()
 		end
 		self.estrelas = ceu
 	end
-	if self.zonaFinal >= 10 then -- raios dourados do reino
+	local temVazio = false
+	for i=1,self.zonaFinal do
+		if Z.Zonas[i].arte=="vazio" then temVazio = true end
+	end
+	if temVazio then -- feixes no vazio
 		local r = quadroGui(g, UDim2.fromScale(0.5, 0.3), UDim2.fromScale(0, 0), BRANCO, 1)
 		r.Visible, r.ZIndex = false, 4
 		for i = 0, 6 do
-			local f = quadroGui(r, UDim2.fromScale(0, 0), UDim2.fromOffset(1900, if i % 2 == 0 then 95 else 45), rgb(255, 215, 110))
+			local f = quadroGui(r, UDim2.fromScale(0, 0), UDim2.fromOffset(1900, if i % 2 == 0 then 95 else 45), rgb(159, 106, 255))
 			f.Rotation, f.ZIndex = i * 180 / 7, 4
-			degrade(f, 0, NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.62), NumberSequenceKeypoint.new(1, 1) }))
+			degrade(f, 0, NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.83), NumberSequenceKeypoint.new(1, 1) }))
 		end
 		self.raios = r
 	end
@@ -347,8 +367,8 @@ function VooEspacial:atualizarTela(dt, vel, tv)
 		local r = tela.Magnitude / 2
 		local grosso = tela.Y / 75 * math.min(vel, 1.5)
 		for _, q in self.feixesTela do
-			local k = (tv * q.v + q.fase) % 1
-			local d = r * (0.72 + 0.42 * k)
+			local k = (tv * q.v * (if self.warp then 1.6 else 0.8) + q.fase) % 1
+			local d = r * ((if self.warp then 0.44 else 0.72) + 0.48 * k)
 			q.f.Position = UDim2.fromOffset(q.c * d, q.s * d)
 			q.f.Size = UDim2.fromOffset(r * 0.55, grosso * q.g * math.sin(k * math.pi))
 		end
@@ -422,14 +442,14 @@ function VooEspacial:criarRastro()
 	for i, c in camadas do
 		local f = Instance.new("Beam")
 		f.Attachment0, f.Attachment1, f.FaceCamera, f.Segments = a, b, true, 1
-		f.Color, f.LightEmission, f.LightInfluence, f.Brightness = ColorSequence.new(c[2]), 0.35, 0, 1.5
+		f.Color, f.LightEmission, f.LightInfluence, f.Brightness = ColorSequence.new(c[2]), 0.32, 0, 0.95
 		f.Transparency, f.ZOffset = NumberSequence.new(c[3], if perfeito then c[3] + (1 - c[3]) * 0.4 else 1), -1.5 + i * 0.05
 		f.Parent = p
 		self.rastro.f[i] = { f = f, l = c[1], fim = c[4] }
 	end
 	local e = Instance.new("ParticleEmitter")
 	e.Texture, e.Color = "rbxasset://textures/particles/sparkles_main.dds", ColorSequence.new(cor:Lerp(BRANCO, 0.6), cor)
-	e.LightEmission, e.LightInfluence, e.Brightness = 0.7, 0, 3
+	e.LightEmission, e.LightInfluence, e.Brightness = 0.62, 0, 1.4
 	e.Rate, e.Lifetime, e.Speed = if perfeito then 55 else 30, NumberRange.new(0.25, 0.5), NumberRange.new(22, 40)
 	e.EmissionDirection, e.SpreadAngle = Enum.NormalId.Bottom, Vector2.new(12, 12)
 	e.Size, e.RotSpeed, e.LockedToPart = NumberSequence.new(0.9, 0), NumberRange.new(-200, 200), true
@@ -480,7 +500,7 @@ end
 function VooEspacial:criarCratera()
 	self.cratera, self.torroes = {}, {}
 	local grama, terra, escuro = rgb(72, 175, 62), rgb(125, 84, 50), rgb(62, 42, 30)
-	local base = CF(self.destino - V(0, 6.5, 0))
+	local base = CF(self.destino - V(0,Z.AlturaRetorno,0))
 	local function por(p, cf)
 		table.insert(self.cratera, { p = p, cf = base * cf })
 	end
@@ -534,28 +554,25 @@ function VooEspacial:moverCratera(s, some)
 end
 
 -- CENA ----------------------------------------------------------------
-local function limites(i, metros)
-	local de = math.max(Config.Zonas[i].metros, 10)
-	local prox = Config.Zonas[i + 1]
-	return de, if prox then prox.metros else math.max(1e14, metros)
-end
-
--- d: bola, furo, metros, mult, recorde, cor, destino, camFinal, ui, pasta, placar, tocar, posicionar, tremer
+-- Construção em duas etapas para permitir limpeza mesmo se um recurso falhar.
 function VooEspacial.nova(d)
 	local self = setmetatable(table.clone(d), VooEspacial)
-	self.metros = math.max(self.metros, 20)
-	self.furo = if self.furo == 2 then 2 else 1
-	local total = Config.tempoGol(self.furo) - 1.5
-	self.total, self.tChao = total, total - CHAO[self.furo]
-	self.tCai = self.tChao - CAI[self.furo]
-	self.tTopo = self.tCai - TOPO[self.furo]
-	self.zonaFinal = Config.zonaEm(self.metros)
-	local de, ate = limites(self.zonaFinal, self.metros)
-	self.logDe, self.logFim = math.log(de), math.log(math.max(self.metros, de + 1))
-	-- quanto da ultima zona a bola atravessa na tela
-	self.parteFinal = 0.35 + 0.5 * math.clamp((self.logFim - self.logDe) / (math.log(ate) - self.logDe), 0, 1)
-	self.uFim = self.zonaFinal - 1 + self.parteFinal
-	self.ritmo = 1.25 * self.uFim / self.tTopo -- zonas por segundo na parte rapida
+	self.ambiente = Ambiente.novo()
+	self.trilhas = {}
+	local ok, erro = xpcall(self.iniciar,debug.traceback,self)
+	if not ok then
+		self:acabar()
+		error(erro,0)
+	end
+	return self
+end
+
+function VooEspacial:iniciar()
+	local p = self.plano
+	self.metros, self.uFim = p.pico, p.uFim
+	self.total, self.tChao, self.tCai, self.tTopo = p.total,p.chao,p.inicioQueda,p.subida
+	self.zonaFinal = Z.zonaEm(self.metros)
+	self.ritmo = math.max(self.uFim/self.tTopo,0.01)
 	self.t, self.tv, self.zona, self.montadas = 0, 0, 1, 0
 	self.enfeites, self.riscos, self.listaP, self.listaC = {}, {}, {}, {}
 	local tela = workspace.CurrentCamera.ViewportSize
@@ -567,10 +584,10 @@ function VooEspacial.nova(d)
 	self.tunel.Name = "Tunel"
 	self.tunel.Parent = self.pastaVoo
 	self:criarFundo()
-	for i = 1, 8 do
+	for i = 1, 14 do
 		local z = rng:NextNumber(-45, 4)
 		local p = peca("Risco", V(0.1, rng:NextNumber(9, 20), 0.1) * (0.6 + (DIST - z) / 60), BRANCO, Enum.Material.Neon)
-		p.Transparency = 0.35
+		p.Transparency = 0.55
 		p.Parent = self.tunel
 		self.riscos[i] = { p = p, x = (if i % 2 == 0 then 1 else -1) * rng:NextNumber(0.25, 1.05) * meiaAltura(z) * self.aspecto, y = rng:NextNumber(0, 200), z = z, h = meiaAltura(z) * 2.6 + p.Size.Y, rot = A(0, 0, rng:NextNumber(-0.05, 0.05)) }
 	end
@@ -580,6 +597,8 @@ function VooEspacial.nova(d)
 	self:criarCratera()
 	self:criarTela()
 	self.pastaVoo.Parent = self.pasta
+	self.ambiente:iniciar(self)
+	self.meteoro = Meteoro.novo(self)
 	for _ = 1, math.min(2, self.zonaFinal) do
 		self.montadas += 1
 		self:montarZona(self.montadas)
@@ -595,7 +614,6 @@ function VooEspacial.nova(d)
 	end
 	self:piscar(rgb(215, 240, 255), 0.6, 0.3)
 	self:quadro(0)
-	return self
 end
 
 function VooEspacial:chamar(nome, ...)
@@ -605,39 +623,28 @@ function VooEspacial:chamar(nome, ...)
 	end
 end
 
--- metros mostrados quando a cena esta em u
-function VooEspacial:metrosEm(u)
-	if u >= self.uFim then
-		return self.metros
+-- O plano já veio pronto. A interpolação é local e não usa remotos por quadro.
+function VooEspacial:percurso(dt)
+	local h,u,vel = Z.amostrar(self.plano,self.t)
+	local i = Z.zonaEm(h)
+	local descendo = self.t >= self.tCai
+	self.altura,self.u,self.vel = h,u,vel
+	if i ~= self.zona then
+		local cor = Z.Zonas[i].rastro:Lerp(BRANCO,0.32)
+		if descendo then cor = Z.Fogo end
+		self:onda(CENTRO+V(0,ALTO_BOLA,-1),Vector3.zAxis,cor,34,0.45)
+		if not descendo then self:piscar(cor,0.15,0.26) end -- na queda rapida seriam piscadas demais
+		self.tremer(if descendo then 0.29 else 0.21)
+		self.tocar("anel",if descendo then 0.82 else 0.88+i*0.07)
 	end
-	local i = math.clamp(math.floor(u) + 1, 1, self.zonaFinal)
-	local q = u - (i - 1)
-	if i == self.zonaFinal then
-		return math.min(math.exp(self.logDe + (self.logFim - self.logDe) * q / self.parteFinal), self.metros)
+	self.zona = i
+	self.warp = Z.Zonas[i].arte=="vazio"
+	if self.montadas < self.zonaFinal and self.montadas < i+3 then
+		self.montadas += 1
+		self:montarZona(self.montadas)
 	end
-	local de, ate = limites(i, self.metros)
-	return de * (ate / de) ^ q
-end
-
-function VooEspacial:pintarFundo(u, tv)
-	local i = math.clamp(math.floor(u) + 1, 1, self.zonaFinal)
-	local zonas = Config.Zonas
-	local cor = zonas[math.max(i - 1, 1)].cor:Lerp(zonas[i].cor, suave((u - i + 1) / 0.3))
-	self.fundoBaixo.BackgroundColor3 = cor:Lerp(BRANCO, 0.1)
-	self.fundoCima.BackgroundColor3 = cor:Lerp(if u < 3 then rgb(20, 70, 200) else PRETO, if u < 3 then 0.55 else 0.5)
-	local estrelas, raios = self.estrelas, self.raios
-	if estrelas then
-		if estrelas.Visible ~= (i >= 4) then
-			estrelas.Visible = i >= 4
-		end
-		estrelas.Position = UDim2.fromScale(0.5, (u / self.ritmo * 0.22) % 1)
-	end
-	if raios then
-		if raios.Visible ~= (i == 10) then
-			raios.Visible = i == 10
-		end
-		raios.Rotation = tv * 14
-	end
+	self.ambiente:atualizar(self,dt,vel,descendo)
+	self:moverEnfeites(u, self.tv)
 end
 
 function VooEspacial:porBola(pos, giro, tomba, estica)
@@ -646,6 +653,7 @@ end
 
 function VooEspacial:filmarTunel(fov, vel)
 	local calma = if self.ui.calmo then 0.25 else 1
+	fov = FOV+(fov-FOV)*calma
 	local x, y = math.sin(self.t * 1.7) * 0.9 * calma, math.sin(self.t * 2.3 + 1) * 0.4 * calma
 	local vento = math.sin(self.t * 31) * 0.05 * vel * calma
 	self.posicionar(CENTRO + V(x + vento, y, DIST), CENTRO + V(x * 0.25, y * 0.4, 0), fov)
@@ -659,40 +667,14 @@ function VooEspacial:travarSorte()
 end
 
 function VooEspacial:subir(dt)
-	local k = self.t / self.tTopo
-	-- velocidade igual ate 60% e depois freia ate parar no alto
-	local g, vel = 1.25 * k, 1
-	if k > 0.6 then
-		local s = k - 0.6
-		g, vel = 0.75 + 1.25 * (s - s * s / 0.8), 1 - s / 0.4
-	end
-	local u = self.uFim * g
-	self.u = u
-	local metros = self:metrosEm(u)
-	local zona = Config.zonaEm(metros)
-	if zona > self.zona then
-		self.zona = zona
-		local cor = Config.Zonas[zona].cor:Lerp(BRANCO, 0.55)
-		self:onda(CENTRO + V(0, ALTO_BOLA, -1), Vector3.zAxis, cor, 34, 0.4)
-		self:piscar(cor, 0.22, 0.25)
-		self.tremer(0.35)
-		self.tocar("anel", 0.9 + zona * 0.09)
-	end
-	-- monta as zonas de cima aos poucos, uma por quadro
-	if self.montadas < self.zonaFinal and self.montadas < zona + 3 then
-		self.montadas += 1
-		self:montarZona(self.montadas)
-	end
-	self:moverEnfeites(u, self.tv)
-	self:pintarFundo(u, self.tv)
-	local entra = math.min(self.t / 0.32, 1)
-	local e = 1 - (1 - entra) ^ 3
-	local pos = CENTRO + V(0, ALTO_BOLA - 17 * (1 - e) + math.sin(self.tv * 5) * 0.15, 0)
-	self:porBola(pos, self.tv * 9, math.sin(self.tv * 3.1) * 0.14, 0.14 * vel)
-	self:porRastro(pos, 0.25 + 0.75 * math.min(vel * 1.6, 1), false, self.tv)
-	self:filmarTunel(FOV + 8 * vel + 14 * (1 - e), vel)
-	self:atualizarTela(dt, vel, self.tv)
-	self:chamar("subir", metros, zona)
+	local vel = self.vel
+	local entra = math.min(self.t/0.4,1)
+	local pos = CENTRO+V(0,ALTO_BOLA-19*(1-entra)^3+math.sin(self.tv*5)*0.15,0)
+	self:porBola(pos,self.tv*9,math.sin(self.tv*3.1)*0.14,0.14*vel)
+	self:porRastro(pos,vel,false,self.tv)
+	self:filmarTunel(FOV+(Z.FovMax-FOV)*vel,vel)
+	self:atualizarTela(dt,vel,self.tv)
+	self:chamar("subir",self.altura,self.zona)
 end
 
 function VooEspacial:pararNoAlto(dt)
@@ -710,24 +692,22 @@ function VooEspacial:pararNoAlto(dt)
 		local meio = CENTRO + V(0, ALTO_BOLA, -1)
 		self:onda(meio, Vector3.zAxis, brilho, 30, 0.5)
 		Efeitos.particulas(meio, brilho, math.floor(18 + 10 * math.log10(math.max(self.mult, 1))), 0.8, 24)
-		if self.mult >= 30 then
+		if self.mult >= 10 then
 			self:onda(meio, Vector3.zAxis, BRANCO:Lerp(brilho, 0.4), 52, 0.65)
-			self.raioPeca, self.raioRoda = AberturaOvo.raios(CENTRO + V(0, ALTO_BOLA, -5), brilho, if self.mult >= 1000 then 34 else 24, self.tunel)
+			self.raioPeca, self.raioRoda = AberturaOvo.raios(CENTRO + V(0, ALTO_BOLA, -5), brilho, if self.mult >= 50 then 34 else 24, self.tunel)
 		end
 		self:piscar(brilho, 0.3, 0.3)
-		self.tremer(if self.mult >= 200 then 0.7 else 0.4)
+		self.tremer(if self.mult >= 20 then 0.7 else 0.4)
 		self.tocar("fogos", 1.7)
-		self.tocar("torcida", if self.mult >= 200 then 1.2 else 1.05)
+		self.tocar("torcida", if self.mult >= 20 then 1.2 else 1.05)
 	end
 	-- congela, depois a bola pende para baixo e prepara o mergulho
 	local q = suave((s - CONGELA) / (self.tCai - self.tTopo - CONGELA))
 	local pos = CENTRO + V(0, ALTO_BOLA + 1.8 * q * (1 - q), 0)
-	self:moverEnfeites(self.u, self.tv)
-	self:pintarFundo(self.u, self.tv)
 	self:porBola(pos, self.tv * 9, 0.1 + 0.25 * q, 0.16 * math.exp(-s * 14) - 0.12 * q)
 	self:porRastro(pos, 0.25 * math.max(1 - s / 0.15, 0), false, self.tv)
 	self:moverTrevos(s, 0)
-	self:filmarTunel(FOV - 7 * math.exp(-s * 9) * (if self.ui.calmo then 0.3 else 1), 0)
+	self:filmarTunel(FOV, 0)
 	self:atualizarTela(dt, 0, self.tv)
 end
 
@@ -736,30 +716,36 @@ function VooEspacial:cair(dt)
 	local k = (self.t - self.tCai) / (self.tChao - self.tCai)
 	if not self.comecouQueda then
 		self.comecouQueda = true
-		self.tocar("chute", 1.4)
+		self.tocar("chute", 0.6)
+		self:onda(CENTRO + V(0, ALTO_BOLA, -1), Vector3.zAxis, Z.Fogo, 46, 0.35)
 	end
-	self.u = self.uFim * (1 - k ^ 1.6)
-	self:moverEnfeites(self.u, self.tv)
-	self:pintarFundo(self.u, self.tv)
+	local vel = self.vel
 	local pos = CENTRO + V(0, ALTO_BOLA * (1 - k), 0)
-	self:porBola(pos, self.tv * 14, 0.35 * (1 - k), 0.26 * math.min(k * 4, 1))
-	self:porRastro(pos, math.min(k * 5, 1) * 1.15, true, self.tv)
+	self:porBola(pos, self.tv*14, 0.35*(1-k), 0.25*vel)
+	self:porRastro(pos, vel*0.5, true, self.tv)
+	self.meteoro:atualizar(pos, Vector3.yAxis, 0.45 + 0.55 * vel, self.tv)
+	self.tremer(0.3 * vel)
 	if self.soltou then
-		self:moverTrevos(self.t - self.tTopo, k)
+		if self.t-self.tCai < 0.85 then
+			self:moverTrevos(self.t - self.tTopo, k)
+		else
+			self.soltou = false
+			for _,q in self.trevos do q.p.Parent = nil end
+		end
 	end
 	if self.raioPeca then
 		self.raioPeca:Destroy()
 		self.raioPeca = nil
 	end
-	self:filmarTunel(FOV + 22 * k, 1.5)
-	self:atualizarTela(dt, 0.4 + 1.1 * k, self.tv)
-	local claro = math.clamp((k - 0.78) / 0.22, 0, 1)
+	self:filmarTunel(FOV+(Z.FovMax-FOV)*vel,vel)
+	self:atualizarTela(dt,vel*1.18,self.tv)
+	local claro = math.clamp(1-(self.tChao-self.t)/0.17,0,1)
 	if claro > 0 then
 		self.pisca = nil
-		self.flash.BackgroundColor3 = rgb(190, 230, 255)
-		self.flash.BackgroundTransparency = 1 - claro * (if self.ui.calmo then 0.45 else 0.85)
+		self.flash.BackgroundColor3 = Z.Faisca
+		self.flash.BackgroundTransparency = 1-claro*(if self.ui.calmo then 0.24 else 0.76)
 	end
-	self:chamar("cair", self:metrosEm(self.u))
+	self:chamar("cair",self.altura,self.zona)
 end
 
 function VooEspacial:chegar(dt)
@@ -770,16 +756,19 @@ function VooEspacial:chegar(dt)
 	if not self.noChao then
 		self:travarSorte()
 		self.noChao, self.raioPeca = true, nil
+		self.ambiente:fechar()
 		self.tunel:Destroy()
 		self.linhas.Visible, self.vinheta.Visible = false, false
 		self:piscar(rgb(190, 230, 255), 0.85, 0.22)
 	end
 	if s < BATE then -- risca o ceu ate a grama
-		local pos = chao + V(0, meia + 75 * (1 - (s / BATE) ^ 1.2), 0)
+		local falta = 1 - (s / BATE) ^ 1.2 -- entra na diagonal, como um meteoro
+		local pos = chao + V(26 * falta, meia + 75 * falta, -12 * falta)
 		self:porBola(pos, self.tv * 14, 0, 0.3)
-		self:porRastro(pos, 1, true, self.tv)
+		self:porRastro(pos, 0, true, self.tv)
+		self.meteoro:atualizar(pos, V(26, 75, -12).Unit, 1, self.tv)
 		self.posicionar(self.camFinal + V(0, -0.6, 5), self.destino:Lerp(pos, 0.12) - V(0, 1, 0), 68)
-		self:chamar("cair", 10 * (1 - s / BATE))
+		self:chamar("cair", 0, 1)
 	else
 		local b = s - BATE
 		if not self.bateu then
@@ -791,12 +780,15 @@ function VooEspacial:chegar(dt)
 				q.p.Parent = self.pastaVoo
 			end
 			self:chamar("cair", 0)
-			self:chamar("reduzir") -- tira a linha da distancia da frente do ovo
+			self:chamar("reduzir")
+			self:chamar("resumo", self.metros,self.zonaFinal,self.recorde)
 			self:onda(chao + V(0, 0.5, 0), Vector3.yAxis, BRANCO:Lerp(self.cor, 0.6), 42, 0.5)
 			self:onda(chao + V(0, 1.2, 0), Vector3.yAxis, rgb(235, 215, 170), 26, 0.4)
 			Efeitos.particulas(chao + V(0, 1, 0), self.cor, 26, 1, 30)
 			self:piscar(BRANCO:Lerp(self.cor, 0.3), 0.35, 0.22)
-			self.tremer(1.3)
+			self:onda(chao + V(0, 0.8, 0), Vector3.yAxis, Z.Fogo, 66, 0.6)
+			self.meteoro:bater(chao)
+			self.tremer(1.8)
 			self.tocar("explode", 0.7)
 			self.tocar("racha", 0.7)
 		end
@@ -804,6 +796,7 @@ function VooEspacial:chegar(dt)
 		local p = math.clamp((b - 0.14) / (fimPulo - 0.14), 0, 1)
 		local some = suave((b - (fimPulo - 0.26)) / 0.26)
 		self:moverCratera(b, some)
+		self.meteoro:esfriar(b, self.cratera)
 		-- enterrada e achatada, depois pula ate o lugar onde vai rachar
 		local sobe = 1 - (1 - p) ^ 2.4
 		local pos = (chao + V(0, meia - 1, 0)):Lerp(self.destino, sobe) + V(0, 1.4 * math.sin(p * math.pi), 0)
@@ -826,6 +819,7 @@ function VooEspacial:quadro(dt)
 	if not (t >= self.tTopo and t < self.tTopo + CONGELA) then
 		self.tv += dt -- o tempo dos giros para junto com a bola no alto
 	end
+	if t < self.tChao then self:percurso(dt) end
 	if t < self.tTopo then
 		self:subir(dt)
 	elseif t < self.tCai then
@@ -842,35 +836,25 @@ function VooEspacial:quadro(dt)
 	return t >= self.total
 end
 
--- toque para pular: vai direto para a queda
-function VooEspacial:pular()
-	if self.t < self.tCai then
-		self:travarSorte()
-		self.t = self.tCai
-	end
-end
-
--- pode ser chamado a qualquer momento, mais de uma vez
+-- Também é seguro cancelar no meio da subida ou durante um reset.
 function VooEspacial:acabar()
-	if self.fim then
-		return
-	end
+	if self.fim then return end
 	self.fim = true
-	for _, e in self.enfeites do
-		for _, p in e.p do
-			p:Destroy()
-		end
+	self.ambiente:fechar()
+	if self.gui then self.gui:Destroy() end
+	if self.pastaVoo then self.pastaVoo:Destroy() end
+	for _,e in self.enfeites or {} do
+		for _,p in e.p do p:Destroy() end
 	end
-	for _, lista in { self.trevos, self.cratera, self.torroes } do
-		for _, q in lista do
-			q.p:Destroy()
-		end
+	for _,lista in {self.trevos or {}, self.cratera or {}, self.torroes or {}} do
+		for _,q in lista do q.p:Destroy() end
 	end
-	self.pastaVoo:Destroy()
-	self.gui:Destroy()
-	for q, ligado in self.trilhas do
-		q:Clear()
-		q.Enabled = ligado
+	for _,p in self.espirais or {} do p:Destroy() end
+	if self.bola and self.bola.Parent then
+		self:porBola(self.destino,0,0,0)
+		for q,ligado in self.trilhas do
+			if q.Parent then q:Clear() q.Enabled = ligado end
+		end
 	end
 end
 
