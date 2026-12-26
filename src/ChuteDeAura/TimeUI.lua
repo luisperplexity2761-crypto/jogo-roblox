@@ -6,6 +6,9 @@ local Config = require(script.Parent.Config)
 local Clube = require(script.Parent.Clube)
 local Modelos = require(script.Parent.Modelos)
 local Kit = require(script.Parent.Kit)
+local Venda = require(script.Parent.Venda)
+local Index = require(script.Parent.Index)
+local curto = require(script.Parent.TelaExtra).curto
 local TimeUI = {}
 local rgb = Color3.fromRGB
 local AZUL,VERDE,ROXO,CINZA,VERMELHO = rgb(33,138,227),rgb(23,168,99),rgb(131,77,222),rgb(74,85,113),rgb(206,55,79)
@@ -59,7 +62,7 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 	local geracao=0
 	local elementos={}
 	local ordem=0
-	local dados,cartas,time
+	local dados,cartas,time,ajuste
 	local filtros={"Todas","Escalados"}
 	local Passes=require(script.Parent.Passes)
 	local function disponivel(nome)
@@ -120,6 +123,10 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 		salvos=if ok2 and type(ts)=="table" then ts else {}
 		dados={edicoes=if ok and type(ed)=="table" then ed else {},colecao={}}
 		dados.maxTime=p:GetAttribute("MaxTime") or Clube.TimeBase
+		local ok3,ix=pcall(Http.JSONDecode,Http,p:GetAttribute("Index") or "")
+		local ok4,av=pcall(Http.JSONDecode,Http,p:GetAttribute("AutoVenda") or "")
+		ajuste=Venda.limpar(if ok4 then av else nil) or {r={}}
+		dados.extras={index=if ok3 then Index.limpar(ix) else nil}
 		dados.equipado=p:GetAttribute("Craque")
 		dados.banco={}
 		for i=1,dados.maxTime-1 do dados.banco[i]=p:GetAttribute("Reserva"..i) end
@@ -154,8 +161,9 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 	end
 	local function abas()
 		local f=linha("Abas",46)
-		acao(f,"MEU TIME",2,356,if aba=="time" then ROXO else CINZA,function() abrir("time") end,46,0)
-		acao(f,"CARTAS",366,356,if aba=="cartas" then ROXO else CINZA,function() abrir("cartas") end,46,0)
+		acao(f,"MEU TIME",2,235,if aba=="time" then ROXO else CINZA,function() abrir("time") end,46,0)
+		acao(f,"CARTAS",244,235,if aba=="cartas" then ROXO else CINZA,function() abrir("cartas") end,46,0)
+		acao(f,"VENDER",486,236,if aba=="vender" then ROXO else CINZA,function() abrir("vender") end,46,0)
 	end
 
 	-- aba MEU TIME ------------------------------------------------------
@@ -253,6 +261,57 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 		end
 	end
 
+	-- aba VENDER --------------------------------------------------------
+	local function areaMax() return p:GetAttribute("AreaMax") or 1 end
+	local function vender()
+		local usado=p:GetAttribute("MochilaUsada") or Clube.usados(dados.colecao)
+		local max=p:GetAttribute("MochilaMax") or Clube.MochilaBase
+		local _,n,moedas=Venda.juntar(dados,ajuste.gastar,nil,areaMax())
+		local f=linha("Sobras",90,if usado>=max then VERMELHO else OURO)
+		texto(f,"MOCHILA "..usado.."/"..max,14,6,400,24,19,if usado>=max then rgb(255,150,150) else GELO)
+		texto(f,if n==0 then "Nenhum repetido sobrando." elseif n==1 then "1 repetido sobrando" else n.." repetidos sobrando",14,31,400,27,22,OURO)
+		texto(f,if n>0 then "Valem "..curto(moedas).." moedas" elseif usado>=max then "Funda 5 iguais, amplie a mochila ou venda em Cartas." else "Para vender um craque só, vá em Cartas.",14,60,410,22,17,rgb(120,240,140))
+		acao(f,"VENDER SOBRAS",432,276,VERDE,if n>0 then function() item=n ir("sobras") end else nil,62,14)
+		local a=linha("AutoVenda",106,ROXO)
+		texto(a,"AUTO-VENDA",14,6,220,26,21,OURO)
+		texto(a,"Marque as raridades. O que sobrar é vendido depois de cada gol.",236,8,474,24,16)
+		for i,id in Venda.Raridades do
+			local r=Config.Raridades[id]
+			local sim=ajuste.r[id]==true
+			acao(a,(if sim then "✓ " else "")..r.nome,12+(i-1)*139,135,if sim then VERDE else CINZA,function() remoto:FireServer("AutoVenda",id) end,56,39).Name="Auto"..id
+		end
+		local g=linha("Guardar",76,if ajuste.gastar then VERMELHO else VERDE)
+		texto(g,"GUARDAR PARA GOLD E DIAMOND",14,8,470,28,20,OURO)
+		texto(g,if ajuste.gastar then "Desligado: fica só 1 cópia de cada craque." else "Ligado: guarda até 15 cópias de quem falta em Diamond.",14,40,480,24,17)
+		acao(g,if ajuste.gastar then "NÃO" else "SIM",520,188,if ajuste.gastar then VERMELHO else VERDE,function() remoto:FireServer("AutoVenda","gastar") end,56,9).Name="Guardar"
+		local h=linha("Notas",54)
+		texto(h,"Vender não apaga nada do Index.",4,2,706,22,17,rgb(121,237,252),true)
+		texto(h,"Gold, Diamond, Secretos e Exclusivos nunca são vendidos sozinhos.",4,27,706,22,17,GELO,true)
+	end
+	local function venderCarta(a)
+		local r=Config.Raridades[a.c.raridade]
+		local cor=Clube.Cores[a.k]
+		local pode=Venda.podeVender(dados,a.id,a.k)
+		local um=Venda.valor(a.id,a.k,areaMax())
+		local f=linha("Carta",94,cor)
+		retrato(f,a.id,14,2,90,a.k)
+		texto(f,a.c.nome,119,8,571,32,25)
+		texto(f,Clube.Edicoes[a.k].."   ×"..a.n.."   •   "..r.nome,119,44,571,22,18,cor)
+		texto(f,"Cada uma vale "..curto(um).." moedas",119,68,571,20,16,rgb(120,240,140))
+		if pode<1 then
+			texto(linha("Aviso",54),if a.c.exclusivo then "Craque exclusivo não pode ser vendido." else "Está em campo. Tire do time para vender a última cópia.",4,8,706,38,20,OURO,true)
+		elseif (dados.colecao[a.id] or 0)==1 then
+			texto(linha("Aviso",54),"É a sua última cópia! O Index continua marcado.",4,8,706,38,20,OURO,true)
+		end
+		local function vende(n) return function() remoto:FireServer("Vender",a.id,a.k,n) voltar() end end
+		local b=linha("Botoes",70)
+		acao(b,"VOLTAR",3,180,CINZA,voltar,60,4)
+		acao(b,"VENDER 1  •  +"..curto(um),190,258,VERDE,if pode>=1 then vende(1) else nil,60,4)
+		-- em lote sempre fica uma; a última só sai sozinha, depois do aviso
+		local lote=if dados.colecao[a.id]==a.n then math.min(pode,a.n-1) else pode
+		acao(b,"VENDER "..math.max(lote,1).."  •  +"..curto(um*math.max(lote,1)),455,258,rgb(214,142,24),if lote>=2 then vende(lote) else nil,60,4)
+	end
+
 	-- aba CARTAS --------------------------------------------------------
 	local function barra()
 		local f=linha("Páginas",42)
@@ -320,9 +379,11 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 		end
 		local escalado=table.find(time,a.id)
 		local cheio=#time>=dados.maxTime and not escalado
-		acao(f,if escalado then "RETIRAR" else "ESCALAR",290,201,if escalado then CINZA else VERDE,
+		acao(f,if escalado then "RETIRAR" else "ESCALAR",290,140,if escalado then CINZA else VERDE,
 			if cheio then function() item=a ir("quemsai") end else function() remoto:FireServer("Time",a.id) end,54,11)
-		acao(f,"TROCAR",501,200,AZUL,function() item=a ir("parceiro") end,54,11)
+		local fixo=a.c.exclusivo
+		acao(f,"TROCAR",436,134,AZUL,if fixo then nil else function() item=a ir("parceiro") end,54,11)
+		acao(f,"VENDER",576,136,rgb(214,142,24),if fixo then nil else function() item=a ir("vender") end,54,11)
 	end
 	-- pergunta antes de algo que não dá para desfazer
 	local function perguntar(titulo,detalhe,botaoSim,cor,sim)
@@ -393,6 +454,14 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 				remoto:FireServer("Mochila",a)
 			end)
 			return
+		elseif modo=="sobras" then
+			local _,n,moedas=Venda.juntar(dados,ajuste.gastar,nil,areaMax())
+			if n==0 then voltar() return end
+			perguntar("Vender "..n.." repetidos por "..curto(moedas).." moedas?",if ajuste.gastar then "Fica 1 cópia de cada craque." else "As cópias que servem para Gold e Diamond ficam.","VENDER SOBRAS",OURO,function() remoto:FireServer("VenderSobras") end)
+			return
+		elseif modo=="vender" then
+			venderCarta(a)
+			return
 		elseif modo=="quemsai" then
 			quemSai()
 			return
@@ -441,6 +510,9 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 				melhorTime()
 				timesSalvos()
 				return
+			elseif aba=="vender" then
+				vender()
+				return
 			end
 		end
 		ferramentas()
@@ -469,7 +541,7 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 		task.defer(function() pendente=false desenhar() end)
 	end
 	p.AttributeChanged:Connect(function(nome)
-		if nome=="Edicoes" or nome=="TimesSalvos" or nome=="Craque" or nome:sub(1,7)=="Reserva" or nome=="MaxTime" or nome=="MochilaMax" or nome=="MochilaUsada" or (modo=="mochila" and nome=="Moedas") or nome:sub(1,4)=="Tem_" then atualizar() end
+		if nome=="Edicoes" or nome=="TimesSalvos" or nome=="Craque" or nome:sub(1,7)=="Reserva" or nome=="MaxTime" or nome=="MochilaMax" or nome=="MochilaUsada" or nome=="AutoVenda" or nome=="Index" or nome=="AreaMax" or (modo=="mochila" and nome=="Moedas") or nome:sub(1,4)=="Tem_" then atualizar() end
 	end)
 	Players.PlayerAdded:Connect(function() if modo=="parceiro" then atualizar() end end)
 	Players.PlayerRemoving:Connect(function() if modo=="parceiro" then atualizar() end end)

@@ -4,6 +4,7 @@ local Areas = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDe
 local Config = require(script.Parent.Config)
 local Clube = require(script.Parent.Clube)
 local Index = require(script.Parent.Index)
+local Venda = require(script.Parent.Venda)
 local P = {}
 
 -- um premio por dia seguido; o setimo garante o Secreto do campo no proximo gol e a semana recomeca
@@ -110,6 +111,7 @@ function P.limpar(bruto)
 		desligados = desligados, -- passes que o dono desligou por enquanto
 		times = Clube.limparTimes(bruto.times), -- times salvos da aba Time
 		index = Index.limpar(bruto.index), -- descobertas e premios do Index
+		venda = Venda.limpar(bruto.venda), -- raridades marcadas na auto-venda
 	}
 end
 

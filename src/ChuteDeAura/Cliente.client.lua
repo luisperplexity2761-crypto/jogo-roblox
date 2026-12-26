@@ -955,10 +955,10 @@ local function voar(dados)
 		if r.craque then
 			revelar(r, placar)
 			Ofertas.gol(r.moedas)
-			if r.cheia then ui.mostrarFaixa("Mochila cheia! Amplie em Time > Cartas.") end
+			if r.cheia then ui.mostrarFaixa("Mochila cheia! Venda repetidos em Time > Vender.") end
 		else
 			if placar then placar:esconder() end
-			ui.mostrarTitulo("GOL!",`+{r.moedas} moedas  •  +{r.cristais} cristais\nMochila cheia! Amplie em Time > Cartas.`,Color3.fromRGB(255,207,77),3)
+			ui.mostrarTitulo("GOL!",`+{r.moedas} moedas  •  +{r.cristais} cristais\nMochila cheia! Venda repetidos em Time > Vender.`,Color3.fromRGB(255,207,77),3)
 			task.wait(0.9)
 		end
 		-- a rede furada se costura sozinha (ou antes, se vier outro chute)

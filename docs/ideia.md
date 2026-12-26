@@ -30,6 +30,10 @@
   - O que já foi descoberto fica salvo para sempre. Craque recebido em troca não conta, e exclusivo não pode ser trocado.
   - **Chance mínima:** com sorte alta, quem não é secreto fica com pelo menos 1% por gol. Antes, os comuns sumiam. Número em `Config.PisoChance`.
   - Prêmios e badges em `Index`; força dos exclusivos em `Config.Exclusivos`. Imagens das 15 badges em `assets/badges`.
+- **Venda de repetidos e auto-venda (26/12/2026):** aba VENDER no Time. Vender paga moedas pela raridade, pela ilha e pela edição, e nunca apaga o Index.
+  - **Auto-venda:** o jogador marca as raridades (Comum a Mítico) e o que sobra sai depois de cada gol. Gold, Diamond, Secretos e Exclusivos nunca saem sozinhos.
+  - **Guardar para Gold e Diamond** (ligado de fábrica): guarda até 15 cópias de quem falta em Diamond. Desligado, fica 1 cópia de cada.
+  - Exclusivo não pode ser vendido, e quem está em campo fica com pelo menos uma cópia. O preço conta só até a melhor ilha do jogador. Números em `Venda`.
 - **Painel do dono:** o dono e as contas liberadas em `Donos.PAINEL` mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")

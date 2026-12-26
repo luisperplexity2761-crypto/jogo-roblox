@@ -19,6 +19,7 @@ local Extras = require(script.Parent.Extras)
 local Cristais = require(script.Parent.Parent:WaitForChild("SistemaAuras"):WaitForChild("Cristais"))
 local LojaAuras = require(script.Parent.Parent.SistemaAuras:WaitForChild("LojaServidor"))
 local Premios = require(pasta.Premios)
+local Venda = require(pasta.Venda)
 local Passes = require(pasta.Passes)
 local Boosts = require(pasta.Boosts)
 local Areas = require(ReplicatedStorage:WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas")) -- um campo por area
@@ -438,6 +439,7 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	local recorde = metros > d.recorde
 	d.recorde = math.max(d.recorde, metros)
 	-- Decide quantas cartas cabem antes do sorteio, sem gastar a garantia com a mochila cheia.
+	local autoCartas, autoMoedas = Liga.autoVender(player,d) -- abre espaco antes do sorteio
 	local vagas=Clube.sorteios(d,Passes.tem(player,"PasseTriplo"))
 	local eclipse=vagas>0 and c.evento==4 and not d.proximo and rng:NextInteger(1,Config.ChanceEclipse)==1
 	local craques: {Config.Craque} = {}
@@ -477,9 +479,11 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	-- craque repetido pode ter a revelacao pulada: nao segura o proximo chute
 	d.ocupadoAte = os.clock() + duracaoGol + (if novo then tempoOvo else 0.2)
 	Extras.gol(player, d, { perfeito = c.perfeito, aneis = aneis, ordem = ordem })
+	local ajusteVenda = d.extras.venda
+	local _, sobraAuto = Venda.juntar(d, ajusteVenda and ajusteVenda.gastar, if ajusteVenda then ajusteVenda.r else {}, 1) -- vai sair sozinha: nao avisa mochila cheia
 	remotos.Evento:FireClient(player, "Resultado", {
 		gol = true, moedas = moedas, cristais = cristais, craque = if craque then craque.id else nil, novo = novo,
-		cheia = Clube.usados(d.colecao)>=Clube.capacidade(d),
+		cheia = Clube.usados(d.colecao)-sobraAuto>=Clube.capacidade(d),
 		trio = if #trio > 1 then trio else nil,
 		quantidade = if craque then trio[1].quantidade else 0, sequencia = d.sequencia, aneis = aneis,
 		furo = furo, quase = c.quase, forcaEfetiva = c.forcaEfetiva, resistencia = Config.resistencia(c.area), metros = metros, plano = plano, mult = mult, fatorSorte = fatorSorte, super = c.super, recorde = recorde, umEm = if craque then craque.umEm else nil,
@@ -499,8 +503,13 @@ local function terminar(player: Player, d: Dados, c: Chute)
 		for _, x in craques do
 			player:SetAttribute("Tem_" .. x.id, d.colecao[x.id])
 		end
+		local vendidas, ganho = Liga.autoVender(player, d)
 		Liga.atualizar(player,d)
 		publicar(player)
+		vendidas, ganho = vendidas + autoCartas, ganho + autoMoedas
+		if vendidas > 0 then
+			remotos.Evento:FireClient(player, "Aviso", `Auto-venda: {vendidas} repetidos, +{ganho} moedas`)
+		end
 		for _, x in craques do
 			if Config.Raridades[x.raridade].ordem >= 4 then
 				remotos.Evento:FireAllClients("Anuncio", { nome = player.DisplayName, craque = x.id })

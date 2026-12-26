@@ -1,0 +1,78 @@
+-- Venda e auto-venda: o que pode sair, o que fica guardado e quanto paga.
+local pasta=game.ReplicatedStorage.ChuteDeAura
+local C=require(pasta.Config)
+local M=require(pasta.Clube)
+local I=require(pasta.Index)
+local V=require(pasta.Venda)
+local P=require(pasta.Premios)
+return function(t)
+	local e=t.expect
+	local a,b=C.Campos[1][1],C.Campos[1][2]
+	local secreto,longe=C.Campos[1][20],C.Campos[6][1]
+	local function perfil(colecao,edicoes)
+		return {colecao=colecao,edicoes=edicoes or {},banco={},moedas=0,extras={index=I.novo()}}
+	end
+	t.test("Sem Diamond guarda ate 15 copias; o resto sobra",function()
+		e.equal(V.sobras(perfil({[a]=15}),a),0)
+		e.equal(V.sobras(perfil({[a]=18}),a),3)
+		e.equal(V.sobras(perfil({[a]=13},{[a.."_2"]=2}),a),6) -- 2 Gold valem 10: bastam 5 das 11 Normais
+	end)
+	t.test("Com Diamond feito fica uma carta so",function()
+		local d=perfil({[a]=4,[b]=3},{[b.."_3"]=1})
+		I.marcar(d.extras.index,a,3) I.marcar(d.extras.index,b,3)
+		e.equal(V.sobras(d,a),3)
+		e.equal(V.sobras(d,b),2) -- o Diamond ja e a carta que fica
+	end)
+	t.test("Sem guardar, fica uma copia",function()
+		e.equal(V.sobras(perfil({[a]=5}),a,true),4)
+		e.equal(V.sobras(perfil({[a]=1}),a,true),0)
+	end)
+	t.test("Secreto e exclusivo nao saem na venda em massa",function()
+		local _,n=V.juntar(perfil({[secreto]=9,peleco=4}),true,nil,6)
+		e.equal(n,0)
+		e.equal(V.podeVender(perfil({peleco=4}),"peleco",1),0)
+		e.equal(V.valor("peleco",1,6),0)
+		e.equal(V.podeVender(perfil({[secreto]=2}),secreto,1),2)
+	end)
+	t.test("Paga por edicao e so ate a melhor ilha do jogador",function()
+		e.equal(V.valor(a,1,1),3)
+		e.equal(V.valor(a,2,1),15)
+		e.equal(V.valor(longe,1,1),3)
+		e.equal(V.valor(longe,1,6),3*3125)
+	end)
+	t.test("Quem esta em campo fica com pelo menos uma copia",function()
+		local d=perfil({[a]=3})
+		d.equipado=a
+		e.equal(V.podeVender(d,a,1),2)
+		e.equal(V.vender(d,a,1,3,1),0)
+		e.equal(d.colecao[a],3)
+		e.equal(V.vender(d,a,1,2,1),6)
+		e.equal(d.colecao[a],1) e.equal(d.moedas,6)
+	end)
+	t.test("Pedido falso nao vende nem paga",function()
+		local d=perfil({[a]=3})
+		for _,n in {0,-1,1.5,0/0,math.huge,4,"2"} do e.equal(V.vender(d,a,1,n,1),0) end
+		e.equal(V.vender(d,a,2,1,1),0)
+		e.equal(V.vender(d,"inexistente",1,1,1),0)
+		e.equal(d.colecao[a],3) e.equal(d.moedas,0)
+	end)
+	t.test("Auto-venda so mexe na raridade marcada e nao toca no Index",function()
+		local raro=C.Campos[1][7]
+		local d=perfil({[a]=20,[raro]=20})
+		I.marcar(d.extras.index,a,1)
+		local _,n0=V.auto(d,1)
+		e.equal(n0,0)
+		d.extras.venda={r={Comum=true}}
+		local _,n,m=V.auto(d,1)
+		e.equal(n,5) e.equal(m,15) e.equal(d.moedas,15)
+		e.equal(d.colecao[a],15) e.equal(d.colecao[raro],20)
+		e.truthy(I.tem(d.extras.index,a,1))
+		local _,n2=V.auto(d,1)
+		e.equal(n2,0)
+	end)
+	t.test("Ajustes salvos ruins viram seguros",function()
+		e.equal(V.limpar(5),nil)
+		e.deepEqual(V.limpar({gastar="sim",r={Comum=true,Secreto=true,Raro=1}}),{r={Comum=true}})
+		e.deepEqual(P.limpar({venda={gastar=true,r={Epico=true}}}).venda,{gastar=true,r={Epico=true}})
+	end)
+end

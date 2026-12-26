@@ -6,6 +6,7 @@ local M=require(pasta.Clube)
 local C=require(pasta.Config)
 local Salvar=require(script.Parent.Salvar)
 local IndexServidor=require(script.Parent.IndexServidor)
+local Venda=require(pasta.Venda)
 local Liga={}
 local porPessoa,ultimo,convites={},{},{}
 local recusas={} -- quem recusou -> { [quem convidou] = ate quando nao pode insistir }
@@ -34,6 +35,7 @@ function Liga.atualizar(p,d)
 	p:SetAttribute("Renascimentos",d.renascimentos)
 	p:SetAttribute("Edicoes",Http:JSONEncode(d.edicoes))
 	IndexServidor.publicar(p,d)
+	p:SetAttribute("AutoVenda",Http:JSONEncode(d.extras and d.extras.venda or {r={}}))
 	p:SetAttribute("Craque",d.equipado)
 	p:SetAttribute("TimesSalvos",Http:JSONEncode(d.extras and d.extras.times or {}))
 	local ativos=M.lista(d)
@@ -73,6 +75,13 @@ local function etapa(t)
 	task.delay(60,function()
 		if porPessoa[t.a]==t and not t.fechando and token==t.token then encerrar(t,"Tempo da troca esgotado.") end
 	end)
+end
+-- vende sozinho o que sobra nas raridades marcadas. Quem chama publica depois.
+function Liga.autoVender(p,d)
+	if d.negociando or porPessoa[p] then return 0,0 end
+	local vendidas,n,moedas=Venda.auto(d,p:GetAttribute("AreaMax") or 1)
+	for id in vendidas do p:SetAttribute("Tem_"..id,d.colecao[id]) end
+	return n,moedas
 end
 function Liga.iniciar(jogadores,publicar)
 	local R=require(script.Parent.Renascer)
@@ -168,6 +177,24 @@ function Liga.iniciar(jogadores,publicar)
 			local ok,msg=M.ampliar(d,x)
 			if ok then atualizar(p,d) end
 			avisar(p,msg)
+		elseif acao=="Vender" then
+			local pago=if M.valido(x,y) then Venda.vender(d,x,y,z,p:GetAttribute("AreaMax") or 1) else 0
+			if pago<=0 then avisar(p,"Essa carta não pode ser vendida.") return end
+			atualizar(p,d,x)
+			avisar(p,`Vendido: +{pago} moedas!`)
+		elseif acao=="VenderSobras" then
+			local ajuste=d.extras.venda
+			local vendidas,n,moedas=Venda.venderSobras(d,ajuste and ajuste.gastar,nil,p:GetAttribute("AreaMax") or 1)
+			if n==0 then avisar(p,"Nenhum repetido sobrando.") return end
+			for id in vendidas do p:SetAttribute("Tem_"..id,d.colecao[id]) end
+			atualizar(p,d)
+			avisar(p,`{n} repetidos vendidos: +{moedas} moedas!`)
+		elseif acao=="AutoVenda" and type(x)=="string" and (x=="gastar" or table.find(Venda.Raridades,x)) then
+			local ajuste=d.extras.venda or {r={}}
+			d.extras.venda=ajuste
+			if x=="gastar" then ajuste.gastar=if ajuste.gastar then nil else true
+			else ajuste.r[x]=if ajuste.r[x] then nil else true end
+			atualizar(p,d)
 		elseif acao=="Fundir" then
 			local raiz=p.Character and p.Character:FindFirstChild("HumanoidRootPart")
 			local maquina=workspace.ChuteDeAura:FindFirstChild("MaquinaFusao")
