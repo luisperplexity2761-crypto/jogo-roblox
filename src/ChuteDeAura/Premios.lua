@@ -2,12 +2,13 @@
 -- >>> AJUSTE AQUI <<< moedas sao multiplicadas pelo premio da melhor area do jogador, para valerem a pena sempre.
 local Areas = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas"))
 local Config = require(script.Parent.Config)
+local Clube = require(script.Parent.Clube)
 local P = {}
 
 -- um premio por dia seguido; o setimo garante um Epico ou melhor no proximo gol e a semana recomeca
 P.Dias = {
-	{ moedas = 100, aura = 10 }, { moedas = 150, aura = 15 }, { moedas = 200, aura = 20 }, { moedas = 300, aura = 30 },
-	{ moedas = 400, aura = 40 }, { moedas = 500, aura = 50 }, { moedas = 1000, aura = 100, garantia = true },
+	{ moedas = 100, cristais = 10 }, { moedas = 150, cristais = 15 }, { moedas = 200, cristais = 20 }, { moedas = 300, cristais = 30 },
+	{ moedas = 400, cristais = 40 }, { moedas = 500, cristais = 50 }, { moedas = 1000, cristais = 100, garantia = true },
 }
 P.PorDia = 3 -- quantas missoes por dia, iguais para todo mundo
 P.Ordem = { "gols", "perfeitos", "aneis", "treinos", "raros", "sequencia" }
@@ -64,6 +65,10 @@ function P.limparAjustes(bruto)
 			r[nome] = bruto[nome]
 		end
 	end
+	local idioma = if bruto.idioma == "pt" then "pt-br" else bruto.idioma -- "pt" é de antes de separar Brasil e Portugal
+	if table.find({ "en", "pt-br", "pt-pt", "es", "fr" }, idioma) then
+		r.idioma = idioma
+	end
 	return r
 end
 
@@ -87,6 +92,13 @@ function P.limpar(bruto)
 			n += 1
 		end
 	end
+	local desligados = nil
+	for atributo, sim in if typeof(bruto.desligados) == "table" then bruto.desligados else {} do
+		if typeof(atributo) == "string" and #atributo <= 40 and sim == true then
+			desligados = desligados or {}
+			desligados[atributo] = true
+		end
+	end
 	return {
 		diario = { dia = inteiro(diario.dia, 1e6), serie = inteiro(diario.serie, #P.Dias) },
 		missoes = { dia = inteiro(missoes.dia, 1e6), p = p, pegas = pegas },
@@ -94,6 +106,8 @@ function P.limpar(bruto)
 		ajustes = P.limparAjustes(bruto.ajustes),
 		chuteira = inteiro(bruto.chuteira, Config.ChuteiraMaxima),
 		guia = bruto.guia == true,
+		desligados = desligados, -- passes que o dono desligou por enquanto
+		times = Clube.limparTimes(bruto.times), -- times salvos da aba Time
 	}
 end
 

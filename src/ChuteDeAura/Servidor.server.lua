@@ -80,7 +80,7 @@ local function publicar(player: Player)
 	player:SetAttribute("MultSorte", multSorte(d)*(if pasta:GetAttribute("EventoId")==2 then 2 else 1)*Boosts.vezes(player,"Sorte"))
 	local ls = player:FindFirstChild("leaderstats")
 	if ls then
-		for nome, valor in { Gols = d.gols, Cristais = d.cristais } do
+		for nome, valor in { Goals = d.gols, Crystals = d.cristais } do
 			local v = ls:FindFirstChild(nome)
 			if v and v:IsA("IntValue") then
 				v.Value = valor
@@ -97,7 +97,7 @@ local function entrar(player: Player)
 	local ls = Instance.new("Folder")
 	-- com outro nome a lista de jogadores do Roblox nao mostra os numeros: a equipe nao fica no topo dela
 	ls.Name = if Donos.foraDoTop(player.UserId) then "NumerosDaEquipe" else "leaderstats"
-	for _, nome in { "Gols", "Cristais" } do
+	for _, nome in { "Goals", "Crystals" } do -- em ingles: a lista de jogadores do Roblox nao passa pelo Tradutor
 		local v = Instance.new("IntValue")
 		v.Name = nome
 		v.Parent = ls

@@ -52,7 +52,7 @@ local function publicar(player: Player, d: Dados)
 	player:SetAttribute("Poder", d.poder)
 	player:SetAttribute("AreaMax", d.area)
 	local ls = player:FindFirstChild("leaderstats")
-	local v = ls and ls:FindFirstChild("Poder")
+	local v = ls and ls:FindFirstChild("Power")
 	if v and v:IsA("StringValue") then
 		v.Value = C.curto(d.poder)
 	end
@@ -76,7 +76,7 @@ local function entrar(player: Player)
 	local ls = player:WaitForChild("leaderstats", 15)
 	if ls and jogadores[player] then
 		local v = Instance.new("StringValue")
-		v.Name = "Poder"
+		v.Name = "Power"
 		v.Parent = ls
 		publicar(player, d)
 	end

@@ -415,7 +415,8 @@ RunService.PreRender:Connect(function()
 	local modo = UserInputService.PreferredInput
 	local tecla = if modo == Enum.PreferredInput.Touch then "" elseif modo == Enum.PreferredInput.Gamepad then " [X]" else " [Q]"
 	local t2 = if Passes.ativo(jogador, "PasseTreinoPerfeito") then "TREINO PERFEITO\nx2 automático" elseif agora then "AGORA! x2" .. tecla else "TREINO AUTOMÁTICO\ntoque no verde: x2" .. tecla
-	if esticar.Text ~= t2 then
+	if esticar:GetAttribute("Texto") ~= t2 then -- o Tradutor muda o Text, entao nao da para comparar com ele
+		esticar:SetAttribute("Texto", t2)
 		esticar.Text = t2
 		esticar.BackgroundColor3 = if agora then Color3.fromRGB(40, 185, 75) else Color3.fromRGB(30, 165, 235)
 	end

@@ -12,7 +12,7 @@ local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteD
 local M = require(game.ReplicatedStorage.ChuteDeAura.Clube)
 local Acordo = require(script.Parent.Acordo)
 local Premios = require(game.ReplicatedStorage.ChuteDeAura.Premios)
-local VERSAO = 2
+local VERSAO = 3 -- 3: pontos de aura viraram Cristais
 local INTERVALO = 120 -- segundos entre salvamentos automaticos
 local TRAVA_VELHA = 300 -- trava parada ha tanto tempo e de um servidor que caiu
 local TENTATIVAS = 4 -- quando o DataStore falha
@@ -72,11 +72,23 @@ local function limpar(bruto)
 			if #banco<2 and colecao[id] and id~=bruto.equipado and not table.find(banco,id) then table.insert(banco,id) end
 		end
 	end
+	-- auras compradas. Um id que saiu do catalogo continua guardado, para ninguem perder o que comprou
+	local auras, quantas = {}, 0
+	for id, tem in if typeof(bruto.auras) == "table" then bruto.auras else {} do
+		if typeof(id) == "string" and #id <= 40 and tem == true and quantas < 300 then
+			auras[id] = true
+			quantas += 1
+		end
+	end
 	return {
 		versao = VERSAO,
 		edicoes=edicoes,banco=banco,renascimentos=math.floor(numero(bruto.renascimentos,0)),
 		moedas = math.floor(numero(bruto.moedas, 0)),
-		aura = math.floor(numero(bruto.aura, 0)),
+		-- quem jogava antes da loja recebe os pontos de aura antigos em Cristais (uma vez so: o campo antigo nao e mais gravado)
+		cristais = math.floor(numero(bruto.cristais, numero(bruto.aura, 0))),
+		cristaisTotal = math.floor(math.max(numero(bruto.cristaisTotal, 0), numero(bruto.cristais, numero(bruto.aura, 0)))),
+		auras = auras,
+		auraEquipada = if typeof(bruto.auraEquipada) == "string" and #bruto.auraEquipada <= 40 then bruto.auraEquipada else nil,
 		gols = math.floor(numero(bruto.gols, 0)),
 		recorde = numero(bruto.recorde, 0), -- maior distancia, em metros
 		sorte = math.floor(numero(bruto.sorte, 0)),
@@ -208,7 +220,7 @@ local function salvar(player, s, sair)
 	elseif perdeu then
 		s.semSalvar = true
 		if not sair then
-			player:Kick("Seu progresso foi aberto em outro servidor. Entre de novo!")
+			player:Kick("Your progress was opened in another server. Please rejoin!")
 		end
 	else
 		warn(`[Salvar] nao gravou {player.Name}: {erro}`)
@@ -257,7 +269,7 @@ function Salvar.trocar(a,b,da,db,ofertaA,ofertaB)
 		-- Sem resposta, não sobrescrever os registros pendentes com dados incertos.
 		sa.semSalvar,sb.semSalvar=true,true
 		for _,p in {a,b} do
-			if p.Parent then p:Kick("Estamos verificando sua troca. Entre novamente em alguns minutos.") end
+			if p.Parent then p:Kick("We are checking your trade. Please rejoin in a few minutes.") end
 		end
 	end
 	sa.ocupado,sb.ocupado,sa.trocando,sb.trocando=false,false,false,false
@@ -287,7 +299,7 @@ function Salvar.carregar(player)
 			sessoes[player] = nil
 			abertas -= 1
 			if player.Parent ~= nil then
-				player:Kick(if erro == "ocupado" then "Seu progresso ainda está sendo salvo. Entre de novo em alguns minutos!" else "Não deu para carregar seu progresso. Ele está seguro! Entre de novo daqui a pouco.")
+				player:Kick(if erro == "ocupado" then "Your progress is still being saved. Please rejoin in a few minutes!" else "We couldn't load your progress. It is safe! Please rejoin in a moment.")
 			end
 			return nil
 		end
@@ -325,6 +337,14 @@ function Salvar.soltarFoto(player)
 	local s = sessoes[player]
 	if s then
 		s.foto = nil
+	end
+end
+
+-- adianta o proximo salvamento automatico (depois de uma compra)
+function Salvar.logo(player)
+	local s = sessoes[player]
+	if s then
+		s.proximo = math.min(s.proximo, os.clock() + 4)
 	end
 end
 
