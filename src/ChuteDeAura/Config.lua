@@ -14,8 +14,13 @@ Config.PosicaoAneis = { 0.3, 0.55, 0.78 }
 Config.Preparo = 0.6 -- corrida e perna armada antes da bola sair
 
 Config.SubidaBarra = 1.1 -- segundos para a barra encher
-Config.PerfeitoMin = 0.8
-Config.PerfeitoMax = 0.95
+Config.PerfeitoMin = 0.74 -- faixa verde
+Config.PerfeitoMax = 0.96
+-- risquinho arco-iris no meio do verde
+Config.ArcoIrisMin = 0.835
+Config.ArcoIrisMax = 0.865
+Config.ArcoIrisGol = 0.9 -- chance de o goleiro nao alcancar a bola, mesmo perto dele (ela ainda precisa ir no gol)
+Config.ArcoIrisSorte = 1.3 -- vezes na sorte de ganhar craque raro
 Config.ForcaMinima = 0.35 -- abaixo disso a bola nao chega
 
 Config.ChanceDourada = 0.1

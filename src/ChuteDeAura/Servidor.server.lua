@@ -20,7 +20,7 @@ local rng = Random.new()
 
 type Chute = {
 	evento: number,
-	forca: number, perfeito: boolean, dourada: boolean, inicio: number, duracao: number,
+	forca: number, perfeito: boolean, arcoIris: boolean, dourada: boolean, inicio: number, duracao: number,
 	aneis: { number }, mudancas: { Config.Mudanca }, folga: number, bola: Model,
 	furo: number, quase: boolean, forcaEfetiva: number, -- o que o chute faz com a rede, se entrar
 	area: number, alcance: number, super: boolean, defesa: Areas.Defesa,
@@ -190,6 +190,7 @@ remotos.Chutar.OnServerEvent:Connect(function(player, segurou: unknown)
 	bola:PivotTo(CFrame.new(Areas.posicaoBola(0, 0, forca, area)))
 	bola.Parent = mapa.Bolas
 	local perfeito = forca >= Config.PerfeitoMin and forca <= Config.PerfeitoMax
+	local arcoIris = forca >= Config.ArcoIrisMin and forca <= Config.ArcoIrisMax
 	-- a forca vem do atributo que so o servidor escreve (treino na cadeira); o cliente nunca manda esse numero
 	local poder = player:GetAttribute("Poder") or Config.ForcaInicial
 	local evento = pasta:GetAttribute("EventoId") or 0
@@ -203,15 +204,16 @@ remotos.Chutar.OnServerEvent:Connect(function(player, segurou: unknown)
 	local alcance = Areas.alcance(area, player:GetAttribute("Poder") or 1)
 	if evento==6 then alcance += 2.8 end
 	local defesa = Areas.pensar(area, d.ladosGol or {}, rng)
+	if arcoIris and rng:NextNumber() < Config.ArcoIrisGol then alcance = 0 end
 	d.chute = {
 		evento=evento, area = area, alcance = alcance, super = super, defesa = defesa,
-		forca = forca, perfeito = perfeito, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva,
+		forca = forca, perfeito = perfeito, arcoIris = arcoIris, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva,
 		inicio = workspace:GetServerTimeNow() + Config.Preparo + math.clamp(player:GetNetworkPing(), 0, 0.4),
 		duracao = if super then Config.DuracaoSuper else Config.duracaoVoo(forca), aneis = aneis, mudancas = {}, bola = bola,
 		folga = if super then 0 else 0.15 + math.clamp(player:GetNetworkPing() * 1.5, 0, 0.5), -- espera os ultimos comandos chegarem
 	}
 	player:SetAttribute("Chutando", (d.chute :: Chute).inicio) -- todos os clientes animam o chute
-	remotos.Evento:FireClient(player, "Chute", { forca = forca, perfeito = perfeito, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva, resistencia = Config.resistencia(area), aneis = aneis, inicio = (d.chute :: Chute).inicio, area = area, alcance = alcance, defesa = defesa, super = super, duracao = (d.chute :: Chute).duracao })
+	remotos.Evento:FireClient(player, "Chute", { forca = forca, perfeito = perfeito, arcoIris = arcoIris, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva, resistencia = Config.resistencia(area), aneis = aneis, inicio = (d.chute :: Chute).inicio, area = area, alcance = alcance, defesa = defesa, super = super, duracao = (d.chute :: Chute).duracao })
 end)
 
 remotos.Direcao.OnServerEvent:Connect(function(player, direcao: unknown, quando: unknown)
@@ -380,7 +382,7 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	d.gols += 1
 	d.sequencia += 1
 	local nivel = Config.nivelAura(d.aura)
-	local sorte = (multSorte(d) + (if c.perfeito then 0.5 else 0) + aneis * 0.25)*(if c.evento==2 then 2 else 1)
+	local sorte = (multSorte(d) + (if c.perfeito then 0.5 else 0) + aneis * 0.25)*(if c.evento==2 then 2 else 1)*(if c.arcoIris then Config.ArcoIrisSorte else 1)
 	if c.evento==5 then Festival.gol(player,c.forcaEfetiva) end
 	-- a distancia e a sorte da bola saem daqui, nunca do cliente
 	local furo = c.furo

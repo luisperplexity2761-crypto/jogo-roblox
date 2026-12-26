@@ -477,7 +477,7 @@ local function voar(dados)
 	travar(true)
 	local bola = Modelos.bola(1.6, dados.dourada, dados.area)
 	bola.Parent = efeitos
-	local cor = if dados.dourada then Color3.fromRGB(255, 200, 50) elseif dados.perfeito then Color3.fromRGB(80, 255, 150) else Config.Auras[math.max(Config.nivelAura(jogador:GetAttribute("Aura") or 0), 1)].cor
+	local cor = if dados.arcoIris then Color3.fromRGB(255, 110, 225) elseif dados.dourada then Color3.fromRGB(255, 200, 50) elseif dados.perfeito then Color3.fromRGB(80, 255, 150) else Config.Auras[math.max(Config.nivelAura(jogador:GetAttribute("Aura") or 0), 1)].cor
 	local aneis = {}
 	for i, p in Config.PosicaoAneis do
 		if not dados.super and p < Config.fimVoo(dados.forca) then
@@ -511,6 +511,11 @@ local function voar(dados)
 		tremor = 1.3
 		clarao(cor, if ui.calmo then 0.08 else 0.22)
 		ui.mostrarTitulo("SUPERCHUTE!", "Ninguém segura essa bola!", Color3.fromRGB(255, 120, 60), 0.9)
+	elseif dados.arcoIris then
+		tremor = 1.1
+		clarao(cor, if ui.calmo then 0.08 else 0.2)
+		local ouro = if dados.dourada then "  •  Moedas x3" else ""
+		ui.mostrarTitulo("ARCO-ÍRIS!", (if dados.defesa.certeiro then "Mais sorte, mas esse goleiro é mais forte!" else "Gol quase certo e mais sorte") .. ouro, nil, 1.2)
 	elseif dados.perfeito then
 		clarao(Color3.fromRGB(120, 255, 170), if ui.calmo then 0.06 else 0.14)
 		ui.mostrarTitulo("PERFEITO!", if dados.dourada then "BOLA DOURADA! Moedas x3" else "Mais sorte e moedas em dobro", Color3.fromRGB(80, 255, 140), 1)

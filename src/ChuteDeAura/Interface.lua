@@ -64,7 +64,7 @@ local MENU = {
 }
 local COMO_JOGAR = {
 	"1. Vá até o círculo no campo.",
-	"2. Segure o botão de chute e solte na zona verde.",
+	"2. Segure o botão de chute e solte na zona verde. No risco arco-íris, o gol é quase certo!",
 	"3. No voo, guie a bola pelos anéis e desvie do goleiro.",
 	"4. Cada gol revela um craque. Quanto mais sorte, mais raro!",
 	"5. Treine seu poder e junte moedas para abrir novas áreas.",
@@ -330,6 +330,16 @@ function Interface.criar()
 		BackgroundColor3 = Color3.fromRGB(60, 235, 110), BorderSizePixel = 0,
 	}, ui.barra)
 	borda(zona, 2, BRANCO)
+	local ARCO_IRIS = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 70, 90)), ColorSequenceKeypoint.new(0.2, Color3.fromRGB(255, 165, 45)), ColorSequenceKeypoint.new(0.4, Color3.fromRGB(255, 240, 70)),
+		ColorSequenceKeypoint.new(0.6, Color3.fromRGB(70, 230, 120)), ColorSequenceKeypoint.new(0.8, Color3.fromRGB(65, 165, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(190, 90, 255)),
+	})
+	local risco = novo("Frame", {
+		Name = "ArcoIris", Position = UDim2.new(Config.ArcoIrisMin, 0, 0, -5), Size = UDim2.new(Config.ArcoIrisMax - Config.ArcoIrisMin, 0, 1, 10),
+		BackgroundColor3 = BRANCO, BorderSizePixel = 0, ZIndex = 2,
+	}, ui.barra)
+	borda(risco, 2, BRANCO)
+	novo("UIGradient", { Rotation = 90, Color = ARCO_IRIS }, risco)
 	ui.ponteiro = novo("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 10, 1, 18), BackgroundColor3 = BRANCO, ZIndex = 3 }, ui.barra)
 	canto(ui.ponteiro, 5)
 	borda(ui.ponteiro, 3)
@@ -350,6 +360,7 @@ function Interface.criar()
 	local centro = area({ Name = "Mensagens", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32), Size = UDim2.fromOffset(900, 170) })
 	ui.titulo = texto(centro, { Size = UDim2.fromOffset(900, 95), TextSize = 78, Visible = false, FontFace = FONTE_TITULO })
 	ui.tituloEscala = novo("UIScale", {}, ui.titulo)
+	local tituloArco = novo("UIGradient", { Color = ARCO_IRIS, Enabled = false }, ui.titulo)
 	ui.sub = texto(centro, { Position = UDim2.fromOffset(0, 98), Size = UDim2.fromOffset(900, 70), TextSize = 28, Visible = false })
 	-- selo da raridade enquanto o ovo treme
 	local suspense = texto(centro, { Position = UDim2.fromOffset(0, -40), Size = UDim2.fromOffset(900, 90), TextSize = 60, FontFace = FONTE_TITULO, Visible = false })
@@ -689,10 +700,11 @@ function Interface.criar()
 	ajustar()
 
 	local versaoTitulo, versaoFaixa = 0, 0
-	function ui.mostrarTitulo(t, sub, cor, duracao)
+	function ui.mostrarTitulo(t, sub, cor, duracao) -- sem cor = arco-iris
 		versaoTitulo += 1
 		local v = versaoTitulo
-		ui.titulo.Text, ui.titulo.TextColor3, ui.titulo.Visible = t, cor, true
+		ui.titulo.Text, ui.titulo.TextColor3, ui.titulo.Visible = t, cor or BRANCO, true
+		tituloArco.Enabled = cor == nil
 		ui.sub.Text, ui.sub.Visible = sub or "", sub ~= nil
 		ui.tituloEscala.Scale = 0.3
 		TweenService:Create(ui.tituloEscala, TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
