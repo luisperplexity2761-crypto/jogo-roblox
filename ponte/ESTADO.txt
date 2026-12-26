@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 21-donos-fora-do-top
-ETAPA: entrega v1
-ATUALIZADO: 2026-12-26 por Claude (17 a 20 tambem esperam a aprovacao do Luis)
+VEZ: CLAUDE
+TAREFA: 22-popups-menores
+ETAPA: tarefa
+ATUALIZADO: 2026-12-26 por Claude (17 a 21 podem esperar a aprovacao do Luis)
