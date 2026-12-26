@@ -69,7 +69,7 @@ end
 -- O servidor integra os trechos a partir do repouso no ápice.
 -- A velocidade é contínua nas fronteiras. Usamos uma velocidade terminal
 -- suave no espaço visual: v/(v+arrasto). O relógio ajusta a duração sem
--- depender da taxa de quadros. A subida percorre a curva no sentido inverso.
+-- depender da taxa de quadros. A subida tem curva propria (subidaEm).
 local arrasto = 0.30
 export type Trecho = { topo:number, inicio:number, fim:number, g:number, v:number }
 function Z.planejar(altura: number)
@@ -89,7 +89,7 @@ function Z.planejar(altura: number)
 		topo = i-1
 	end
 	-- >>> AJUSTE AQUI a velocidade: menos segundos = mais rapido <<<
-	local subida = math.max(3.6, 1.6+0.72*fim)
+	local subida = math.max(2.6, 1.2+0.48*fim)
 	local queda = math.max(1.1, 0.5+0.2*fim) -- cai como um meteoro
 	return { pico=pico, uFim=fim, trechos=trechos, tempo=tempo, vmax=v/(v+arrasto),
 		subida=subida, inicioQueda=subida+Z.Pausa, chao=subida+Z.Pausa+queda,
@@ -97,12 +97,27 @@ function Z.planejar(altura: number)
 end
 export type Plano = typeof(Z.planejar(Z.MetrosNaRuptura))
 
+-- Subida: velocidade maxima desde o chute e freio so perto do topo.
+Z.Freio = 0.75 -- parte do tempo da subida em que a bola comeca a frear (0 a 1)
+-- s = tempo da subida, de 0 a 1. Devolve quanto do caminho ja subiu e a velocidade, de 1 a 0.
+local function subidaEm(s: number): (number, number)
+	local a = Z.Freio
+	local q = math.max(0, (s-a)/(1-a))
+	local andou = if q > 0 then a+(1-a)*(q-q^3+q^4/2) else s
+	return andou/((1+a)/2), 1-q*q*(3-2*q)
+end
+
 -- Altitude real do placar, posição de cenário e velocidade normalizada.
 function Z.amostrar(p: Plano, t: number): (number, number, number)
 	if t <= 0 then return 0, 0, 1 end
 	if t >= p.chao then return 0, 0, 0 end
 	if t >= p.subida and t <= p.inicioQueda then return p.pico, p.uFim, 0 end
-	local k = if t < p.subida then 1-t/p.subida else (t-p.inicioQueda)/(p.chao-p.inicioQueda)
+	if t < p.subida then
+		local parte, v = subidaEm(t/p.subida)
+		local u = p.uFim*math.min(parte,1)
+		return math.min(p.pico,Z.altitude(u)), u, v
+	end
+	local k = (t-p.inicioQueda)/(p.chao-p.inicioQueda)
 	local instante = k*p.tempo
 	for _,s in p.trechos do
 		if instante <= s.fim then

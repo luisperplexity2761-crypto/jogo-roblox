@@ -35,7 +35,7 @@ return function(t)
 	for _,altura in {9000,10000,15000,25000,50000,1e6,1e15} do
 		t.test("Pausa, velocidade e retorno a partir de "..altura,function()
 			local p = Z.planejar(altura)
-			e.truthy(p.subida>=3.6 and p.chao-p.inicioQueda>=1.1 and p.chao-p.inicioQueda<p.subida/2)
+			e.truthy(p.subida>=2.6 and p.chao-p.inicioQueda>=1.1 and p.chao-p.inicioQueda<p.subida/2)
 			e.truthy(p.inicioQueda-p.subida>=0.5 and p.inicioQueda-p.subida<=1)
 			e.equal(Z.amostrar(p,0),0)
 			e.equal(Z.amostrar(p,p.subida+0.4),altura)
