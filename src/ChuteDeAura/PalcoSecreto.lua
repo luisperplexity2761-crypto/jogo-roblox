@@ -65,8 +65,8 @@ function Palco.montar(pai, origem, craque, corSecreto)
 	for i = 0, 19 do
 		novo("Frame", { Position = UDim2.fromScale(0, i / 20), Size = UDim2.fromScale(1, 0.0505), BorderSizePixel = 0, BackgroundColor3 = if i % 2 == 0 then Color3.fromRGB(30, 88, 46) else Color3.fromRGB(39, 110, 57) }, pintura)
 	end
-	for _, l in { { V(0.35, 0.04, 60), V(0, 0.01, 4) }, { V(60, 0.04, 0.35), V(0, 0.01, 3) } } do
-		peca("Linha", l[1], CFrame.new(l[2]), Color3.fromRGB(170, 180, 175))
+	for _, tam in { UDim2.fromScale(1, 0.0035), UDim2.fromScale(0.0035, 1) } do -- linhas do campo
+		novo("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = tam, BorderSizePixel = 0, BackgroundColor3 = Color3.fromRGB(190, 200, 195), ZIndex = 2 }, pintura)
 	end
 
 	-- luzes pequenas da arquibancada, em curva no fundo, e celulares piscando no escuro
@@ -257,9 +257,9 @@ function Palco.montar(pai, origem, craque, corSecreto)
 	end
 	function P.revelar()
 		estado.revelado = true
-		foco.Brightness = 0.35
+		foco.Brightness = 0.55
 		for _, l in contras do
-			l.Brightness = 0.6
+			l.Brightness = 0.35
 		end
 	end
 
@@ -286,7 +286,7 @@ function Palco.montar(pai, origem, craque, corSecreto)
 				if c.ligado then
 					local k = 1 + 1.5 * math.exp(-6 * (agora - c.ligado)) + (if calmo then 0 else 0.25 * math.noise(agora * 9, c.ligado * 7))
 					c.coluna.Width0, c.coluna.Width1 = 0.7 * k, 1.8 * k
-					c.luz.Brightness = 1.5 * k
+					c.luz.Brightness = (if estado.revelado then 0.12 else 1.5) * k -- depois da revelacao quase apaga: senao clareia a pele do craque
 				end
 			end
 		end
@@ -312,7 +312,7 @@ function Palco.montar(pai, origem, craque, corSecreto)
 		clarao.Transparency = NumberSequence.new(clamp(1 - estado.nevoa * (if estado.revelado then 0.6 else 1) - 0.4 * carga, 0.05, 1))
 		if estado.revelado then
 			for _, l in contras do
-				l.Color = cor
+				l.Color = cor:Lerp(BRANCO, 0.7)
 			end
 		end
 	end

@@ -153,13 +153,13 @@ local SONS_DEF = {
 	ha = { asset = "rbxasset://sounds/uuhhh.mp3", mid = 2, high = 0 },
 	pop = { asset = "rbxassetid://106984966606682", fallback = "rbxasset://sounds/action_jump.mp3", mid = -1, high = -4 },
 	subida = { asset = "rbxasset://sounds/action_falling.ogg", low = 10, mid = -4, high = -26, loop = true },
-	grave = { asset = "rbxasset://sounds/bass.wav", low = 8, mid = -2, high = -12 },
-	batida = { asset = "rbxassetid://9119327493", fallback = "rbxasset://sounds/action_jump_land.mp3", low = 6, mid = -3, high = -14 },
+	grave = { asset = "rbxasset://sounds/bass.wav", low = 1, mid = -6, high = -12 },
+	batida = { asset = "rbxassetid://9119327493", fallback = "rbxasset://sounds/action_jump_land.mp3", low = -1, mid = -8, high = -18 },
 	disjuntor = { asset = "rbxassetid://9116673771", fallback = "rbxasset://sounds/switch.wav", low = 3, mid = 0, high = -6 },
 	chave = { asset = "rbxasset://sounds/switch.wav", mid = 2, high = 0 },
 	passo = { asset = "rbxasset://sounds/action_jump_land.mp3", low = 4, mid = -3, high = -13 },
 	torcida = { asset = "rbxassetid://9120974507", mid = -3, high = -10 },
-	explosao = { asset = "rbxassetid://80984744279155", fallback = "rbxasset://sounds/action_get_up.mp3", low = 6, mid = -2, high = -10 },
+	explosao = { asset = "rbxassetid://80984744279155", fallback = "rbxasset://sounds/action_get_up.mp3", low = 0, mid = -6, high = -13 },
 	sopro = { asset = "rbxasset://sounds/action_get_up.mp3", low = -8, mid = -2, high = -6 },
 	gol = { asset = "rbxasset://sounds/electronicpingshort.wav", mid = 1, high = -4 },
 }
@@ -349,9 +349,9 @@ local function guardarLuz()
 	end
 
 	-- depois da revelacao: sombra azulada em vez de preto total, sem o filtro frio
-	function salvo.iluminar()
-		Lighting.Ambient = Color3.fromRGB(76, 80, 98)
-		Lighting.OutdoorAmbient = Color3.fromRGB(84, 88, 108)
+	function salvo.iluminar(semLuzes) -- semLuzes: pulou direto para ca e as luzes do palco ainda nao chegaram (levam ate 2 s)
+		local ambiente = if semLuzes then Color3.fromRGB(190, 192, 205) else Color3.fromRGB(76, 80, 98)
+		Lighting.Ambient, Lighting.OutdoorAmbient = ambiente, ambiente
 		if cc.Parent then
 			cc.Brightness, cc.Contrast, cc.TintColor = 0, 0.08, BRANCO
 		end
@@ -1742,7 +1742,7 @@ function EntradaSecreto.exibir(ctx)
 			end
 			ctx.decairTremor(dt, 2.2)
 			luzSalva.escurecer(0, false)
-			luzSalva.iluminar()
+			luzSalva.iluminar(jaPulava)
 			palco.atualizar(agoraRev + tAnim, math.exp(-3 * tAnim), calmo)
 			if tAnim > 1.5 then
 				palco.raios(false)
