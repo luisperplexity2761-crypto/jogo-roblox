@@ -282,10 +282,10 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 		end
 		local g=linha("Guardar",76,if ajuste.gastar then VERMELHO else VERDE)
 		texto(g,"GUARDAR PARA GOLD E DIAMOND",14,8,470,28,20,OURO)
-		texto(g,if ajuste.gastar then "Desligado: fica só 1 cópia de cada craque." else "Ligado: guarda até 15 cópias de quem falta em Diamond.",14,40,480,24,17)
+		texto(g,if ajuste.gastar then "Desligado: fica 1 cópia. Não dá para fazer Gold." else "Ligado: guarda até 15 cópias de quem falta em Diamond.",14,40,480,24,17)
 		acao(g,if ajuste.gastar then "NÃO" else "SIM",520,188,if ajuste.gastar then VERMELHO else VERDE,function() remoto:FireServer("AutoVenda","gastar") end,56,9).Name="Guardar"
 		local h=linha("Notas",54)
-		texto(h,"Vender não apaga nada do Index.",4,2,706,22,17,rgb(121,237,252),true)
+		texto(h,"Vender não apaga o que você já descobriu no Index.",4,2,706,22,17,rgb(121,237,252),true)
 		texto(h,"Gold, Diamond, Secretos e Exclusivos nunca são vendidos sozinhos.",4,27,706,22,17,GELO,true)
 	end
 	local function venderCarta(a)
@@ -457,7 +457,7 @@ function TimeUI.iniciar(janela,conteudo,ui,botao,fonte,remoto)
 		elseif modo=="sobras" then
 			local _,n,moedas=Venda.juntar(dados,ajuste.gastar,nil,areaMax())
 			if n==0 then voltar() return end
-			perguntar("Vender "..n.." repetidos por "..curto(moedas).." moedas?",if ajuste.gastar then "Fica 1 cópia de cada craque." else "As cópias que servem para Gold e Diamond ficam.","VENDER SOBRAS",OURO,function() remoto:FireServer("VenderSobras") end)
+			perguntar("Vender "..n.." repetidos por "..curto(moedas).." moedas?",if ajuste.gastar then "Fica 1 cópia de cada. Você perde as que virariam Gold." else "As cópias que servem para Gold e Diamond ficam.","VENDER SOBRAS",OURO,function() remoto:FireServer("VenderSobras") end)
 			return
 		elseif modo=="vender" then
 			venderCarta(a)
