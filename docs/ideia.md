@@ -20,7 +20,8 @@
 - **Menu de comemorações (emotes):** kit da UIverse adaptado, no botão do topo ou na tecla B. Os 17 emotes estão grátis; vender VIP ainda não foi decidido.
 - **Ganhar o craque:** roleta de silhuetas que freia e para no craque, mostrando só a raridade (Comum a Secreto). Sem a contagem "1 em X". Números em `RoletaCraque`.
 - **Céu pintado:** fundo 2D no estilo dos vídeos do Ricks (céu azul limpo, nuvens fofas, montanhas em camadas, cidade e mar). Um céu próprio para cada um dos 6 mundos (os temas de cada um são escolha do Claude, à espera do Luis). Desenhos e cores em `assets/ceu/temas.py`.
-- **Painel do dono:** o dono e as contas liberadas em `ADMINS` (script `Painel`) mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
+- **Equipe fora do top:** quem usa o painel muda os próprios números, então não aparece no ranking do mundo, no do servidor nem na lista de jogadores. Contas no módulo `Donos`, do servidor.
+- **Painel do dono:** o dono e as contas liberadas em `Donos.PAINEL` mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")
 - Protótipo **Chute de Aura**: barra de força, voo com anéis, goleiro, gol e craques inventados por raridade. Cópia do código em `src/ChuteDeAura/`.

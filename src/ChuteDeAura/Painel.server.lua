@@ -1,5 +1,5 @@
 --!strict
--- Painel do dono: so quem criou o jogo e as contas em ADMINS mudam os proprios valores, para conferir tudo antes de lancar.
+-- Painel do dono: so quem criou o jogo e as contas em Donos.PAINEL mudam os proprios valores, para conferir tudo antes de lancar.
 -- A partir da primeira mudanca o jogador fica em MODO TESTE: o progresso de verdade fica guardado no Salvar
 -- e e ele que vai para o DataStore, ate o dono escolher "Voltar" ou "Guardar".
 -- O PainelCliente (filho deste script) so e entregue ao dono.
@@ -12,6 +12,7 @@ local Config = require(pasta.Config)
 local Areas = require(ReplicatedStorage:WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas"))
 local V = require(pasta.ConfigVelocidade)
 local Salvar = require(script.Parent.Salvar)
+local Donos = require(script.Parent.Donos)
 local ponteChute = script.Parent:WaitForChild("PontePainel") :: BindableFunction
 local ponteAreas = ServerScriptService:WaitForChild("ChuteDeAuraAreas"):WaitForChild("PontePainel") :: BindableFunction
 local ponteVelocidade = script.Parent:WaitForChild("PonteVelocidade") :: BindableFunction
@@ -25,7 +26,7 @@ type Limite = { campo: string, minimo: number, maximo: number, quebrado: boolean
 local LIMITES: { [string]: Limite } = {
 	Moedas = { campo = "moedas", minimo = 0, maximo = 1e15 },
 	Poder = { campo = "poder", minimo = 1, maximo = 1e15, quebrado = true },
-	Aura = { campo = "aura", minimo = 0, maximo = 1e9 },
+	Cristais = { campo = "cristais", minimo = 0, maximo = 1e9 },
 	Gols = { campo = "gols", minimo = 0, maximo = 1e9 },
 	Sequencia = { campo = "sequencia", minimo = 0, maximo = 1e6 },
 	Sorte = { campo = "sorte", minimo = 0, maximo = Config.SorteMaxima },
@@ -36,15 +37,10 @@ local LIMITES: { [string]: Limite } = {
 }
 local QUANTIDADE_MAXIMA = 9999 -- copias de um mesmo craque
 
--- Alem do dono, estas contas tambem usam o painel (cada uma so muda os proprios valores).
-local ADMINS: { [number]: boolean } = {
-	[1641368595] = true, -- nathan2445677
-	[689553353] = true, -- roblox_user_689553353
-	[9782896657] = true, -- Dkzn33
-}
+-- as contas liberadas ficam no modulo Donos (cada uma so muda os proprios valores)
 
 local function ehDono(player: Player): boolean
-	return ADMINS[player.UserId] == true or (game.CreatorType == Enum.CreatorType.User and player.UserId == game.CreatorId)
+	return Donos.temPainel(player.UserId)
 end
 
 local function finito(v: unknown): boolean
@@ -127,7 +123,7 @@ end
 
 function acoes.Zerar(player)
 	return testar(player, {
-		renascimentos=0,banco={},edicoes={},moedas = 0, poder = Config.ForcaInicial, aura = 0, gols = 0, sequencia = 0, sorte = 0, semEpico = 0, recorde = 0, area = 1, velocidade = 0, craques = nadaDeCraques(),
+		extras={},renascimentos=0,banco={},edicoes={},moedas = 0, poder = Config.ForcaInicial, cristais = 0, cristaisTotal = 0, auras = {}, auraEquipada = false, gols = 0, sequencia = 0, sorte = 0, semEpico = 0, recorde = 0, area = 1, velocidade = 0, craques = nadaDeCraques(),
 	})
 end
 
@@ -147,7 +143,7 @@ function acoes.Voltar(player)
 		craques[id] = q
 	end
 	local ok = aplicar(player, {
-		renascimentos=foto.renascimentos,banco=foto.banco,edicoes=foto.edicoes,moedas = foto.moedas, poder = foto.poder, aura = foto.aura, gols = foto.gols, sequencia = 0, sorte = foto.sorte,
+		extras=foto.extras,renascimentos=foto.renascimentos,banco=foto.banco,edicoes=foto.edicoes,moedas = foto.moedas, poder = foto.poder, cristais = foto.cristais, cristaisTotal = foto.cristaisTotal, auras = foto.auras, auraEquipada = foto.auraEquipada or false, gols = foto.gols, sequencia = 0, sorte = foto.sorte,
 		semEpico = foto.semEpico, recorde = foto.recorde, area = foto.area, velocidade = foto.velocidade, craques = craques, equipado = foto.equipado or false, proximo = false,
 	})
 	if not ok then

@@ -10,6 +10,7 @@ local Config = require(pasta.Config)
 local ZonasVoo = require(pasta.ZonasVoo)
 local Modelos = require(pasta.Modelos)
 local Salvar = require(script.Parent.Salvar)
+local Donos = require(script.Parent.Donos)
 local Clube = require(pasta.Clube)
 local Festival = require(script.Parent.Festival)
 local Liga = require(script.Parent.Liga)
@@ -94,7 +95,8 @@ local function entrar(player: Player)
 	end
 	entrou[player] = true
 	local ls = Instance.new("Folder")
-	ls.Name = "leaderstats"
+	-- com outro nome a lista de jogadores do Roblox nao mostra os numeros: a equipe nao fica no topo dela
+	ls.Name = if Donos.foraDoTop(player.UserId) then "NumerosDaEquipe" else "leaderstats"
 	for _, nome in { "Gols", "Cristais" } do
 		local v = Instance.new("IntValue")
 		v.Name = nome

@@ -1,5 +1,6 @@
 -- Eventos globais do servidor. A programação, os nomes e as durações
 -- ficam em Clube. Os efeitos de cada chute são aplicados pelo Servidor.
+local Cristais=require(script.Parent.Parent:WaitForChild("SistemaAuras"):WaitForChild("Cristais"))
 local Players=game:GetService("Players")
 local Run=game:GetService("RunService")
 local TweenService=game:GetService("TweenService")
@@ -8,6 +9,7 @@ local C=require(pasta.Clube)
 local Config=require(pasta.Config)
 local Areas=require(game.ReplicatedStorage.ChuteDeAuraAreas.ConfigAreas)
 local avisos=pasta.Remotos.Evento
+local Donos=require(script.Parent.Donos)
 local Festival={}
 local rng=Random.new()
 local rgb,V=Color3.fromRGB,Vector3.new
@@ -95,7 +97,7 @@ local function soltar(s,lugar,jogadores,publicar)
 			peca(p,"Crosta",Enum.PartType.Block,p.CFrame*CFrame.Angles(0,0.5,0),V(3.05,2.35,3.05),rgb(100,40,30)).Material=Enum.Material.Slate
 		end
 		local prompt=Instance.new("ProximityPrompt")
-		prompt.ObjectText=if moeda then "+75 moedas" else "+25 de aura"
+		prompt.ObjectText=if moeda then "+75 moedas" else "+"..Cristais.Meteoro.." cristais"
 		prompt.ActionText="Coletar"
 		prompt.KeyboardKeyCode=Enum.KeyCode.F
 		prompt.MaxActivationDistance=9
@@ -114,7 +116,7 @@ local function soltar(s,lugar,jogadores,publicar)
 			s.vagas[lugar]=nil
 			local premio=prompt.ObjectText
 			p:Destroy()
-			if moeda then d.moedas+=75 else d.aura+=25 end
+			if moeda then d.moedas+=75 else Cristais.somar(d,Cristais.Meteoro) end
 			publicar(player)
 			avisos:FireClient(player,"Aviso",premio)
 		end)
@@ -137,7 +139,7 @@ end
 
 function Festival.gol(player,impacto)
 	local s=ativa
-	if not s or s.id~=5 or agora()>=s.fim or player:GetAttribute("ModoTeste") then return end
+	if not s or s.id~=5 or agora()>=s.fim or player:GetAttribute("ModoTeste") or Donos.foraDoTop(player.UserId) then return end
 	if impacto>(s.placar[player] or -1) then
 		s.placar[player]=impacto
 		anunciarLider(s)
@@ -192,9 +194,9 @@ function Festival.iniciar(jogadores,publicar,rodadaGigante)
 			local d=vencedor and jogadores[vencedor]
 			if d then
 				d.moedas+=1000
-				d.aura+=100
+				Cristais.somar(d,Cristais.Copa)
 				publicar(vencedor)
-				avisos:FireAllClients("Faixa",vencedor.Name.." venceu a Copa! +1.000 moedas e +100 de aura")
+				avisos:FireAllClients("Faixa",vencedor.Name.." venceu a Copa! +1.000 moedas e +"..Cristais.Copa.." cristais")
 				return
 			end
 		end
@@ -209,9 +211,9 @@ function Festival.iniciar(jogadores,publicar,rodadaGigante)
 				id,duracao=prova.id,prova.duracao
 				prova=nil
 			else
-				-- Sorteio sem reposição. Todos os sete aparecem antes de repetir.
+				-- Sorteio sem reposição. Todos os ligados aparecem antes de repetir.
 				if #fila==0 then
-					for i in C.Eventos do table.insert(fila,i) end
+					for i,e in C.Eventos do if not e.desligado then table.insert(fila,i) end end
 				end
 				local pos=rng:NextInteger(1,#fila)
 				if #fila>1 and fila[pos]==anterior then pos=pos%#fila+1 end
