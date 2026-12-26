@@ -9,6 +9,7 @@
 **Testado no Studio**
 - Sem moedas, compra do nível 1 ao 10, preço exato, 50 pedidos juntos, limite 100, morrer, chutar, painel e Voltar.
 - Correndo com W: 100.
+- Botão da Loja: o Luis comprou até o nível 10 com cliques.
 
 **Não testado**
-- Clique com o mouse no botão da Loja (o Luis estava usando o Studio; a compra foi testada pelo mesmo comando que o botão envia), DataStore de verdade, celular e controle.
+- DataStore de verdade, celular e controle.
