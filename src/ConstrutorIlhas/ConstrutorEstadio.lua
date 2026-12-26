@@ -645,10 +645,7 @@ function B.detalhes(X, tema, pasta)
 		for q = 0, 2 do disco("Ilha", 5 - q * 1.2, 1, C(ax, 0.9 + q, az), rgb(62, 46, 52), M.Basalt) end
 		bola("OvoDragao", 4, ax, 5, az, rgb(210, 50, 40)) for q = 0, 5 do bola("Escama", 0.9, ax + math.cos(q * 1.05) * 1.75, 5 + (q % 3 - 1) * 0.9, az + math.sin(q * 1.05) * 1.75, rgb(255, 170, 60), M.Neon) end
 	elseif tema == 5 then
-		disco("Pouso", 18, 0.3, C(ax, 0.4, az), rgb(38, 28, 80)) disco("PousoAnel", 16, 0.3, C(ax, 0.47, az), t.detalhe, M.Neon) disco("PousoDentro", 14.6, 0.3, C(ax, 0.54, az), rgb(38, 28, 80))
-		disco("Raio", 7, 10, C(ax, 5.6, az), rgb(130, 240, 255), M.Neon, { Transparency = 0.8 })
-		disco("Disco", 15, 1.6, C(ax, 12, az), rgb(196, 200, 226), M.Metal) disco("Disco", 10, 1.4, C(ax, 13.4, az), rgb(160, 164, 200), M.Metal) disco("Disco", 9, 1.2, C(ax, 10.7, az), rgb(120, 124, 170), M.Metal)
-		bola("Cupula", 7, ax, 14.4, az, rgb(120, 240, 255), M.Glass) for q = 0, 7 do bola("LuzDisco", 1.2, ax + math.cos(q * 0.785) * 7.3, 12, az + math.sin(q * 0.785) * 7.3, if q % 2 == 0 then t.detalhe else rgb(120, 255, 190), M.Neon) end
+		-- sem atracao aqui: o Luis pediu para tirar o disco voador
 	elseif tema == 6 then
 		disco("Fonte", 18, 1.6, C(ax, 1, az), t.parede, M.Marble) disco("Agua", 16, 0.3, C(ax, 1.75, az), rgb(90, 190, 255), M.Glass)
 		disco("Coluna", 3, 5, C(ax, 4, az), t.parede, M.Marble) disco("Bacia", 9, 1, C(ax, 6.6, az), t.detalhe) disco("Agua", 8, 0.3, C(ax, 7.05, az), rgb(90, 190, 255), M.Glass)

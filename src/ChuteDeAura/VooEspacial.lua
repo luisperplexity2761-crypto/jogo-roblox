@@ -167,7 +167,6 @@ function MONTAR.ilhas(s,i)
 	return {"Nuvem","Nuvem","Passaro"}, {0.9,1.7}
 end
 function MONTAR.estratosfera(s,i)
-	s:enfeite(i,0.24,0.56,-58,{arte("Aviao",2.3)},{heroi=true, base=A(0.23,-0.4,0.12)})
 	s:enfeite(i,0.67,-0.56,-38,{arte("Foguete",1.6)},{heroi=true, gira=1,base=A(0,0,-0.22)})
 	s:enfeite(i,0.1,-0.64,-84,{arte("Nuvem",4)})
 	return {"Nuvem"}, {0.65,1.23}
