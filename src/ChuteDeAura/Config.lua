@@ -89,7 +89,8 @@ Config.Exclusivos = {
 	adrivulcao = { campo = 4, treino = 5 }, platinave = { campo = 5, treino = 6 }, bequenbauer = { campo = 6, treino = 7 },
 	riquelento = { campo = 6, treino = 5 }, batistouro = { campo = 6, treino = 5.5 }, cantonante = { campo = 6, treino = 6 },
 	vanbastao = { campo = 6, treino = 6.5 }, estefoguete = { campo = 6, treino = 7.2 },
-	peleco = { campo = 6, treino = 9 },
+	neymar2011 = { campo = 6, treino = 8 }, eusebicudo = { campo = 6, treino = 8.5 },
+	peleco = { campo = 6, treino = 9 }, -- o mais forte: so sai no Impossivel
 } :: { [string]: { campo: number, treino: number } }
 for id, e in Config.Exclusivos do
 	local c = porId[id]

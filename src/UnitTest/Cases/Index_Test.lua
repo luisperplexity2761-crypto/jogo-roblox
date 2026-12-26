@@ -46,11 +46,29 @@ return function(t)
 		e.falsy(I.completo(cheio(2),"impossivel"))
 		e.truthy(I.completo(cheio(3),"impossivel"))
 	end)
-	t.test("Os seis secretos dão o Peleco",function()
+	t.test("Os seis secretos dão o Eusebicudo",function()
 		local x=cheio(1,"Secreto")
 		e.truthy(I.completo(x,"Secreto_1"))
 		local _,_,quem,k=I.premio("Secreto_1")
+		e.equal(quem,"eusebicudo") e.equal(k,1)
+	end)
+	t.test("All Stars dá o Neymar 2011 em cada edição e o Impossível dá o Peleco",function()
+		for v=1,3 do
+			local _,_,quem,k=I.premio("completo_"..v)
+			e.equal(quem,"neymar2011") e.equal(k,v)
+		end
+		local _,_,quem,k=I.premio("impossivel")
 		e.equal(quem,"peleco") e.equal(k,1)
+	end)
+	t.test("Todo index dá um craque exclusivo, e nenhum se repete entre indexes",function()
+		local dono={}
+		for chave,g in I.Chaves do
+			local _,_,quem=I.premio(chave)
+			e.truthy(quem and C.craque(quem) and C.craque(quem).exclusivo)
+			e.truthy(dono[quem]==nil or dono[quem]==g.grupo)
+			dono[quem]=g.grupo
+		end
+		for id in C.Exclusivos do e.truthy(dono[id]) end
 	end)
 	t.test("Gold e Diamond dão o mesmo exclusivo nessa edição",function()
 		for _,g in I.Grupos do

@@ -23,7 +23,7 @@ I.Premios = {
 I.Exclusivos = {
 	campo1 = "tostaozinho", campo2 = "bebetorrao", campo3 = "arshavinverno", campo4 = "adrivulcao", campo5 = "platinave", campo6 = "bequenbauer",
 	Comum = "riquelento", Raro = "batistouro", Epico = "cantonante", Lendario = "vanbastao", Mitico = "estefoguete",
-	Secreto = "peleco",
+	completo = "neymar2011", Secreto = "eusebicudo", impossivel = "peleco",
 }
 -- BADGES do Roblox. id 0 = ainda nao criada: o jogo segue sem ela.
 I.Badges = {

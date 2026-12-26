@@ -85,9 +85,10 @@ function Album.criar(P, corpo, topo, ui, aoNovo)
 		porId[c.id] = item
 	end
 	local nomeIndex = {} -- exclusivo -> index que da ele
+	local ESPECIAIS = { completo = "Todos os craques", impossivel = "IMPOSSÍVEL" } -- os indexes que nao sao ilha nem raridade
 	for grupo, id in Index.Exclusivos do
 		local campo = tonumber(grupo:match("^campo(%d)$"))
-		nomeIndex[id] = if campo then dadosArea(campo).nome else Config.Raridades[grupo].nome
+		nomeIndex[id] = if campo then dadosArea(campo).nome else ESPECIAIS[grupo] or Config.Raridades[grupo].nome
 	end
 	local function raro(item) -- "1 em 40", ou de onde vem o exclusivo
 		return if item.c.exclusivo then "PRÊMIO DO INDEX" else Config.textoUmEm(item.c.umEm)

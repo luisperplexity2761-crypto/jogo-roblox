@@ -2,6 +2,8 @@
 local D = {}
 local function T(br, en, es, fr, pt) D[br] = { en = en, es = es, fr = fr, ["pt-pt"] = pt } end
 T("Entende? Mais um!","Got it? One more!","¿Entiendes? ¡Otro más!","Compris ? Encore un !")
+T("Moicano em pé, zagueiro no chão!","Mohawk up, defenders down!","¡Cresta arriba, defensas al suelo!","Crête en l'air, défenseurs par terre !")
+T("De bicudo, do meio da rua!","Toe poke from way downtown!","¡De puntera y desde lejísimos!","Du pointu, et de très loin !")
 T("Foi a mão... do cozinheiro!","It was the hand... of the chef!","¡Fue la mano... del cocinero!","C'était la main... du cuisinier !")
 T("Anda pra lá, bobão!","Move over, silly!","¡Anda pa' allá, bobo!","Va voir là-bas, nigaud !")
 T("SIIIIIU... per!","SIUUUU... per!","¡SIIIIIU... per!","SIUUUU... per !")
