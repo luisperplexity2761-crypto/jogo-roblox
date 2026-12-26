@@ -99,6 +99,8 @@ canto(feito, 10)
 local ponteiro = novo("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0, 0.5), Size = UDim2.new(0, 10, 1, 14), BackgroundColor3 = BRANCO, ZIndex = 3 }, barra)
 canto(ponteiro, 5)
 borda(ponteiro, 3)
+-- a barra inteira aceita clique e toque (com uma folga em cima e embaixo): quem decide o acerto e a hora, nao o lugar
+local toqueBarra = novo("TextButton", { Name = "ToqueBarra", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(1, 0, 1, 16), BackgroundTransparency = 1, Text = "", AutoButtonColor = false, Selectable = false, ZIndex = 5 }, barra)
 
 local esticar = Interface.botao(quadro, { Name = "Esticar", Size = UDim2.fromOffset(330, 88), Selectable = false, Text = "" }, Color3.fromRGB(30, 165, 235), 22)
 local sair = Interface.botao(quadro, { Name = "Sair", Size = UDim2.fromOffset(126, 88), Text = "SAIR" }, Color3.fromRGB(230, 45, 70), 24)
@@ -199,6 +201,7 @@ jogador:GetAttributeChangedSignal("BoostTudo"):Connect(atualizarCarga)
 
 -- acertos seguidos sao so enfeite: quem dobra a repeticao e o servidor, sempre por x2
 local reps, ganhoTotal, seguidos, acertou = 0, 0, 0, false
+local ganhoRep = 0 -- quanto a repeticao atual rendeu, para o verde mostrar o valor ja dobrado
 local function mostrarResumo()
 	local s = `REPETIÇÕES {reps}  •  +{Areas.curto(ganhoTotal)} DE PODER`
 	if seguidos >= 2 then
@@ -207,7 +210,7 @@ local function mostrarResumo()
 	resumo.Text = s
 end
 local function zerarResumo()
-	reps, ganhoTotal, seguidos, acertou = 0, 0, 0, false
+	reps, ganhoTotal, seguidos, acertou, ganhoRep = 0, 0, 0, false, 0
 	mostrarResumo()
 end
 zerarResumo()
@@ -232,6 +235,7 @@ for _, tecla in { Enum.KeyCode.Q, Enum.KeyCode.E, Enum.KeyCode.ButtonX, Enum.Key
 	novo("InputBinding", { Name = tecla.Name, KeyCode = tecla }, acaoEsticar)
 end
 novo("InputBinding", { Name = "Toque", UIButton = esticar }, acaoEsticar)
+novo("InputBinding", { Name = "ToqueBarra", UIButton = toqueBarra }, acaoEsticar)
 
 local tentou = -1 -- repeticao em que ja tocou: so uma chance de PERFEITO em cada
 acaoEsticar.Pressed:Connect(function()
@@ -287,10 +291,11 @@ remoto.OnClientEvent:Connect(function(tipo, valor)
 		acertou = false
 		reps += 1
 		ganhoTotal += valor
+		ganhoRep = valor
 		mostrarResumo()
 		numero("+" .. C.numero(valor), BRANCO, 28)
 	elseif tipo == "Perfeito" then
-		numero("+" .. C.numero(valor), VERDE, 38)
+		numero(`x2  +{C.numero(ganhoRep + valor)}`, VERDE, 38) -- valor = so o bonus; mostra o total da repeticao
 		acertou = true
 		seguidos += 1
 		ganhoTotal += valor
