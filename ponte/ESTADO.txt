@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 17-ceus-dos-mundos
-ETAPA: tarefa
+ETAPA: entrega v1
 ATUALIZADO: 2026-12-26 por Claude

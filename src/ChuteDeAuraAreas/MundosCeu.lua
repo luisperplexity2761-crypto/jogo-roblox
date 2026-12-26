@@ -4,16 +4,17 @@ local rgb = Color3.fromRGB
 local M = {}
 -- ceu = "dia" usa o ceu do jogo; "noite" usa o ceu escuro do Roblox com estrelas
 -- pintado = nome de um Sky dentro de ChuteDeAuraAreas (quadro pintado); sem ele, vale o "ceu"
+-- ceu pintado precisa de ClockTime de dia: de noite o Roblox apaga a pintura. Mundo escuro = Brightness e Ambient baixos
 M.Mundos = {
 	{ ceu = "dia", pintado = "CeuCampinho" }, -- 1: a luz original do lugar
-	{ ceu = "dia", ClockTime = 16.6, Brightness = 2.8, Ambient = rgb(185, 160, 150), OutdoorAmbient = rgb(225, 190, 165), ar = { rgb(255, 214, 170), rgb(255, 150, 110), 0.24, 0.6 }, tinta = rgb(255, 240, 222), saturacao = 0.12 },
-	{ ceu = "dia", ClockTime = 10, Brightness = 2, Ambient = rgb(140, 156, 185), OutdoorAmbient = rgb(170, 188, 215), ar = { rgb(214, 232, 250), rgb(170, 200, 235), 0.36, 1.6 }, tinta = rgb(232, 243, 255), saturacao = 0,
+	{ ceu = "dia", pintado = "CeuPraia", ClockTime = 16.6, Brightness = 2.8, Ambient = rgb(185, 160, 150), OutdoorAmbient = rgb(225, 190, 165), ar = { rgb(235, 246, 255), rgb(200, 228, 250), 0.14, 0 }, tinta = rgb(255, 240, 222), saturacao = 0.12 },
+	{ ceu = "dia", pintado = "CeuNeve", ClockTime = 10, Brightness = 2, Ambient = rgb(140, 156, 185), OutdoorAmbient = rgb(170, 188, 215), ar = { rgb(214, 232, 250), rgb(170, 200, 235), 0.26, 0.6 }, tinta = rgb(232, 243, 255), saturacao = 0,
 		cai = { textura = "rbxasset://textures/particles/sparkles_main.dds", cor = rgb(255, 255, 255), taxa = 170, tamanho = 0.55, vida = 7, vel = 9, brilho = 0 } },
-	{ ceu = "noite", ClockTime = 18.35, Brightness = 2.4, Ambient = rgb(225, 165, 150), OutdoorAmbient = rgb(235, 170, 150), ar = { rgb(214, 92, 58), rgb(150, 44, 28), 0.3, 1.8 }, tinta = rgb(255, 226, 210), saturacao = 0.1,
+	{ ceu = "noite", pintado = "CeuVulcao", ClockTime = 12, Brightness = 1.3, Ambient = rgb(165, 110, 105), OutdoorAmbient = rgb(180, 120, 110), ar = { rgb(255, 150, 95), rgb(190, 70, 50), 0.14, 0 }, tinta = rgb(255, 226, 210), saturacao = 0.1,
 		cai = { textura = "rbxasset://textures/particles/sparkles_main.dds", cor = rgb(255, 120, 40), taxa = 70, tamanho = 0.5, vida = 6, vel = -7, brilho = 1 } },
-	{ ceu = "noite", ClockTime = 0, Brightness = 2.2, Ambient = rgb(185, 170, 235), OutdoorAmbient = rgb(180, 165, 235), ar = { rgb(60, 36, 120), rgb(24, 14, 60), 0.12, 0 }, tinta = rgb(240, 234, 255), saturacao = 0.12, estrelas = 5000,
+	{ ceu = "noite", pintado = "CeuGalaxia", ClockTime = 13, Brightness = 1.1, Ambient = rgb(120, 105, 175), OutdoorAmbient = rgb(125, 112, 185), ar = { rgb(110, 80, 190), rgb(60, 40, 130), 0.05, 0 }, tinta = rgb(240, 234, 255), saturacao = 0.12, estrelas = 5000,
 		cai = { textura = "rbxasset://textures/particles/sparkles_main.dds", cor = rgb(190, 160, 255), taxa = 26, tamanho = 0.7, vida = 8, vel = 1.5, brilho = 1 } },
-	{ ceu = "dia", ClockTime = 8, Brightness = 2.7, Ambient = rgb(160, 145, 165), OutdoorAmbient = rgb(200, 180, 190), ar = { rgb(255, 226, 236), rgb(255, 200, 150), 0.22, 0.4 }, tinta = rgb(255, 246, 232), saturacao = 0.08,
+	{ ceu = "dia", pintado = "CeuReino", ClockTime = 8, Brightness = 2.7, Ambient = rgb(160, 145, 165), OutdoorAmbient = rgb(200, 180, 190), ar = { rgb(255, 236, 240), rgb(255, 220, 200), 0.12, 0 }, tinta = rgb(255, 246, 232), saturacao = 0.08,
 		cai = { textura = "rbxasset://textures/particles/sparkles_main.dds", cor = rgb(255, 220, 110), taxa = 26, tamanho = 0.7, vida = 8, vel = 2, brilho = 1 } },
 }
 
