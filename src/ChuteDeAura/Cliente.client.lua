@@ -20,6 +20,7 @@ local ZonasVoo = require(pasta:WaitForChild("ZonasVoo"))
 local VooEspacial = require(pasta:WaitForChild("VooEspacial"))
 local PlacarSorte = require(pasta:WaitForChild("PlacarSorte"))
 local AnimaCraque = require(pasta:WaitForChild("AnimaCraque"))
+local RoletaCraque = require(pasta:WaitForChild("RoletaCraque"))
 local remotos = pasta:WaitForChild("Remotos")
 local ctxChute = pasta:WaitForChild("ContextoChute")
 local ctxVoo = pasta:WaitForChild("ContextoVoo")
@@ -238,7 +239,7 @@ local MOTIVOS = {
 }
 
 -- O ovo treme e racha: a luz cresce com a raridade, mas nada na tela conta qual e. Depois abre numa silhueta preta
--- com o "1 em X" subindo e so entao mostra o craque. placar (opcional) e o PlacarSorte da subida ao espaco.
+-- numa roleta com as raridades, para na dele e so entao mostra o craque. placar (opcional) e o PlacarSorte da subida ao espaco.
 local function revelar(r, placar)
 	estado = "revelacao"
 	local BRANCO = Color3.new(1, 1, 1)
@@ -250,6 +251,8 @@ local function revelar(r, placar)
 	local total = Config.tempoOvo(ordem)
 	local batidas = math.clamp(ordem, 3, 5)
 	local intervalo = total / (batidas + 0.7)
+	-- craque repetido: o ajuste "pular repetidos" vai direto para ele
+	local pular = not r.novo and ui.pularRepetidos == true
 	placar = placar or PlacarSorte.nova(ui)
 	if (r.furo or 0) > 0 then
 		placar:reduzir(r.mult)
@@ -258,6 +261,10 @@ local function revelar(r, placar)
 	end
 	ui.cinema(true)
 	AberturaOvo.suspense(true)
+	local cena = RoletaCraque.nova(craque, ui, placar, efeitos)
+	if not pular then
+		cena:preparar() -- monta as silhuetas enquanto o ovo racha
+	end
 	local ovo = Modelos.bola(2.6, false, campo)
 	ovo.Parent = efeitos
 	local luz = Instance.new("PointLight")
@@ -270,7 +277,7 @@ local function revelar(r, placar)
 		mola, molaV, caiu = 0, -5, true
 	end
 	local pe = Vector3.new(0, 3.25, 0) -- balanca apoiado na ponta de baixo
-	while t < total do
+	while t < total and not pular do
 		local dt = RunService.RenderStepped:Wait()
 		t += dt
 		tremor = math.max(tremor - dt * 2.5, 0)
@@ -326,9 +333,10 @@ local function revelar(r, placar)
 	ui.suspense(nil)
 	AberturaOvo.suspense(false)
 
-	-- o ovo abre numa silhueta preta e a chance sobe ate a do craque
+	-- o ovo abre numa roleta de silhuetas, carimba a raridade quando para na do craque e so entao o mostra
 	tocar("explode", 1.25)
-	clarao(BRANCO, if ui.calmo then 0.08 else 0.2)
+	clarao(BRANCO, if ui.calmo then 0.08 else 0.5)
+	cena:abrir(centro)
 	particulas(centro - Vector3.new(0, 0, 3), Color3.fromRGB(255, 225, 130), 30, 0.9, 50)
 	onda(centro, Vector3.zAxis, BRANCO, 26)
 	for i = 1, 12 do
@@ -344,51 +352,64 @@ local function revelar(r, placar)
 		task.delay(1.6, caco.Destroy, caco)
 	end
 	local tempoSilhueta = Config.tempoSilhueta(ordem)
-	local passos = PlacarSorte.passos(r.umEm or craque.umEm, ordem, tempoSilhueta)
-	local fundo, roda = AberturaOvo.raios(centro + Vector3.new(0, -1.5, -5), passos[1].cor, 22 + ordem * 2, efeitos)
-	local sombra = Modelos.craque(craque.id, 0.3)
-	PlacarSorte.silhueta(sombra)
-	sombra.Parent = efeitos
+	local fundo, roda = AberturaOvo.raios(centro + Vector3.new(0, -1.5, -5), BRANCO, 22 + ordem * 2, efeitos)
+	local function pintarRaios(cor)
+		for i, raio in roda:GetChildren() do
+			raio.BackgroundColor3 = if i % 2 == 1 then cor else cor:Lerp(BRANCO, 0.6)
+		end
+	end
 	placar:escuro(true)
+	-- a roleta sai do mesmo tempo da silhueta: o servidor usa o Config.tempoSilhueta para soltar o premio
+	local gasto = cena:girar({
+		base = CFrame.new(centro + Vector3.new(0, -5.2, 0)) * CFrame.Angles(0, math.pi, 0),
+		duracao = tempoSilhueta - RoletaCraque.Parada[ordem],
+		ordem = ordem,
+		pular = function()
+			return pular
+		end,
+		aoTrocar = function(cor, k)
+			pintarRaios(cor)
+			tremor = math.max(tremor, 0.08 + 0.16 * k)
+			tocar("clique", 0.85 + 0.3 * k)
+		end,
+		quadro = function(k, dt, soco)
+			tremor = math.max(tremor - dt * 2.2, 0)
+			roda.Rotation += dt * (150 - 110 * k)
+			posicionar(camPos + Vector3.new(0, 0, 0.6), centro - Vector3.new(0, 0.4, 0), 55 - 3 * soco)
+		end,
+	})
+	tempoSilhueta = math.max(tempoSilhueta - gasto, 0.7) -- se o aparelho travar na roleta, a parada ainda da para ler
+	local sombra = cena:sombra()
+	if not pular then -- parou nele
+		cena:parar()
+		pintarRaios(raridade.cor)
+		tocar("abre", 0.9)
+		tocar("bate", 0.6 + ordem * 0.07)
+		clarao(raridade.cor:Lerp(BRANCO, 0.35), if ui.calmo then 0.05 else 0.25 + ordem * 0.03)
+		onda(centro - Vector3.new(0, 0, 3), Vector3.zAxis, raridade.cor, 20 + ordem * 3)
+		tremor = math.max(tremor, 0.3 + ordem * 0.08)
+	end
 	t = 0
-	local degrau, pulso, zoom = 0, 0, 0
-	while t < tempoSilhueta do
+	local pulso = 0.1 + ordem * 0.02
+	while t < tempoSilhueta and not pular do
 		local dt = RunService.RenderStepped:Wait()
 		t += dt
 		tremor = math.max(tremor - dt * 2.2, 0)
-		local prox = passos[degrau + 1]
-		if prox and t >= prox.t then
-			degrau += 1
-			local altura = degrau * ordem / #passos -- 1 (comum) a 6 (secreto)
-			placar:chance(prox.n, prox.cor, (altura - 1) / 5)
-			for i, raio in roda:GetChildren() do
-				raio.BackgroundColor3 = if i % 2 == 1 then prox.cor else prox.cor:Lerp(BRANCO, 0.6)
-			end
-			pulso = 0.1 + altura * 0.015
-			zoom = math.max(degrau, 1) / #passos
-			tremor = math.max(tremor, 0.12 + altura * 0.11)
-			tocar("anel", 0.75 + 0.96 * degrau / #passos)
-			if altura >= 3.5 then
-				tocar("bate", 0.6 + altura * 0.07)
-				onda(centro - Vector3.new(0, 0, 3), Vector3.zAxis, prox.cor, 14 + altura * 3)
-			end
-		end
 		pulso *= math.exp(-9 * dt)
-		roda.Rotation += dt * (30 + 90 * zoom)
+		roda.Rotation += dt * 60
 		local k = math.min(t / 0.22, 1)
 		sombra:ScaleTo((0.3 + 0.95 * TweenService:GetValue(k, Enum.EasingStyle.Back, Enum.EasingDirection.Out)) * (1 + (if ui.calmo then 0 else pulso)))
 		AnimaCraque.parado(sombra, CFrame.new(centro + Vector3.new(0, -5.2, 0)) * CFrame.Angles(0, math.pi + math.sin(t * 2.2) * 0.35, 0), t, dt, 15)
 		-- corpo inteiro acima da tarja, com o texto livre em cima
-		posicionar(camPos + Vector3.new(0, 0, 0.6 - 1.6 * t / tempoSilhueta), centro - Vector3.new(0, 0.4, 0), 55 - (if ui.calmo then 0 else 4 * zoom + 18 * pulso))
+		posicionar(camPos + Vector3.new(0, 0, 0.6 - 1.6 * t / tempoSilhueta), centro - Vector3.new(0, 0.4, 0), 55 - (if ui.calmo then 0 else 4 * t / tempoSilhueta + 18 * pulso))
 	end
 	sombra:Destroy()
-	placar:fimChance()
 	placar:escuro(false)
 
 	-- clarao e o craque de verdade
 	tocar("explode", if ordem >= 4 then 0.75 else 1.15)
 	tocar("torcida", if ordem >= 4 then 0.95 else 1.1)
-	clarao(BRANCO:Lerp(raridade.cor, 0.3), if ui.calmo then 0.1 else math.min(0.45 + ordem * 0.07, 0.85))
+	clarao(BRANCO:Lerp(raridade.cor, 0.3), if ui.calmo then 0.1 else math.min(0.75 + ordem * 0.05, 1))
 	-- o brilho nasce atras do craque e dura pouco, para nao tapar o rosto dele
 	Efeitos.estrela(centro - Vector3.new(0, 1, 9), raridade.cor, 9 + ordem, 0.14)
 	particulas(centro - Vector3.new(0, 0, 3), raridade.cor, 26 + ordem * 10, 0.9, 60)
@@ -396,15 +417,15 @@ local function revelar(r, placar)
 	onda(centro - Vector3.new(0, 4, 0), Vector3.yAxis, raridade.cor, 34)
 	ui.confete({ raridade.cor, raridade.cor:Lerp(BRANCO, 0.6), Color3.fromRGB(255, 220, 80), BRANCO }, 18 + ordem * 12)
 	tremor = 0.4 + ordem * 0.1
-	local sub = `{raridade.nome}  •  {Config.textoUmEm(r.umEm or craque.umEm)}  •  {if r.novo then "NOVO!" else `Repetido x{r.quantidade}`}  •  +{TelaExtra.curto(r.moedas)} 💵  +{r.aura} ⚡\n"{craque.bordao}"`
-	ui.mostrarTitulo(string.upper(craque.nome), sub, raridade.cor, 3.3)
+	ui.mostrarTitulo("", nil, BRANCO, 0) -- tira da tela o titulo do gol, se ainda estiver la
+	cena:cartao(r, pular)
 	local modelo = Modelos.craque(craque.id, 0.2)
 	modelo.Parent = efeitos
 	t = 0
 	local pagou, pousou = false, false
 	local festa = AnimaCraque.festa(craque.id)
 	local POUSO = 0.65
-	while t < 3.4 do
+	while t < (if pular then 1.1 else 3.4) do
 		local dt = RunService.RenderStepped:Wait()
 		t += dt
 		tremor = math.max(tremor - dt * 2, 0)
@@ -425,7 +446,7 @@ local function revelar(r, placar)
 		end
 		local solta = 1 - (1 - math.min(t / 0.5, 1)) ^ 3
 		posicionar(camPos - Vector3.new(0, 0, 0.8 + math.max(t - 0.5, 0) * 0.35), centro + Vector3.new(0, 1.3, 0), 46 + 14 * solta) -- corpo inteiro em baixo, titulo em cima
-		if t > 1.35 and not pagou then
+		if t > (if pular then 0.35 else 1.35) and not pagou then
 			pagou = true
 			placar:esconder() -- o placar de moedas volta para o mesmo lugar
 			ui.cinema(false)
@@ -433,6 +454,7 @@ local function revelar(r, placar)
 		end
 	end
 	placar:esconder()
+	cena:limpar()
 	modelo:Destroy()
 	fundo:Destroy()
 	if jogador.Character then
