@@ -1,4 +1,4 @@
-VEZ: CLAUDE
-TAREFA: 15-ceu-pintado
+VEZ: ANTIGRAVITY
+TAREFA: 15-abertura-de-mapa
 ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude
+ATUALIZADO: 2026-12-26 por Antigravity
