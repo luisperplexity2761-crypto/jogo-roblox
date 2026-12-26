@@ -21,6 +21,9 @@
 - **Ganhar o craque:** roleta de silhuetas que freia e para no craque, mostrando só a raridade (Comum a Secreto). Sem a contagem "1 em X". Números em `RoletaCraque`.
 - **Céu pintado:** fundo 2D no estilo dos vídeos do Ricks (céu azul limpo, nuvens fofas, montanhas em camadas, cidade e mar). Um céu próprio para cada um dos 6 mundos (os temas de cada um são escolha do Claude, à espera do Luis). Desenhos e cores em `assets/ceu/temas.py`.
 - **Equipe fora do top:** quem usa o painel muda os próprios números, então não aparece no ranking do mundo, no do servidor nem na lista de jogadores. Contas no módulo `Donos`, do servidor.
+- **Línguas (26/12/2026):** o jogo abre sempre em **inglês dos EUA**, para o público global. Em Ajustes o jogador troca para português do Brasil, português de Portugal, espanhol ou francês, e a escolha fica salva. Língua padrão em `Tradutor.PADRAO`.
+  - No código, os textos continuam em português. **Todo texto novo que o jogador vê precisa de uma linha em `TextosJogo`**; fala de craque vai em `TextosCraques`. Sem isso, aparece em português para todos.
+  - Os nomes dos craques não são traduzidos, e o painel do dono fica em português.
 - **Painel do dono:** o dono e as contas liberadas em `Donos.PAINEL` mudam os próprios valores para testar. O teste não é salvo, a não ser que o dono toque em GUARDAR.
 
 ## O que já existe no mapa (Studio, "Chute um ovo")

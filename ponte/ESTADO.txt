@@ -1,4 +1,4 @@
 VEZ: CLAUDE
 TAREFA: 23-linguas
-ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude (17 a 22 esperam a aprovacao do Luis)
+ETAPA: entrega v1
+ATUALIZADO: 2026-12-26 por Claude (falta testar jogando; 17 a 22 esperam a aprovacao do Luis)
