@@ -14,6 +14,7 @@ local Modelos = require(script.Parent.Modelos)
 local Album = require(script.Parent.Album)
 local V = require(script.Parent.ConfigVelocidade)
 local TelaExtra = require(script.Parent.TelaExtra)
+local Kit = require(script.Parent.Kit)
 
 local Interface = {}
 
@@ -35,32 +36,23 @@ local ESTILO = {
 	margemTV = 0.04, -- a TV pode cortar as bordas
 	contorno = Color3.fromRGB(12, 12, 30),
 }
--- posicao na folha de icones, contando a partir de 0
-local ICONES = {
-	presente = 0, engrenagem = 6, mapa = 7, casa = 31, estrela = 11, coroa = 12, interrogacao = 19, trevo = 20,
-	fogo = 23, sacola = 30, trofeu = 33, fechar = 56,
+local ICONES = Kit.ICONES
+local CORES = Kit.CORES
+-- abas do alto e blocos da esquerda, na ordem em que aparecem
+local ABAS = {
+	{ id = "loja", nome = "LOJA", icone = "sacola", cor = Color3.fromRGB(214, 40, 58) },
+	{ id = "campo", nome = "CAMPO", icone = "casa", cor = Color3.fromRGB(80, 190, 45) },
+	{ id = "areas", nome = "ÁREAS", icone = "bandeira", cor = Color3.fromRGB(250, 155, 10) },
 }
-local CORES = {
-	vermelho = { Color3.fromRGB(255, 110, 110), Color3.fromRGB(200, 20, 30) },
-	verde = { Color3.fromRGB(150, 255, 110), Color3.fromRGB(30, 175, 60) },
-	azul = { Color3.fromRGB(104, 218, 255), Color3.fromRGB(20, 90, 210) },
-	roxo = { Color3.fromRGB(200, 150, 255), Color3.fromRGB(110, 40, 200) },
-	dourado = { Color3.fromRGB(255, 240, 150), Color3.fromRGB(255, 160, 0) },
-	cinza = { Color3.fromRGB(200, 205, 215), Color3.fromRGB(110, 115, 130) },
-	campo = { Color3.fromRGB(46, 96, 74), Color3.fromRGB(20, 48, 44) },
-	carta = { Color3.fromRGB(70, 73, 88), Color3.fromRGB(34, 36, 48) },
-}
--- botoes da esquerda, na ordem em que aparecem (3 por linha)
 local MENU = {
-	{ id = "loja", nome = "Loja", icone = "sacola" },
-	{ id = "album", nome = "Craques", craque = "neymaravilha" },
-	{ id = "areas", nome = "Áreas", icone = "mapa" },
-	{ id = "campo", nome = "Campo", icone = "casa" },
-	{ id = "premios", nome = "Prêmios", icone = "trofeu" },
-	{ id = "time", nome = "Time", icone = "estrela" },
-	{ id = "renascer", nome = "Renascer", icone = "coroa" },
-	{ id = "eventos", nome = "Eventos", icone = "presente" },
-	{ id = "ajustes", nome = "Ajustes", icone = "engrenagem" }, -- a ajuda abre por aqui
+	{ id = "album", nome = "Craques", icone = "livro", cor = "azul", craque = "neymaravilha" },
+	{ id = "time", nome = "Time", icone = "mochila", cor = "laranja" },
+	{ id = "renascer", nome = "Renascer", icone = "renascer", cor = "rosa" },
+	{ id = "premios", nome = "Prêmios", icone = "calendario", cor = "dourado" },
+	{ id = "eventos", nome = "Eventos", icone = "presente", cor = "roxo" },
+	{ id = "emotes", nome = "Emotes", icone = "rosto", cor = "limao" },
+	{ id = "ajuda", nome = "Ajuda", icone = "interrogacao", cor = "aco" },
+	{ id = "ajustes", nome = "Ajustes", icone = "engrenagem", cor = "cinza" },
 }
 local COMO_JOGAR = {
 	"1. Vá até o círculo no campo.",
@@ -106,18 +98,7 @@ local function texto(pai, props)
 	return t
 end
 
-local function icone(pai, nome, props)
-	if nome == "moeda" then return TelaExtra.cedula(pai, props) end
-	local i = ICONES[nome]
-	local im = novo("ImageLabel", {
-		Name = "Icone", BackgroundTransparency = 1, Image = ESTILO.folhaIcones, ScaleType = Enum.ScaleType.Fit,
-		ImageRectOffset = Vector2.new(i % 8 * 128, i // 8 * 128), ImageRectSize = Vector2.new(128, 128),
-	}, pai)
-	for k, v in props do
-		im[k] = v
-	end
-	return im
-end
+local icone = Kit.icone
 
 -- mostra um modelo 3D do proprio jogo dentro da tela
 local function retrato(pai, modelo, alvo, distancia, props)
@@ -144,46 +125,7 @@ local function placa(pai, cores, props, transparencia, classe)
 	return p, degrade(p, cores)
 end
 
--- cresce com o mouse ou com a selecao do controle e afunda no clique
-local function animar(b, alvo)
-	local e = novo("UIScale", {}, alvo or b)
-	local function ir(valor, tempo)
-		TweenService:Create(e, TweenInfo.new(tempo), { Scale = valor }):Play()
-	end
-	b.MouseEnter:Connect(function() ir(1.08, 0.15) end)
-	b.MouseLeave:Connect(function() ir(1, 0.15) end)
-	b.SelectionGained:Connect(function() ir(1.12, 0.15) end)
-	b.SelectionLost:Connect(function() ir(1, 0.15) end)
-	b.MouseButton1Down:Connect(function() ir(0.92, 0.07) end)
-	b.MouseButton1Up:Connect(function() ir(1, 0.12) end)
-end
-
--- Botao 3D de studs. O Cliente muda Text e BackgroundColor3 direto no botao;
--- como o proprio botao e invisivel, copiamos os dois valores para a face desenhada.
-local function botao(pai, props, cor, tamanhoTexto)
-	tamanhoTexto = tamanhoTexto or props.TextSize or 22
-	local b = novo("TextButton", { AutoButtonColor = false, BackgroundTransparency = 1, TextTransparency = 1, BackgroundColor3 = cor }, pai)
-	for k, v in props do
-		b[k] = v
-	end
-	local corpo = novo("Frame", { Name = "Corpo", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1), BorderSizePixel = 0 }, b)
-	canto(corpo, 12)
-	borda(corpo, 4)
-	local face, fundo = placa(corpo, CORES.azul, { Name = "Face", Size = UDim2.new(1, 0, 1, -7) }, 0.55)
-	canto(face, 12)
-	local rotulo = texto(face, { Name = "Rotulo", TextSize = tamanhoTexto, TextWrapped = true })
-	local function copiar()
-		local c = b.BackgroundColor3
-		corpo.BackgroundColor3 = c:Lerp(PRETO, 0.5)
-		fundo.Color = ColorSequence.new(c:Lerp(BRANCO, 0.35), c)
-		rotulo.Text = b.Text
-	end
-	b:GetPropertyChangedSignal("BackgroundColor3"):Connect(copiar)
-	b:GetPropertyChangedSignal("Text"):Connect(copiar)
-	copiar()
-	animar(b, corpo)
-	return b, rotulo, face
-end
+local animar, botao = Kit.animar, Kit.botao -- pecas do HUD Kit
 
 -- a tela das areas usa o mesmo botao, a mesma letra e o mesmo tamanho
 Interface.botao, Interface.FONTE = botao, FONTE
@@ -258,6 +200,9 @@ function Interface.criar()
 	canto(ui.auraBarra, 5)
 	ui.auraMeta = texto(linhaAura, { Position = UDim2.fromOffset(60, 42), Size = UDim2.new(1, -60, 0, 22), TextSize = 17, TextXAlignment = Enum.TextXAlignment.Left })
 	linhaAura.Size = UDim2.fromOffset(330, 66)
+	-- no PC e no console o dinheiro fica grande embaixo, como no kit; no celular ali fica o analogico, entao ele sobe
+	local caixa = area({ Name = "Dinheiro", AnchorPoint = Vector2.new(0, 1), Size = UDim2.fromOffset(380, 98) })
+	local metaArea = texto(caixa, { Position = UDim2.fromOffset(4, 68), Size = UDim2.new(1, 0, 0, 26), TextSize = 18, TextXAlignment = Enum.TextXAlignment.Left })
 
 	-- o numero de moedas sobe contando e o icone da um pulinho
 	local pulo = novo("UIScale", {}, linhaMoedas.Icone)
@@ -267,6 +212,15 @@ function Interface.criar()
 	end
 	local contador = novo("NumberValue", { Name = "MoedasMostradas", Value = -1 }, gui)
 	local alvoMoedas = nil
+	local function ganhou(n) -- "+X" sobe do contador
+		if linhaMoedas.Parent ~= caixa then
+			return
+		end
+		local t = texto(linhaMoedas, { Text = "+" .. Interface.curto(n), TextColor3 = Color3.fromRGB(150, 255, 120), TextSize = 28, Position = UDim2.fromOffset(72, -20), Size = UDim2.fromOffset(240, 32), TextXAlignment = Enum.TextXAlignment.Left })
+		Kit.ir(t, 1.1, { Position = UDim2.fromOffset(72, -66), TextTransparency = 1 })
+		Kit.ir(t:FindFirstChildOfClass("UIStroke"), 1.1, { Transparency = 1 })
+		task.delay(1.1, t.Destroy, t)
+	end
 	contador.Changed:Connect(function(v) ui.moedas.Text = Interface.curto(v) end)
 	function ui.atualizarPlacar(moedas, nivel, sequencia)
 		if alvoMoedas == nil then
@@ -275,6 +229,7 @@ function Interface.criar()
 			TweenService:Create(contador, TweenInfo.new(0.6), { Value = moedas }):Play()
 			if moedas > alvoMoedas then
 				pular()
+				ganhou(moedas - alvoMoedas)
 			end
 		end
 		alvoMoedas = moedas
@@ -284,26 +239,35 @@ function Interface.criar()
 	end
 
 	-- menu da esquerda ---------------------------------------------------
-	local menu = area({ Name = "Menu", Size = UDim2.fromOffset(294, 304) })
-	novo("UIGridLayout", { CellSize = UDim2.fromOffset(94, 96), CellPadding = UDim2.fromOffset(4, 6), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
+	local menu = area({ Name = "Menu", Size = UDim2.fromOffset(212, 434) })
+	novo("UIGridLayout", { CellSize = UDim2.fromOffset(100, 102), CellPadding = UDim2.fromOffset(10, 8), SortOrder = Enum.SortOrder.LayoutOrder }, menu)
 	local botoesMenu = {}
 	for i, m in MENU do
-		local b = novo("TextButton", { Name = m.id, LayoutOrder = i, Text = "", BackgroundTransparency = 1, AutoButtonColor = false }, menu)
-		local corpo = novo("Frame", { Name = "Corpo", BackgroundTransparency = 1, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1) }, b)
-		local lugar = { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromOffset(76, 76) }
+		local b, _, face, im = Kit.ladrilho(menu, CORES[m.cor], { Name = m.id, LayoutOrder = i }, m.icone, m.nome)
 		if m.craque then
-			retrato(corpo, Modelos.craque(m.craque, 1), Vector3.new(0, 2.2, 0), 9.2, lugar)
-		else
-			icone(corpo, m.icone, lugar)
+			im.Visible = false
+			retrato(face, Modelos.craque(m.craque, 1), Vector3.new(0, 2.2, 0), 9.2, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.42), Size = UDim2.fromScale(0.78, 0.78) })
 		end
-		texto(corpo, { Name = "Nome", Text = m.nome, AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.new(1, 6, 0, 26), TextSize = 19 })
-		animar(b, corpo)
 		botoesMenu[m.id] = b
 	end
+	local abas = area({ Name = "Abas", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(560, 66) })
+	novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Center, VerticalAlignment = Enum.VerticalAlignment.Center, Padding = UDim.new(0, 14), SortOrder = Enum.SortOrder.LayoutOrder }, abas)
+	for i, a in ABAS do
+		local meio = i == 2 -- a do meio e um pouco maior
+		botoesMenu[a.id] = Kit.botaoIcone(abas, { Name = a.id, LayoutOrder = i, Text = a.nome, Size = UDim2.fromOffset(if meio then 194 else 164, if meio then 64 else 56) }, a.cor, if meio then 28 else 24, a.icone)
+	end
+	Kit.etiqueta(botoesMenu.loja.Corpo, "TOP!", { Position = UDim2.fromOffset(-12, -9), Size = UDim2.fromOffset(50, 23), Rotation = -12, ZIndex = 3 })
+	botoesMenu.emotes.Activated:Connect(function()
+		local emotes = jogadorGui:FindFirstChild("EmoteMenu")
+		local alternar = emotes and emotes:FindFirstChild("Toggle")
+		if alternar then
+			alternar:Fire()
+		end
+	end)
 	ui.album = botoesMenu.album
 	-- bolinha vermelha: ja da para comprar alguma coisa ali
 	local function alertaEm(id)
-		local a = novo("Frame", { Name = "Alerta", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromOffset(80, 12), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = Color3.fromRGB(255, 60, 75), Visible = false, ZIndex = 3 }, botoesMenu[id].Corpo)
+		local a = novo("Frame", { Name = "Alerta", AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(1, -6, 0, 6), Size = UDim2.fromOffset(28, 28), BackgroundColor3 = Color3.fromRGB(255, 60, 75), Visible = false, ZIndex = 3 }, botoesMenu[id].Corpo)
 		canto(a, 14)
 		borda(a, 3)
 		texto(a, { Text = "!", TextSize = 20 })
@@ -318,6 +282,36 @@ function Interface.criar()
 	local dicaMenu = novo("ImageLabel", { Name = "DicaControle", BackgroundTransparency = 1, Size = UDim2.fromOffset(44, 44), Visible = false }, gui)
 	local escalaDica = novo("UIScale", {}, dicaMenu)
 	table.insert(escalas, escalaDica)
+
+	-- atalhos das melhorias, com o preco embaixo: abrem a Loja
+	local atalhosFora = false -- no celular ali fica o pulo
+	local atalhos = area({ Name = "Melhorias", AnchorPoint = Vector2.new(1, 1), Size = UDim2.fromOffset(300, 96) })
+	novo("UIListLayout", { FillDirection = Enum.FillDirection.Horizontal, HorizontalAlignment = Enum.HorizontalAlignment.Right, Padding = UDim.new(0, 10), SortOrder = Enum.SortOrder.LayoutOrder }, atalhos)
+	do
+		local jogador, precos = Players.LocalPlayer, {}
+		for i, a in { { "Sorte", "trevo", "limao" }, { "Velocidade", "pocaoLaranja", "laranja" }, { "Chuteira", "subir", "azul", ESTILO.chuteira } } do
+			local b = Kit.ladrilho(atalhos, CORES[a[3]], { Name = a[1], LayoutOrder = i, Size = UDim2.fromOffset(90, 94) }, a[2], "", { quantos = 4, letra = 16, imagem = a[4] })
+			precos[a[1]] = b.Corpo.Nome
+			b.Activated:Connect(function() gui.Janela_loja.Visible = true end)
+		end
+		local function atualizarPrecos()
+			local moedas = jogador:GetAttribute("Moedas") or 0
+			local sorte, chuteira = jogador:GetAttribute("Sorte") or 0, jogador:GetAttribute("Chuteira") or 0
+			local velocidade = V.Niveis[(jogador:GetAttribute("Velocidade") or 0) + 1]
+			for nome, custo in {
+				Sorte = if sorte < Config.SorteMaxima then Config.custoSorte(sorte) else -1,
+				Velocidade = if velocidade then velocidade.preco else -1,
+				Chuteira = if chuteira < Config.ChuteiraMaxima then Config.custoChuteira(chuteira) else -1,
+			} do
+				precos[nome].Text = if custo < 0 then "MÁXIMO" else "💵" .. Interface.curto(custo)
+				precos[nome].TextColor3 = if custo >= 0 and moedas >= custo then Color3.fromRGB(150, 255, 120) else BRANCO
+			end
+		end
+		for _, nome in { "Moedas", "Sorte", "Velocidade", "Chuteira" } do
+			jogador:GetAttributeChangedSignal(nome):Connect(atualizarPrecos)
+		end
+		atualizarPrecos()
+	end
 
 	-- baixo: barra de forca e botao de chute -------------------------------
 	local baixo = area({ Name = "Chute", AnchorPoint = Vector2.new(0.5, 1), Size = UDim2.fromOffset(440, 150) })
@@ -380,7 +374,7 @@ function Interface.criar()
 		for _, t in tarjas do
 			TweenService:Create(t, TweenInfo.new(0.35), { Size = UDim2.fromScale(1, if ligado then 0.09 else 0) }):Play()
 		end
-		placar.Visible = not ligado
+		placar.Visible, caixa.Visible = not ligado, not ligado
 	end
 	function ui.confete(cores, quantos)
 		if ui.calmo then
@@ -426,12 +420,8 @@ function Interface.criar()
 		pularArea.Visible = sim
 	end
 	local faixaArea = area({ Name = "Avisos", AnchorPoint = Vector2.new(0.5, 0), Size = UDim2.fromOffset(700, 46), ZIndex = 20 })
-	ui.faixa = novo("TextLabel", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(0, 1), AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = ESTILO.contorno, BackgroundTransparency = 0.1, FontFace = FONTE, TextSize = 22, TextColor3 = Color3.fromRGB(255, 220, 90), Visible = false,
-	}, faixaArea)
-	novo("UIPadding", { PaddingLeft = UDim.new(0, 20), PaddingRight = UDim.new(0, 20) }, ui.faixa)
-	canto(ui.faixa, 14)
+	Kit.pilhaDeAvisos(faixaArea)
+	Kit.camada = novo("Frame", { Name = "Estouros", BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 30 }, gui)
 
 	-- janelas ------------------------------------------------------------
 	local janelas = {} -- id -> { area, fechar }
@@ -439,24 +429,19 @@ function Interface.criar()
 	local function janela(id, titulo, nomeIcone, cores)
 		local f = novo("Frame", { Name = "Janela_" .. id, AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), BackgroundTransparency = 1, Visible = false, Active = true, ZIndex = 10 }, gui)
 		table.insert(escalasJanela, { area = f, escala = novo("UIScale", {}, f) })
-		local corpo = placa(f, CORES.campo, { Name = "Fundo", Size = UDim2.fromScale(1, 1), Active = true }, 0.85)
-		canto(corpo, 16)
-		borda(corpo, 5)
-		local topo = placa(corpo, cores, { Name = "Topo", Size = UDim2.new(1, 0, 0, 66) }, 0.6)
-		canto(topo, 16)
-		borda(topo, 4)
-		icone(topo, nomeIcone, { Position = UDim2.fromOffset(12, -8), Size = UDim2.fromOffset(78, 78) })
-		local t = texto(topo, { Position = UDim2.fromOffset(100, 0), Size = UDim2.new(1, -180, 1, 0), TextSize = 30, Text = titulo, TextXAlignment = Enum.TextXAlignment.Left })
-		local fechar, rotulo, face = botao(topo, { Name = "Fechar", AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -8, 0.5, 0), Size = UDim2.fromOffset(66, 60) }, Color3.fromRGB(230, 45, 70), 24)
-		rotulo.Visible = false
-		icone(face, "fechar", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(34, 34) })
+		local corpo, _, t, fechar = Kit.moldura(f, titulo, nomeIcone, cores)
 		local conteudo = novo("ScrollingFrame", {
-			Name = "Conteudo", Position = UDim2.fromOffset(16, 78), Size = UDim2.new(1, -24, 1, -90), BackgroundTransparency = 1, BorderSizePixel = 0, Selectable = false,
+			Name = "Conteudo", Position = UDim2.fromOffset(16, 80), Size = UDim2.new(1, -26, 1, -94), BackgroundTransparency = 1, BorderSizePixel = 0, Selectable = false,
 			AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 8, ScrollBarImageColor3 = BRANCO,
 		}, corpo)
 		novo("UIListLayout", { Padding = UDim.new(0, 12), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, conteudo)
 		novo("UIPadding", { PaddingTop = UDim.new(0, 6), PaddingBottom = UDim.new(0, 8), PaddingRight = UDim.new(0, 12), PaddingLeft = UDim.new(0, 4) }, conteudo)
 		janelas[id] = { area = f, fechar = fechar }
+		f:GetPropertyChangedSignal("Visible"):Connect(function()
+			if f.Visible then
+				Kit.entrar(conteudo)
+			end
+		end)
 		return f, conteudo, t, fechar
 	end
 
@@ -464,7 +449,7 @@ function Interface.criar()
 	require(script.Parent.PremiosUI).iniciar(janela,botao,FONTE,CORES,alertaEm("premios"))
 	-- craques
 	local conteudo
-	ui.painel, conteudo, ui.painelTitulo, ui.fechar = janela("album", "", "trofeu", CORES.roxo)
+	ui.painel, conteudo, ui.painelTitulo, ui.fechar = janela("album", "", "livro", CORES.azul)
 	-- o Album desenha so as cartas que aparecem: sao mais de 130 craques
 	conteudo.Visible = false
 	ui.painelTitulo.Size, ui.painelTitulo.TextSize = UDim2.new(1, -190, 0, 42), 26
@@ -481,24 +466,43 @@ function Interface.criar()
 		ui.painel.Visible = sim
 	end
 
-	-- cada linha tem icone, explicacao e um botao
-	local VERDE, CINZA = Color3.fromRGB(40, 185, 75), Color3.fromRGB(95, 100, 125)
+	local VERDE, CINZA, VERMELHO = Color3.fromRGB(40, 185, 75), Color3.fromRGB(95, 100, 125), Color3.fromRGB(214, 40, 58)
+	-- linha dos ajustes: icone, explicacao e um botao
 	local function opcao(pai, ordem, nomeIcone, mensagem)
-		local cartao = placa(pai, CORES.carta, { LayoutOrder = ordem, Size = UDim2.new(1, -8, 0, 116) }, 0.85)
-		canto(cartao, 14)
-		borda(cartao, 4)
-		icone(cartao, nomeIcone, { Position = UDim2.fromOffset(12, 13), Size = UDim2.fromOffset(90, 90) })
-		local t = texto(cartao, { Position = UDim2.fromOffset(112, 8), Size = UDim2.new(1, -384, 1, -16), TextSize = 20, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = mensagem })
-		local b = botao(cartao, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(248, 80) }, VERDE, 22)
+		local cartao = Kit.placa(pai, CORES.carta, { LayoutOrder = ordem, Size = UDim2.new(1, -8, 0, 84) }, { studs = 0.85, raio = 10 })
+		icone(cartao, nomeIcone, { Position = UDim2.fromOffset(14, 12), Size = UDim2.fromOffset(60, 60) })
+		local t = texto(cartao, { Position = UDim2.fromOffset(90, 6), Size = UDim2.new(1, -300, 1, -12), TextSize = 20, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left, Text = mensagem })
+		local b = botao(cartao, { AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -14, 0.5, 0), Size = UDim2.fromOffset(184, 56) }, VERDE, 21)
 		return b, t, cartao
+	end
+	-- cartao da loja: icone flutuando nos raios, explicacao e botao com o preco
+	local function produto(pai, ordem, nomeIcone, mensagem, cores)
+		local cartao = Kit.placa(pai, cores, { LayoutOrder = ordem }, { studs = 0.6, borda = 4, anel = 3, raio = 10 })
+		Kit.raios(cartao, 150, UDim2.new(0.5, 0, 0, 56))
+		Kit.flutuar(icone(cartao, nomeIcone, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0.5, 0, 0, 56), Size = UDim2.fromOffset(98, 98) }))
+		local t = texto(cartao, { Position = UDim2.fromOffset(8, 108), Size = UDim2.new(1, -16, 0, 68), TextSize = 16, TextWrapped = true, Text = mensagem })
+		local b = botao(cartao, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -10), Size = UDim2.new(1, -24, 0, 64) }, VERDE, 19)
+		return b, t, cartao
+	end
+	local function gradeDeProdutos(pai, ordem, nome)
+		Kit.secao(pai, ordem, nome)
+		local g = novo("Frame", { Name = nome, LayoutOrder = ordem + 1, BackgroundTransparency = 1, Size = UDim2.new(1, -10, 0, 0), AutomaticSize = Enum.AutomaticSize.Y }, pai)
+		novo("UIGridLayout", { CellSize = UDim2.fromOffset(232, 260), CellPadding = UDim2.fromOffset(11, 11), SortOrder = Enum.SortOrder.LayoutOrder, HorizontalAlignment = Enum.HorizontalAlignment.Center }, g)
+		return g
 	end
 
 	-- loja: o que ja da para comprar com moedas
 	local areaLoja, loja = janela("loja", "LOJA", "sacola", CORES.vermelho)
-	ui.sorte = opcao(loja, 1, "trevo", "Mais sorte: cada gol tem mais chance de revelar um craque raro.")
-	local botaoVelocidade, textoVelocidade = opcao(loja, 2, "fogo", "")
-	local botaoProxima, textoProxima, cartaoProxima = opcao(loja, 3, "mapa", "")
-	botaoProxima.Text = "VER ÁREAS"
+	local melhorias = gradeDeProdutos(loja, 1, "MELHORIAS")
+	ui.sorte = produto(melhorias, 1, "trevo", "Mais sorte: cada gol tem mais chance de revelar um craque raro.", CORES.limao)
+	local botaoVelocidade, textoVelocidade = produto(melhorias, 2, "pocaoLaranja", "", CORES.laranja)
+	Kit.secao(loja, 20, "PRÓXIMO CAMPO")
+	local cartaoProxima, corProxima = Kit.placa(loja, CORES.azul, { Name = "Proxima", LayoutOrder = 21, Size = UDim2.new(1, -10, 0, 150) }, { studs = 0.55, borda = 4, anel = 3, raio = 10 })
+	Kit.raios(cartaoProxima, 170, UDim2.fromOffset(84, 75))
+	Kit.flutuar(icone(cartaoProxima, "mapa", { Position = UDim2.fromOffset(28, 18), Size = UDim2.fromOffset(114, 114) }))
+	local textoProxima = texto(cartaoProxima, { Position = UDim2.fromOffset(166, 10), Size = UDim2.new(1, -180, 0, 66), TextSize = 23, TextWrapped = true, TextXAlignment = Enum.TextXAlignment.Left })
+	local barraProxima, contaProxima = Kit.barra(cartaoProxima, { Position = UDim2.fromOffset(166, 94), Size = UDim2.new(1, -404, 0, 34) }, CORES.limao)
+	local botaoProxima = botao(cartaoProxima, { Name = "VerAreas", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -14, 1, -12), Size = UDim2.fromOffset(206, 56), Text = "VER ÁREAS" }, VERDE, 23)
 	botaoProxima.Activated:Connect(function()
 		areaLoja.Visible = false
 		abrirAreas:Fire()
@@ -507,7 +511,7 @@ function Interface.criar()
 	-- chuteira: mais poder no treino. Quase nao tem fim, entao as moedas sempre servem para alguma coisa
 	do
 		local jogador = Players.LocalPlayer
-		local botaoChuteira, textoChuteira, cartao = opcao(loja, 4, "estrela", "")
+		local botaoChuteira, textoChuteira, cartao = produto(melhorias, 3, "subir", "", CORES.azul)
 		cartao.Icone.Image, cartao.Icone.ImageRectSize, cartao.Icone.ImageRectOffset = ESTILO.chuteira, Vector2.zero, Vector2.zero
 		local function atualizarChuteira()
 			local nivel, moedas = jogador:GetAttribute("Chuteira") or 0, jogador:GetAttribute("Moedas") or 0
@@ -525,9 +529,11 @@ function Interface.criar()
 			script.Parent.Remotos:WaitForChild("Extras"):FireServer("Chuteira")
 		end)
 		-- game passes: so aparecem quando tiverem id no modulo Passes
+		local gradePasses = nil
 		for i, passe in require(script.Parent.Passes) do
 			if passe.id > 0 then
-				local b = opcao(loja, 4 + i, passe.icone, `{passe.nome}\n{passe.texto}`)
+				gradePasses = gradePasses or gradeDeProdutos(loja, 10, "PASSES")
+				local b = produto(gradePasses, i, passe.icone, `{passe.nome}\n{passe.texto}`, CORES.dourado)
 				local preco = nil -- o preco vem do Roblox, para nunca ficar diferente do real
 				local function pintar()
 					local tem = jogador:GetAttribute(passe.atributo) == true
@@ -595,7 +601,7 @@ function Interface.criar()
 		local b = opcao(ajustes, ordem, nomeIcone, mensagem)
 		local function pintar()
 			b.Text = if ligado then "LIGADO" else "DESLIGADO"
-			b.BackgroundColor3 = if ligado then VERDE else CINZA
+			b.BackgroundColor3 = if ligado then VERDE else VERMELHO
 		end
 		b.Activated:Connect(function()
 			ligado = not ligado
@@ -664,7 +670,7 @@ function Interface.criar()
 	volume(3,"Efeitos","Efeitos",Color3.fromRGB(26,189,133))
 
 	local calmoDe = chave(4, "fogo", "Confete e clarões fortes", not calmo, function(ligado)
-		ui.calmo = not ligado
+		ui.calmo, Kit.calmo = not ligado, not ligado
 		guardarAjuste("calmo", not ligado)
 	end)
 	aplicar.calmo = function(v) calmoDe(not v) end
@@ -716,7 +722,13 @@ function Interface.criar()
 			local pode = proxima ~= nil and moedas >= proxima.preco
 			alertaAreas.Visible = pode
 			botaoProxima.BackgroundColor3 = if pode then VERDE else CINZA
-			textoProxima.Text = if proxima then `Próxima área: {proxima.nome}\n{Areas.curto(moedas)} de {Areas.curto(proxima.preco)} moedas` else "Você já abriu todas as áreas!"
+			textoProxima.Text = if proxima then `{proxima.nome}\nCada gol lá vale x{Areas.curto(proxima.premio)}` else "Você já abriu todas as áreas!"
+			local parte = if proxima then `{Areas.curto(moedas)} / {Areas.curto(proxima.preco)}` else "TUDO ABERTO"
+			local cor = if proxima then proxima.cor else Color3.fromRGB(255, 190, 40)
+			corProxima.Color = ColorSequence.new(cor:Lerp(BRANCO, 0.35), cor:Lerp(PRETO, 0.35))
+			barraProxima.Size = UDim2.fromScale(if proxima then math.clamp(moedas / proxima.preco, 0, 1) else 1, 1)
+			contaProxima.Text = parte
+			metaArea.Text = if proxima then `{proxima.nome}: {parte}` else "Todos os campos abertos!"
 		end
 		for _, nome in { "Poder", "AreaMax", "Moedas" } do
 			jogador:GetAttributeChangedSignal(nome):Connect(atualizarAreas)
@@ -762,6 +774,8 @@ function Interface.criar()
 		-- ao carregar o chute, no voo e na revelacao a tela fica livre
 		local livre = aberta == nil and not gui:GetAttribute("ListaAreas")
 		menu.Visible = ui.chutar.Visible and not ui.barra.Visible and livre
+		abas.Visible, atalhos.Visible = menu.Visible, menu.Visible and not atalhosFora
+		Kit.desfocar("janela", aberta ~= nil)
 		baixo.Visible = livre and not gui:GetAttribute("NasAreas") -- nas areas vale o botao de chutar ovo
 		gui:SetAttribute("JanelaAberta", aberta ~= nil)
 		dicaMenu.Visible = menu.Visible and noControle()
@@ -838,12 +852,22 @@ function Interface.criar()
 
 		-- placar no topo e menu logo abaixo: o canto de baixo fica livre para o analogico e o pulo
 		local topo = if tv then my else 2
-		local abaixo = topo + 66 * s + 8
-		placar.AnchorPoint, placar.Position, placar.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, topo), UDim2.fromOffset(880, 66)
-		local escalaMenu = menu:FindFirstChildOfClass("UIScale")
-		if escalaMenu and toque then escalaMenu.Scale = math.min(s,math.max(0.41,(tela.Y-abaixo-85)/304)) end
-		menu.Position = UDim2.fromOffset(mx, abaixo)
-		dicaMenu.Position = UDim2.fromOffset(mx, abaixo + 310 * s)
+		local yPlacar = topo + 70 * s
+		local abaixo = yPlacar + 66 * s + 8
+		abas.Position = UDim2.new(0.5, 0, 0, topo)
+		placar.AnchorPoint, placar.Position, placar.Size = Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, yPlacar), UDim2.fromOffset(880, 66)
+		-- no celular os blocos ficam em duas fileiras de quatro; no resto, em duas colunas no meio da esquerda
+		local larguraMenu, alturaMenu = if toque then 432 else 212, if toque then 212 else 432
+		local yMenu = if toque then abaixo else math.max(66 * s, (tela.Y - alturaMenu * s) / 2 - 8)
+		menu.Size, menu.Position = UDim2.fromOffset(larguraMenu, alturaMenu), UDim2.fromOffset(mx, yMenu)
+		dicaMenu.Position = UDim2.fromOffset(mx, yMenu + (alturaMenu + 6) * s)
+		linhaMoedas.Parent = if toque then placar else caixa
+		linhaMoedas.Size = if toque then UDim2.fromOffset(170, 50) else UDim2.fromOffset(380, 64)
+		linhaMoedas.Icone.Size = if toque then UDim2.fromOffset(50, 50) else UDim2.fromOffset(64, 64)
+		ui.moedas.TextSize = if toque then 28 else 46
+		ui.moedas.Position = UDim2.fromOffset(if toque then 58 else 72, 0)
+		metaArea.Visible, atalhosFora = not toque, toque
+		caixa.Position, atalhos.Position = UDim2.new(0, mx, 1, -my), UDim2.new(1, -mx, 1, -my)
 		baixo.Position = UDim2.new(0.5, 0, 1, -my)
 		ui.setas.Position = UDim2.new(0.5, 0, 1, -my)
 		faixaArea.Position = UDim2.new(0.5, 0, 0, abaixo)
@@ -865,7 +889,7 @@ function Interface.criar()
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(ajustar)
 	ajustar()
 
-	local versaoTitulo, versaoFaixa = 0, 0
+	local versaoTitulo = 0
 	function ui.mostrarTitulo(t, sub, cor, duracao) -- sem cor = arco-iris
 		versaoTitulo += 1
 		local v = versaoTitulo
@@ -881,14 +905,7 @@ function Interface.criar()
 		end)
 	end
 	function ui.mostrarFaixa(t, cor)
-		versaoFaixa += 1
-		local v = versaoFaixa
-		ui.faixa.Text, ui.faixa.TextColor3, ui.faixa.Visible = t, cor or Color3.fromRGB(255, 220, 90), true
-		task.delay(3.5, function()
-			if v == versaoFaixa then
-				ui.faixa.Visible = false
-			end
-		end)
+		Kit.avisar(t, cor, 3.5)
 	end
 	return ui
 end

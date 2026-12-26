@@ -12,6 +12,7 @@ local contexto = pasta:WaitForChild("ContextoAreas")
 local acaoTreinar = contexto:WaitForChild("Treinar")
 local Efeitos = require(game:GetService("ReplicatedStorage"):WaitForChild("ChuteDeAura"):WaitForChild("Efeitos"))
 local Interface = require(game:GetService("ReplicatedStorage").ChuteDeAura:WaitForChild("Interface")) -- letra, botao e tamanho iguais aos da tela principal
+local Kit = require(game:GetService("ReplicatedStorage").ChuteDeAura:WaitForChild("Kit"))
 local jogador = Players.LocalPlayer
 local mapa = workspace:WaitForChild("ChuteDeAuraAreas")
 
@@ -121,44 +122,37 @@ local aviso = novo("TextLabel", { AnchorPoint = Vector2.new(0.5, 0), Position = 
 canto(aviso, 25)
 traco(aviso, OURO, 3)
 novo("UIPadding", { PaddingLeft = UDim.new(0, 26), PaddingRight = UDim.new(0, 26) }, aviso)
-local versaoAviso = 0
-local function avisar(t, tempo)
-	versaoAviso += 1
-	local v = versaoAviso
-	aviso.Text, aviso.Visible = t, true
-	task.delay(tempo or 3, function()
-		if v == versaoAviso then
-			aviso.Visible = false
-		end
-	end)
+local function avisar(t, tempo) -- os avisos do jogo todo dividem a mesma pilha
+	Kit.avisar(t, OURO, tempo)
 end
 
 -- painel de areas --------------------------------------------------
 local painelBloco = bloco(Vector2.new(0.5, 0.5), UDim2.fromOffset(620, 640), function() return UDim2.fromScale(0.5, 0.5) end)
 painelBloco.Visible, painelBloco.ZIndex = false, 10
-local painel = novo("Frame", { Active = true, Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(74, 58, 160) }, painelBloco)
-canto(painel, 26)
-brilho(painel)
-traco(painel, ESCURO, 6)
-texto(painel, { Position = UDim2.fromOffset(26, 14), Size = UDim2.fromOffset(420, 46), Text = "ESCOLHA O CAMPO", TextSize = 36, FontFace = IMPACTO, TextXAlignment = Enum.TextXAlignment.Left }, 4)
-local fechar = botao(painel, { Position = UDim2.fromOffset(546, 12), Size = UDim2.fromOffset(58, 50), Text = "X", TextSize = 30, FontFace = IMPACTO }, Color3.fromRGB(255, 65, 85))
-local linhas = {}
--- a lista rola quando a tela e baixa (celular)
-local lista = novo("ScrollingFrame", { Position = UDim2.fromOffset(0, 70), Size = UDim2.new(1, 0, 1, -80), BackgroundTransparency = 1, BorderSizePixel = 0, Selectable = false, CanvasSize = UDim2.fromOffset(0, #C.Areas * 79 + 6), ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 8 }, painel)
+local corpoPainel, _, _, fechar = Kit.moldura(painelBloco, "ÁREAS", "mapa", Kit.CORES.roxo)
+local linhas, cadeados = {}, {}
+local ICONES_AREA = { "trevo", "estrela", "cristal", "vulcao", "gema", "coroa" }
+local lista = novo("ScrollingFrame", { Position = UDim2.fromOffset(14, 80), Size = UDim2.new(1, -22, 1, -94), BackgroundTransparency = 1, BorderSizePixel = 0, Selectable = false, AutomaticCanvasSize = Enum.AutomaticSize.Y, CanvasSize = UDim2.new(), ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 8 }, corpoPainel)
+novo("UIListLayout", { Padding = UDim.new(0, 13), SortOrder = Enum.SortOrder.LayoutOrder }, lista)
+novo("UIPadding", { PaddingTop = UDim.new(0, 5), PaddingLeft = UDim.new(0, 5), PaddingBottom = UDim.new(0, 8) }, lista)
 for i, a in C.Areas do
-	local cor = a.cor
-	local f = novo("Frame", { Position = UDim2.fromOffset(22, 4 + (i - 1) * 79), Size = UDim2.fromOffset(576, 70), BackgroundColor3 = cor:Lerp(ESCURO, 0.5) }, lista)
-	canto(f, 16)
-	traco(f, cor, 3)
-	texto(f, { Position = UDim2.fromOffset(16, 6), Size = UDim2.fromOffset(360, 32), Text = `{a.icone} {a.nome}`, TextSize = 25, TextXAlignment = Enum.TextXAlignment.Left })
-	texto(f, { Position = UDim2.fromOffset(16, 38), Size = UDim2.fromOffset(360, 24), Text = `Gol x{C.curto(a.premio)}  •  Treino até x{Cadeiras.numero(select(2, Cadeiras.faixaDoCampo(i)))}  •  Goleiro {C.curto(a.goleiro)}`, TextSize = 16, TextColor3 = cor:Lerp(BRANCO, 0.5), TextXAlignment = Enum.TextXAlignment.Left })
-	local b = botao(f, { Position = UDim2.fromOffset(396, 8), Size = UDim2.fromOffset(166, 48), TextSize = 21 }, VERDE)
+	local cor, esquerda = a.cor, Enum.TextXAlignment.Left
+	local f = Kit.placa(lista, { cor:Lerp(BRANCO, 0.3), cor:Lerp(ESCURO, 0.45) }, { Name = "Area" .. i, LayoutOrder = i, Size = UDim2.new(1, -18, 0, 122) }, { studs = 0.55, borda = 4, anel = 3, raio = 10 })
+	Kit.icone(f, ICONES_AREA[i] or "estrela", { Position = UDim2.new(1, -310, 0, 0), Size = UDim2.fromOffset(120, 120), ImageTransparency = 0.5, Rotation = 10 })
+	texto(f, { Position = UDim2.fromOffset(16, 8), Size = UDim2.fromOffset(390, 36), Text = `{i}. {a.nome}`, TextSize = 27, TextXAlignment = esquerda }, 3.5)
+	texto(f, { Position = UDim2.fromOffset(16, 46), Size = UDim2.fromOffset(390, 24), Text = `Gol x{C.curto(a.premio)}  •  Treino até x{Cadeiras.numero(select(2, Cadeiras.faixaDoCampo(i)))}`, TextSize = 17, TextXAlignment = esquerda })
+	texto(f, { Position = UDim2.fromOffset(16, 74), Size = UDim2.fromOffset(390, 24), Text = `Goleiro {a.craque}: força {C.curto(a.goleiro)}`, TextSize = 16, TextXAlignment = esquerda })
+	cadeados[i] = Kit.icone(f, "cadeado", { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -70, 0, 4), Size = UDim2.fromOffset(60, 60) })
+	local b = botao(f, { Name = "Ir", AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -12, 1, -10), Size = UDim2.fromOffset(176, 48), TextSize = 21 }, VERDE)
 	b.Activated:Connect(function()
 		local max = jogador:GetAttribute("AreaMax") or 1
 		if i <= max then
 			if workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable then
-				remotos.Viajar:FireServer(i)
 				painelBloco.Visible = false
+				Kit.cortina(function()
+					remotos.Viajar:FireServer(i)
+					task.wait(0.35)
+				end)
 			end
 		elseif i == max + 1 then
 			remotos.Comprar:FireServer()
@@ -204,7 +198,10 @@ task.spawn(function()
 	abrir.Event:Connect(function() painelBloco.Visible = not painelBloco.Visible end)
 	campo.Event:Connect(function()
 		if workspace.CurrentCamera.CameraType ~= Enum.CameraType.Scriptable then
-			remotos.Viajar:FireServer(0)
+			Kit.cortina(function()
+				remotos.Viajar:FireServer(0)
+				task.wait(0.35)
+			end)
 		end
 	end)
 end)
@@ -295,6 +292,7 @@ local function atualizarTela()
 	metaBarra.BackgroundColor3 = if pode then VERDE else OURO
 	for i, b in linhas do
 		local a = C.Areas[i]
+		cadeados[i].Visible = i > max
 		if i <= max then
 			b.Text, b.BackgroundColor3 = "IR", Color3.fromRGB(30, 165, 255)
 		else
@@ -323,6 +321,10 @@ atualizarTela()
 atualizarPortoes()
 -- esconde o resto da tela enquanto a lista de campos esta aberta
 painelBloco:GetPropertyChangedSignal("Visible"):Connect(function()
+	Kit.desfocar("areas", painelBloco.Visible)
+	if painelBloco.Visible then
+		Kit.entrar(lista)
+	end
 	if telaPrincipal then
 		telaPrincipal:SetAttribute("ListaAreas", painelBloco.Visible or nil)
 	end

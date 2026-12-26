@@ -5,6 +5,7 @@ local Http = game:GetService("HttpService")
 local Config = require(script.Parent.Config)
 local Clube = require(script.Parent.Clube)
 local Modelos = require(script.Parent.Modelos)
+local Kit = require(script.Parent.Kit)
 local TimeUI = {}
 local rgb = Color3.fromRGB
 local AZUL,VERDE,ROXO,CINZA,VERMELHO = rgb(33,138,227),rgb(23,168,99),rgb(131,77,222),rgb(74,85,113),rgb(206,55,79)
@@ -18,10 +19,9 @@ local function criar(classe,pai,t)
 	return o
 end
 
-local function moldura(f,cor)
-	criar("UICorner",f,{CornerRadius=UDim.new(0,12)})
-	criar("UIStroke",f,{Color=cor,Thickness=2,Transparency=0.18})
-	criar("UIGradient",f,{Rotation=90,Color=ColorSequence.new(Color3.new(1,1,1),rgb(193,205,233))})
+local function moldura(f,cor) -- cartao do HUD Kit, puxado para a cor da edicao
+	local carta = Kit.CORES.carta
+	Kit.vestir(f,{carta[1]:Lerp(cor,0.4),carta[2]:Lerp(cor,0.12)})
 end
 
 -- Só instancia os retratos na página em exibição.
