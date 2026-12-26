@@ -121,14 +121,14 @@ local function pintar(id)
 		c.f.Visible, c.caixinha.Visible = false, false
 		return false
 	end
-	local direto = BoostsUI.oferta(tipo)
+	local direto, soma = BoostsUI.oferta(tipo)
 	local preco = BoostsUI.preco(nivel)
 	c.titulo.Text = `{tipo.nome} x{(direto or nivel).vezes}!`
 	c.resumo.Text = `{tipo.nome} x{nivel.vezes}\n` .. (if preco then `{preco} Robux` else "VER")
 	c.nivel.Text = `x{nivel.vezes}\n` .. (if preco then `{preco} Robux` else "COMPRAR")
 	c.direto.Visible = direto ~= nil
 	if direto then
-		c.direto.Text = `x{direto.vezes} DIRETO\n{BoostsUI.preco(direto)} Robux`
+		c.direto.Text = `x{direto.vezes} DIRETO\nde {soma} por {BoostsUI.preco(direto)} Robux`
 	end
 	if c.grande then
 		c.nivel.Size = UDim2.fromOffset(if direto then 164 else 452, 96)
@@ -292,7 +292,7 @@ for _, nome in Boosts.Atributos do
 end
 BoostsUI.aoMudarPreco(repintar)
 -- abriu a compra do Roblox e desistiu: guarda na caixinha
-Marketplace.PromptGamePassPurchaseFinished:Connect(function(_, passeId, comprou)
+Marketplace.PromptProductPurchaseFinished:Connect(function(_, passeId, comprou)
 	if comprou then
 		return
 	end

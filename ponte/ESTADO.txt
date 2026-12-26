@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 26-boosts-como-produtos
-ETAPA: tarefa
-ATUALIZADO: 2026-12-26 por Claude (nao publicar o jogo ate a entrega; 17 a 25 com o Luis)
+ETAPA: entrega v1
+ATUALIZADO: 2026-12-26 por Claude (publicar antes de por os produtos a venda; a 27, Index do Stars, pode pegar a vez)

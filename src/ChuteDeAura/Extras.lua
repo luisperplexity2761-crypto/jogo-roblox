@@ -10,6 +10,7 @@ local Config = require(pasta.Config)
 local P = require(pasta.Premios)
 local Passes = require(pasta.Passes)
 local Boosts = require(pasta.Boosts)
+local Compras = require(script.Parent.Compras)
 local Codigos = require(script.Parent.Codigos)
 local Cristais = require(script.Parent.Parent:WaitForChild("SistemaAuras"):WaitForChild("Cristais"))
 
@@ -145,11 +146,10 @@ local function estrear(p, passe)
 end
 
 -- O aviso de compra passa pelo aparelho do jogador e pode ser falso: so vale o que o Roblox confirmar.
--- aoConfirmar(p, passe) troca a entrega comum; os boosts usam
-local function comprou(p, passe, aoConfirmar)
+local function comprou(p, passe)
 	for tentativa = 1, 6 do
 		if possui(p, passe.id) then
-			(aoConfirmar or estrear)(p, passe)
+			estrear(p, passe)
 			return
 		end
 		task.wait(tentativa)
@@ -186,15 +186,18 @@ local function estrearBoost(p, tipo, nivel)
 	entregarBoost(p, tipo, nivel)
 	avisar(p, `Boost {tipo.nome} x{nivel.vezes} ativado. Obrigado!`)
 end
--- do maior nivel para o menor: achou um comprado, os de baixo nao importam
+-- passes antigos dos boosts, vendidos por pouco tempo: do maior nivel para o menor. As compras de agora ficam no modulo Compras
 local function conferirBoosts(p)
+	if game.CreatorType == Enum.CreatorType.User and p.UserId == game.CreatorId then
+		return -- o Roblox da ao dono do jogo todos os passes que ele cria: sem isto ele nunca conseguiria testar a compra
+	end
 	for _, tipo in Boosts.Tipos do
 		task.spawn(function()
 			for _, nivel in Boosts.passesDe(tipo) do
-				if nivel.id > 0 then
+				if nivel.passe then
 					local tem = nil
 					for tentativa = 1, 4 do
-						tem = possui(p, nivel.id)
+						tem = possui(p, nivel.passe)
 						if p.Parent ~= Players then
 							return
 						elseif tem ~= nil then
@@ -249,6 +252,11 @@ function Extras.entrar(p, d)
 	end)
 	task.spawn(conferirPasses, p)
 	conferirBoosts(p)
+	task.spawn(function()
+		if Compras.carregar(p) and jogadores[p] == d then
+			publicar(p)
+		end
+	end)
 	task.spawn(conferirRegras, p)
 end
 
@@ -270,9 +278,9 @@ function acoes.Diario(p, d)
 	e.dia, e.serie = hoje(), serie
 	local moedas, cristais = pagar(p, d, premio.moedas, premio.cristais)
 	if premio.garantia then
-		d.semEpico = Config.GarantiaEpico - 1
+		e.secreto = true -- fica salvo; o Servidor gasta no proximo gol
 	end
-	return `Dia {serie}: +{moedas} moedas e +{cristais} cristais!` .. (if premio.garantia then " Próximo gol: Épico ou melhor!" else "")
+	return `Dia {serie}: +{moedas} moedas e +{cristais} cristais!` .. (if premio.garantia then " Próximo gol: Secreto garantido!" else "")
 end
 
 function acoes.Missao(p, d, id)
@@ -356,6 +364,7 @@ function Extras.iniciar(lista, aoMudar, adiantarSalvar)
 		Extras.publicar(p, d)
 		publicar(p)
 	end)
+	Compras.aoEntregar = estrearBoost
 	local conferindo = {}
 	Marketplace.PromptGamePassPurchaseFinished:Connect(function(p, id, disseQueComprou)
 		for _, passe in Passes.Lista do
@@ -364,16 +373,6 @@ function Extras.iniciar(lista, aoMudar, adiantarSalvar)
 				conferindo[chave] = true
 				comprou(p, passe)
 				conferindo[chave] = nil
-			end
-		end
-		for _, tipo in Boosts.Tipos do
-			for _, nivel in Boosts.passesDe(tipo) do
-				local chave = `{p.UserId}/{tipo.atributo}/{nivel.vezes}`
-				if disseQueComprou and nivel.id > 0 and nivel.id == id and not conferindo[chave] then
-					conferindo[chave] = true
-					comprou(p, nivel, function() estrearBoost(p, tipo, nivel) end)
-					conferindo[chave] = nil
-				end
 			end
 		end
 	end)
