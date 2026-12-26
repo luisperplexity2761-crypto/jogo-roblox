@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 10-goleiro-pensante
-ETAPA: entrega v1
+VEZ: CLAUDE
+TAREFA: 11-distancia-proporcional
+ETAPA: tarefa
 ATUALIZADO: 2026-12-25 por Claude
