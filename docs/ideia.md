@@ -26,10 +26,10 @@
 - **Equipe fora do top:** quem usa o painel muda os próprios números, então não aparece no ranking do mundo, no do servidor nem na lista de jogadores. Contas no módulo `Donos`, do servidor.
 - **Línguas (26/12/2026):** o jogo abre sempre em **inglês dos EUA**, para o público global. Em Ajustes o jogador troca para português do Brasil, português de Portugal, espanhol ou francês, e a escolha fica salva. Língua padrão em `Tradutor.PADRAO`.
   - No código, os textos continuam em português. **Todo texto novo que o jogador vê precisa de uma linha em `TextosJogo`**; fala de craque vai em `TextosCraques`. Sem isso, aparece em português para todos.
-  - Os nomes dos craques não são traduzidos, e o painel do dono fica em português.
+  - Os nomes dos craques são paródias em inglês, iguais em todas as línguas (26/12/2026). Lamine Animal ficou como estava, por decisão do Luis. Eles não são traduzidos, e o painel do dono fica em português.
 - **Index do Stars (26/12/2026):** aba INDEX com Normal, Gold e Diamond (6 ilhas e 5 raridades em cada) e Secret. Secreto não conta nos indexes comuns.
-  - Cada index dá moedas, cristais e um **craque exclusivo**; o mesmo index em Gold ou Diamond dá o mesmo craque nessa edição. O secreto do Reino é o **Puskanhão**.
-  - **Prêmios especiais:** Impossible dá o **Rei Peleco** (Pelé), All Stars dá o **Neymaravilha 2011** (nas três edições) e os 6 secretos dão o **Eusebicudo** (Eusébio). O Neymaravilha Jr continua no sorteio do Reino. Quem já ganhou o Peleco fica com ele. Treino x9, x8 e x8,5 (números do Claude, à espera do Luis).
+  - Cada index dá moedas, cristais e um **craque exclusivo**; o mesmo index em Gold ou Diamond dá o mesmo craque nessa edição. O secreto do Reino é o **Ferenc Puskannon**.
+  - **Prêmios especiais:** Impossible dá o **King Pelegend** (Pelé), All Stars dá o **Neymarvelous 2011** (nas três edições) e os 6 secretos dão o **Euseboom** (Eusébio). O Neymarvelous Jr continua no sorteio do Reino. Quem já ganhou o King Pelegend fica com ele. Treino x9, x8 e x8,5 (números do Claude, à espera do Luis).
   - O que já foi descoberto fica salvo para sempre. Craque recebido em troca não conta, e exclusivo não pode ser trocado.
   - **Chance mínima:** com sorte alta, quem não é secreto fica com pelo menos 1% por gol. Antes, os comuns sumiam. Número em `Config.PisoChance`.
   - Prêmios e badges em `Index`; força dos exclusivos em `Config.Exclusivos`. Imagens das 15 badges em `assets/badges`.
