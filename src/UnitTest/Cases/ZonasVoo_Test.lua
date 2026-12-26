@@ -14,9 +14,14 @@ return function(t)
 		e.equal(C.metros(499,1,3,1.1),0)
 		e.equal(C.tempoGol(0,nil),C.FestaGol)
 		e.equal(C.sorteBola(0,10000),1)
-		e.equal(C.sorteBola(1,8000),3.5)
-		e.equal(C.sorteBola(2,30000),5)
-		e.equal(C.sorteBola(2,1e15),100)
+		e.equal(C.sorteBola(1,8000),1.8)
+		e.equal(C.sorteBola(2,30000),2.2)
+		e.equal(C.sorteBola(2,1e15),10) -- so pela altura
+		e.equal(C.fatorSorte(1),1)
+		e.equal(C.fatorSorte(99),10)
+		e.equal(C.sorteBola(2,1e15,C.fatorSorte(C.SorteCheia)),100) -- altura e Sorte no maximo
+		e.falsy(C.superChute(4999,1))
+		e.truthy(C.superChute(5000,1) and not C.superChute(5000,2))
 		local antes = 0
 		for i=0,150 do
 			local s = C.sorteAltura(10^(i/10))

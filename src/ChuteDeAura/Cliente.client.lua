@@ -493,15 +493,15 @@ local function voar(dados)
 	resultado = nil
 	local gol = prepararRede()
 	ui.barra.Visible = false
-	ui.setas.Visible = true
-	ctxVoo.Enabled = true
+	ui.setas.Visible = not dados.super
+	ctxVoo.Enabled = not dados.super
 	travar(true)
 	local bola = Modelos.bola(1.6, dados.dourada, dados.area)
 	bola.Parent = efeitos
 	local cor = if dados.dourada then Color3.fromRGB(255, 200, 50) elseif dados.perfeito then Color3.fromRGB(80, 255, 150) else Config.Auras[math.max(Config.nivelAura(jogador:GetAttribute("Aura") or 0), 1)].cor
 	local aneis = {}
 	for i, p in Config.PosicaoAneis do
-		if p < Config.fimVoo(dados.forca) then
+		if not dados.super and p < Config.fimVoo(dados.forca) then
 			aneis[i] = anel(posicaoBola(p, dados.aneis[i], dados.forca), Color3.fromRGB(80, 225, 255))
 		end
 	end
@@ -529,7 +529,12 @@ local function voar(dados)
 	else
 		Efeitos.impacto(inicioBola, cor, dados.forca, false)
 	end
-	if dados.perfeito then
+	if dados.super then
+		tremor = 1.3
+		tocar("explode", 0.8)
+		clarao(cor, if ui.calmo then 0.08 else 0.22)
+		ui.mostrarTitulo("SUPERCHUTE!", "Direto para o espaço", Color3.fromRGB(255, 120, 60), 0.9)
+	elseif dados.perfeito then
 		clarao(Color3.fromRGB(120, 255, 170), if ui.calmo then 0.06 else 0.14)
 		ui.mostrarTitulo("PERFEITO!", if dados.dourada then "BOLA DOURADA! Moedas x3" else "Mais sorte e moedas em dobro", Color3.fromRGB(80, 255, 140), 1)
 	elseif dados.dourada then
@@ -543,6 +548,9 @@ local function voar(dados)
 	-- chute perfeito: a imagem congela no contato e depois alcanca o relogio do servidor.
 	-- So muda o desenho; a conta do jogo (p, x, comandos) segue o tempo real.
 	local CONGELA, ALCANCA = 0.1, 0.42
+	if dados.super then
+		CONGELA, ALCANCA = 0.05, 0.2
+	end
 	local function tempoVisto(s)
 		if not dados.perfeito or s >= ALCANCA then
 			return s
@@ -557,13 +565,13 @@ local function voar(dados)
 	local inclina = 0
 	local x, p, enviado = 0, 0, 0
 	local mudancas = {}
-	local duracao, fim = Config.duracaoVoo(dados.forca), Config.fimVoo(dados.forca)
+	local duracao, fim = dados.duracao or Config.duracaoVoo(dados.forca), Config.fimVoo(dados.forca)
 	t = 0
 	while p < fim do
 		local dt = RunService.RenderStepped:Wait()
 		local tAntes = t
 		t = math.max(workspace:GetServerTimeNow() - dados.inicio, t)
-		local direcao = if toqueDirecao ~= 0 then toqueDirecao else acaoCurva:GetState().X
+		local direcao = if dados.super then 0 elseif toqueDirecao ~= 0 then toqueDirecao else acaoCurva:GetState().X
 		if math.abs(direcao) < 0.15 then
 			direcao = 0
 		end
@@ -577,7 +585,7 @@ local function voar(dados)
 		x = Config.simularX(mudancas, p * duracao)
 		local visto = tempoVisto(t)
 		local pv = math.min(visto / duracao, fim)
-		local pos = posicaoBola(pv, if visto < t then Config.simularX(mudancas, visto) else x, dados.forca)
+		local pos = if dados.super then inicioBola:Lerp(posicaoBola(1, 0, dados.forca), pv) else posicaoBola(pv, if visto < t then Config.simularX(mudancas, visto) else x, dados.forca)
 		for i, m in aneis do
 			m:PivotTo(m:GetPivot() * CFrame.Angles(0, 0, dt * 1.6))
 			if antes < Config.PosicaoAneis[i] and p >= Config.PosicaoAneis[i] then
@@ -598,7 +606,7 @@ local function voar(dados)
 		local falta = (1 - p) * duracao
 		local xGoleiro = goleiroX(dados.inicio + duracao)
 		if fim == 1 and falta > 0 and falta < 0.6 and math.abs(x - xGoleiro) < 18 then
-			goleiro:mirar(falta, posicaoBola(1, x, dados.forca), xGoleiro, julgar(dados.forca, x, dados.inicio + duracao) == "DEFENDEU")
+			goleiro:mirar(falta, posicaoBola(1, x, dados.forca), xGoleiro, not dados.super and julgar(dados.forca, x, dados.inicio + duracao) == "DEFENDEU")
 		end
 		tremor = math.max(tremor - dt * 1.8, 0)
 		-- amassa no contato, estica na saida e volta ao normal
@@ -618,7 +626,7 @@ local function voar(dados)
 	ctxVoo.Enabled = false
 	-- mostra na hora o que aconteceu; o servidor confirma com a mesma conta
 	local chegada = dados.inicio + duracao
-	local desfecho = julgar(dados.forca, x, chegada)
+	local desfecho = if dados.super then "GOL" else julgar(dados.forca, x, chegada)
 	local final = posicaoBola(fim, x, dados.forca)
 	if desfecho == "DEFENDEU" then
 		goleiroPreso = goleiroX(chegada)
@@ -634,7 +642,7 @@ local function voar(dados)
 		apagarRastro()
 		cena = FestaGol.nova({
 			rede = rede, bola = bola, gol = gol, cor = cor, x = x, perfeito = dados.perfeito, dourada = dados.dourada, ui = ui, pasta = efeitos,
-			furo = dados.furo, quase = dados.quase,
+			furo = dados.furo, quase = dados.quase, super = dados.super,
 			base = (localChute() - Vector3.new(0, 0, Config.Comprimento)) * Vector3.new(1, 0, 1),
 			velocidade = Vector3.new(enviado * 9, 4, -(36 + 50 * math.min(dados.forcaEfetiva / dados.resistencia / Config.LimiteTensao, 1))), -- chute fraco mal estica a rede
 			tocar = tocar, posicionar = posicionar, tremer = function(v) tremor = math.max(tremor, v) end,
@@ -714,7 +722,7 @@ local function voar(dados)
 			tremor = 0
 			if VooEspacial.exibir and r.plano then
 				placar,cancelado = VooEspacial.exibir({
-					plano=r.plano,bola=bola,furo=r.furo,mult=r.mult,recorde=r.recorde,
+					plano=r.plano,bola=bola,furo=r.furo,mult=r.mult,fatorSorte=r.fatorSorte,recorde=r.recorde,
 					cor=cor,ui=ui,pasta=efeitos,destino=destino,
 					camFinal=destino+Vector3.new(0,1.5,15),tocar=tocar,
 				})
@@ -1000,7 +1008,8 @@ RunService.RenderStepped:Connect(function(dt)
 		ui.chutar.Text = "SOLTE NO VERDE!"
 	elseif perto then
 		local modo = UserInputService.PreferredInput
-		ui.chutar.Text = if modo == Enum.PreferredInput.Touch then "SEGURE PARA CHUTAR" elseif modo == Enum.PreferredInput.Gamepad then "SEGURE [X]" else "SEGURE [E]"
+		local super = if Config.superChute(jogador:GetAttribute("Poder") or 1, campo) then "SUPERCHUTE\n" else ""
+		ui.chutar.Text = super .. if modo == Enum.PreferredInput.Touch then "SEGURE PARA CHUTAR" elseif modo == Enum.PreferredInput.Gamepad then "SEGURE [X]" else "SEGURE [E]"
 	else
 		ui.chutar.Text = "VÁ ATÉ O CÍRCULO"
 	end

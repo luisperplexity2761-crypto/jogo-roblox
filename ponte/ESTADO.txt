@@ -1,4 +1,4 @@
-VEZ: CLAUDE
+VEZ: LUIS
 TAREFA: 09-superchute-e-sorte
-ETAPA: tarefa
+ETAPA: entrega v1
 ATUALIZADO: 2026-12-25 por Claude

@@ -1,6 +1,6 @@
 -- Placar da sorte: o que aparece na tela enquanto a bola sobe ao espaco e quando o ovo abre.
 --   local placar = PlacarSorte.nova(ui)      sempre o mesmo placar, zerado (nada e criado durante o voo)
---   placar:subir(metros, zona)               todo quadro da subida: sorte crescendo, linha com a distancia e painel do lugar
+--   placar:subir(metros, zona, fator)        todo quadro da subida (fator = Config.fatorSorte do jogador): sorte crescendo, linha com a distancia e painel do lugar
 --   placar:travar(mult, recorde)             a sorte para no valor de verdade
 --   placar:cair(metros)                      a distancia desce e o painel sai
 --   placar:reduzir(mult)                     fica so a sorte pequena no topo (mult e opcional: mostra sem festa)
@@ -350,7 +350,7 @@ function PlacarSorte:mostrarZona(i)
 	end
 end
 
-function PlacarSorte:subir(metros, zona)
+function PlacarSorte:subir(metros, zona, fator)
 	local agora = os.clock()
 	if self.fase ~= "subindo" then
 		self:esconder()
@@ -365,7 +365,7 @@ function PlacarSorte:subir(metros, zona)
 	local dt = math.clamp(agora - self.antes, 1 / 240, 0.1)
 	self.antes = agora
 	-- a sorte cresce junto com a altura ate o valor de verdade, com um pulinho a cada numero inteiro
-	local n = Config.sorteAltura(metros)
+	local n = Config.sorteBola(1, metros, fator)
 	if n ~= self.sorteVista then
 		if math.floor(n) > math.floor(self.sorteVista or n) and not self.ui.calmo then
 			self.pulo = 0.16

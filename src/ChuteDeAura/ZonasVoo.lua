@@ -27,6 +27,7 @@ Z.Zonas = {
 }
 Z.FovMin, Z.FovMax = 70, 98
 Z.Pausa, Z.Pouso, Z.CorteRede = 0.85, 1.85, 1.5
+Z.CorteSuper, Z.SubidaSuper = 0.8, 0.7 -- superchute: cena da rede mais curta e subida com 70% do tempo
 Z.Reentrada = Z.Zonas[3].metros -- abaixo desta altitude, só na descida
 Z.Fogo, Z.Faisca = rgb(255,86,15), rgb(255,222,73)
 -- Distância: a resistência da rede de cada campo continua em Config.
@@ -34,7 +35,8 @@ Z.Fogo, Z.Faisca = rgb(255,86,15), rgb(255,222,73)
 Z.MetrosNaRuptura, Z.CurvaDistancia, Z.DistanciaArea = 10000,5,3
 Z.Teto = 1e15
 -- sorte da bola em cada altura; entre uma linha e outra ela cresce sem parar
-Z.PatamaresSorte = { {0,1}, {500,2}, {8000,3.5}, {30000,5}, {1e6,7.5}, {2.5e7,10}, {5e8,15}, {3e9,22}, {5e10,35}, {1e12,62}, {1e15,100} }
+-- o maximo so pela altura e 10; a Sorte do jogador multiplica o resto (Config.sorteBola)
+Z.PatamaresSorte = { {0,1}, {500,1.3}, {8000,1.8}, {30000,2.2}, {1e6,3}, {2.5e7,4}, {5e8,5}, {3e9,6}, {5e10,7}, {1e12,8.5}, {1e15,10} }
 Z.EscalaFinal = 0.33 -- largura de cada unidade de logaritmo natural em unidades de cenário
 Z.Centro = Vector3.new(0,20000,0) -- estúdio local, sem mover o personagem nem perder precisão
 Z.BolaY = 1.7
@@ -72,7 +74,7 @@ end
 -- depender da taxa de quadros. A subida tem curva propria (subidaEm).
 local arrasto = 0.30
 export type Trecho = { topo:number, inicio:number, fim:number, g:number, v:number }
-function Z.planejar(altura: number)
+function Z.planejar(altura: number, super: boolean?)
 	local pico = math.clamp(altura, 0, Z.Teto)
 	local fim = Z.coordenada(pico)
 	local trechos: {Trecho} = {}
@@ -90,6 +92,7 @@ function Z.planejar(altura: number)
 	end
 	-- >>> AJUSTE AQUI a velocidade: menos segundos = mais rapido <<<
 	local subida = math.max(2.6, 1.2+0.48*fim)
+	if super then subida *= Z.SubidaSuper end
 	local queda = math.max(1.1, 0.5+0.2*fim) -- cai como um meteoro
 	return { pico=pico, uFim=fim, trechos=trechos, tempo=tempo, vmax=v/(v+arrasto),
 		subida=subida, inicioQueda=subida+Z.Pausa, chao=subida+Z.Pausa+queda,

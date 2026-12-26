@@ -96,7 +96,7 @@ end
 
 local function texto(pai, props)
 	local t = novo("TextLabel", {
-		BackgroundTransparency = 1, FontFace = FONTE, TextColor3 = BRANCO, TextSize = 22, Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1, FontFace = FONTE, TextColor3 = BRANCO, TextSize = 22, Size = UDim2.fromScale(1, 1), Text = "", -- sem isto pisca "Label"
 	}, pai)
 	for k, v in props do
 		t[k] = v

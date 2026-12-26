@@ -14,6 +14,7 @@ FestaGol.__index = FestaGol
 local V = Vector3.new
 local CORTE = 1.3 -- segundos ate a camera sair da rede
 FestaGol.CORTE_FURO = require(script.Parent.ZonasVoo).CorteRede -- rede furada: segundos ate entregar a cena para o voo
+FestaGol.CORTE_SUPER = require(script.Parent.ZonasVoo).CorteSuper
 local FRASE_QUASE = "QUASE FUROU!"
 local FRASES_FURO = { "FUROU A REDE!", "RASGOU TUDO! RUMO AO ESPAÇO!" }
 local BRANCO, OURO, ESCURO = Color3.new(1, 1, 1), Color3.fromRGB(255, 215, 60), Color3.fromRGB(20, 16, 44)
@@ -42,8 +43,8 @@ function FestaGol.nova(d)
 	self.mira = d.base + V(d.x, 6, -2)
 	d.ui.cinema(true)
 	self.furo = d.furo or 0
-	self.duracao = if self.furo > 0 then FestaGol.CORTE_FURO else Config.FestaGol
-	d.rede.ritmo = if self.furo > 0 then 0.4 elseif d.perfeito then 0.2 else 0.28
+	self.duracao = if self.super then FestaGol.CORTE_SUPER elseif self.furo > 0 then FestaGol.CORTE_FURO else Config.FestaGol
+	d.rede.ritmo = if self.super then 1 elseif self.furo > 0 then 0.4 elseif d.perfeito then 0.2 else 0.28
 	d.rede:receber(d.bola, d.base + V(d.x, 6, 0), d.velocidade, d.cor, self.furo, d.quase)
 	-- traves acendem na cor do chute
 	self.traves = {}
@@ -264,7 +265,7 @@ end
 
 -- cameras do furo: as mesmas tres, mas a bola passa por elas e vai embora
 function FestaGol:filmarFuro(dt)
-	local b, k = self.base, suave(self.t / FestaGol.CORTE_FURO)
+	local b, k = self.base, suave(self.t / self.duracao)
 	local bola = self.bola:GetPivot().Position
 	local s = if self.tFuro then self.t - self.tFuro else 0
 	local soco = if self.tFuro then 12 * math.exp(-s * 5) + 8 * suave((s - 0.2) / 0.5) else 0
@@ -338,13 +339,13 @@ function FestaGol:quadro(dt)
 		if rede.bateu and not self.encosto then
 			self:encostou()
 		end
-		if self.t > 0.85 and not rede.furou then
+		if self.t > (if self.super then 0.12 else 0.85) and not rede.furou then
 			rede:romper() -- garantia: a cena nunca chega ao corte com a rede inteira
 		end
 		if rede.furou and not self.tFuro then
 			self:arrebentou()
 		end
-		rede.ritmo = if self.tFuro then 0.14 + 0.86 * suave((self.t - self.tFuro - 0.16) / 0.35) elseif rede.bateu then 0.3 else 0.4
+		rede.ritmo = if self.super then (if self.tFuro then 0.35 + 0.65 * suave((self.t - self.tFuro) / 0.25) else 1) elseif self.tFuro then 0.14 + 0.86 * suave((self.t - self.tFuro - 0.16) / 0.35) elseif rede.bateu then 0.3 else 0.4
 	else
 		local lento = if self.perfeito then 0.2 else 0.28
 		self.rede.ritmo = lento + (1 - lento) * suave((self.t - 0.7) / 0.5)

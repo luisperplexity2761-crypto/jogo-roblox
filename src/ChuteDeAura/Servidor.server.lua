@@ -23,7 +23,7 @@ type Chute = {
 	forca: number, perfeito: boolean, dourada: boolean, inicio: number, duracao: number,
 	aneis: { number }, mudancas: { Config.Mudanca }, folga: number, bola: Model,
 	furo: number, quase: boolean, forcaEfetiva: number, -- o que o chute faz com a rede, se entrar
-	area: number, alcance: number,
+	area: number, alcance: number, super: boolean,
 }
 type Dados = {
 	edicoes:{[string]:number}, banco:{string}, renascimentos:number, negociando:boolean?,
@@ -194,23 +194,28 @@ remotos.Chutar.OnServerEvent:Connect(function(player, segurou: unknown)
 	local evento = pasta:GetAttribute("EventoId") or 0
 	local forcaEfetiva = Config.forcaEfetiva(poder*(1+0.15*math.min(3,d.renascimentos)), forca, perfeito, area, multSorte(d)*(if evento==2 then 2 else 1), rng:NextNumber())
 	local furo, quase = Config.resultadoRede(forcaEfetiva, area)
+	local super = Config.superChute(poder, area)
+	if super then
+		furo, quase, forca = 2, false, 1 -- a barra ja contou na forca efetiva; daqui em diante so muda o caminho da bola
+		table.clear(aneis)
+	end
 	local alcance = Areas.alcance(area, player:GetAttribute("Poder") or 1)
 	if evento==6 then alcance += 2.8 end
 	d.chute = {
-		evento=evento, area = area, alcance = alcance,
+		evento=evento, area = area, alcance = alcance, super = super,
 		forca = forca, perfeito = perfeito, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva,
 		inicio = workspace:GetServerTimeNow() + Config.Preparo + math.clamp(player:GetNetworkPing(), 0, 0.4),
-		duracao = Config.duracaoVoo(forca), aneis = aneis, mudancas = {}, bola = bola,
-		folga = 0.15 + math.clamp(player:GetNetworkPing() * 1.5, 0, 0.5), -- espera os ultimos comandos chegarem
+		duracao = if super then Config.DuracaoSuper else Config.duracaoVoo(forca), aneis = aneis, mudancas = {}, bola = bola,
+		folga = if super then 0 else 0.15 + math.clamp(player:GetNetworkPing() * 1.5, 0, 0.5), -- espera os ultimos comandos chegarem
 	}
 	player:SetAttribute("Chutando", (d.chute :: Chute).inicio) -- todos os clientes animam o chute
-	remotos.Evento:FireClient(player, "Chute", { forca = forca, perfeito = perfeito, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva, resistencia = Config.resistencia(area), aneis = aneis, inicio = (d.chute :: Chute).inicio, area = area, alcance = alcance })
+	remotos.Evento:FireClient(player, "Chute", { forca = forca, perfeito = perfeito, dourada = dourada, furo = furo, quase = quase, forcaEfetiva = forcaEfetiva, resistencia = Config.resistencia(area), aneis = aneis, inicio = (d.chute :: Chute).inicio, area = area, alcance = alcance, super = super, duracao = (d.chute :: Chute).duracao })
 end)
 
 remotos.Direcao.OnServerEvent:Connect(function(player, direcao: unknown, quando: unknown)
 	local d = jogadores[player]
 	local c = d and d.chute
-	if not c or not numeroValido(direcao) or not numeroValido(quando) or #c.mudancas >= 300 then
+	if not c or c.super or not numeroValido(direcao) or not numeroValido(quando) or #c.mudancas >= 300 then
 		return
 	end
 	-- o horario do comando precisa bater com o relogio do servidor e nunca voltar atras
@@ -345,13 +350,13 @@ end
 local function terminar(player: Player, d: Dados, c: Chute)
 	d.chute = nil
 	c.bola:Destroy()
-	local aneis = 0
-	for i, pos in Config.PosicaoAneis do
+	local aneis = if c.super then #Config.PosicaoAneis else 0 -- o superchute vale como se tivesse passado por todos
+	for i, pos in if c.super then {} else Config.PosicaoAneis do
 		if math.abs(Config.simularX(c.mudancas, pos * c.duracao) - c.aneis[i]) <= Config.RaioAnel then
 			aneis += 1
 		end
 	end
-	local motivo = Areas.julgar(c.forca, Config.simularX(c.mudancas, c.duracao), c.inicio + c.duracao, c.area, c.alcance)
+	local motivo = if c.super then "GOL" else Areas.julgar(c.forca, Config.simularX(c.mudancas, c.duracao), c.inicio + c.duracao, c.area, c.alcance)
 	if motivo ~= "GOL" then
 		d.sequencia = 0
 		d.moedas += 3
@@ -370,9 +375,10 @@ local function terminar(player: Player, d: Dados, c: Chute)
 	local furo = c.furo
 	local metros = Config.metros(c.forcaEfetiva, c.area, aneis, rng:NextNumber(0.9, 1.1))
 	-- O servidor fixa ápice, gravidade, tempos e fim da viagem numa única mensagem.
-	local plano = if furo > 0 then ZonasVoo.planejar(metros) else nil
-	local duracaoGol = Config.tempoGol(furo, plano)
-	local mult = Config.sorteBola(furo, metros)
+	local plano = if furo > 0 then ZonasVoo.planejar(metros, c.super) else nil
+	local duracaoGol = Config.tempoGol(furo, plano, c.super)
+	local fatorSorte = Config.fatorSorte(multSorte(d))
+	local mult = Config.sorteBola(furo, metros, fatorSorte)
 	local recorde = metros > d.recorde
 	d.recorde = math.max(d.recorde, metros)
 	local eclipse=c.evento==4 and not d.proximo and rng:NextInteger(1,20)==1
@@ -394,7 +400,7 @@ local function terminar(player: Player, d: Dados, c: Chute)
 		gol = true, moedas = moedas, aura = aura, craque = craque.id, novo = novo,
 		quantidade = d.colecao[craque.id], sequencia = d.sequencia, aneis = aneis,
 		subiuAura = Config.nivelAura(d.aura) > nivel,
-		furo = furo, quase = c.quase, forcaEfetiva = c.forcaEfetiva, resistencia = Config.resistencia(c.area), metros = metros, plano = plano, mult = mult, recorde = recorde, umEm = craque.umEm,
+		furo = furo, quase = c.quase, forcaEfetiva = c.forcaEfetiva, resistencia = Config.resistencia(c.area), metros = metros, plano = plano, mult = mult, fatorSorte = fatorSorte, super = c.super, recorde = recorde, umEm = craque.umEm,
 	})
 	-- so mostra o premio depois da revelacao, para nao estragar a surpresa
 	task.delay(duracaoGol + tempoOvo + Config.tempoSilhueta(Config.Raridades[craque.raridade].ordem) + 1.1, function()

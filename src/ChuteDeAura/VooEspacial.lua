@@ -674,14 +674,14 @@ function VooEspacial:subir(dt)
 	self:porRastro(pos,vel,false,self.tv)
 	self:filmarTunel(FOV+(Z.FovMax-FOV)*vel,vel)
 	self:atualizarTela(dt,vel,self.tv)
-	self:chamar("subir",self.altura,self.zona)
+	self:chamar("subir",self.altura,self.zona,self.fatorSorte)
 end
 
 function VooEspacial:pararNoAlto(dt)
 	local s = self.t - self.tTopo
 	self.u = self.uFim
 	if not self.travou then
-		self:chamar("subir", self.metros, self.zonaFinal)
+		self:chamar("subir", self.metros, self.zonaFinal, self.fatorSorte)
 		self:travarSorte()
 		self.soltou = true
 		for _, q in self.trevos do

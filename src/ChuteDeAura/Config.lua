@@ -113,6 +113,14 @@ Config.SorteRedeDe = 0.85 -- a partir de quantos % da rede ela pode ajudar
 Config.SorteRedeBonus = 0.10 -- bonus maximo com sorte 1.0
 Config.SorteRedeTeto = 0.25 -- bonus maximo de quem tem muita sorte
 
+-- SUPERCHUTE: quem tem tantas vezes a resistencia da rede do campo nem passa pelos aneis;
+-- a bola vai reta, fura a rede e segue para o espaco (o goleiro nao pega)
+Config.SuperVezes = 10
+Config.DuracaoSuper = 0.45 -- segundos do pe ate a rede
+function Config.superChute(poder: number, area: number): boolean
+	return poder >= Config.SuperVezes * (Config.ResistenciaRede[area] or math.huge)
+end
+
 Config.ResetRede = 5 -- segundos para a rede furada se consertar sozinha
 
 -- Sorte do jogador (atributo MultSorte): comeca em 1.0 e sobe com o upgrade, a aura e o craque em campo.
@@ -157,7 +165,7 @@ local Voo = require(script.Parent.ZonasVoo)
 Config.Zonas = Voo.Zonas
 Config.zonaEm = Voo.zonaEm
 
--- Sorte de cada altura, sem sorteio: quanto mais alto, maior. E o mesmo numero que a tela mostra subindo.
+-- Sorte de cada altura, de 1 a 10, sem sorteio: quanto mais alto, maior.
 local patamares = Voo.PatamaresSorte
 function Config.sorteAltura(metros: number): number
 	local s = patamares[#patamares][2]
@@ -170,8 +178,15 @@ function Config.sorteAltura(metros: number): number
 			break
 		end
 	end
-	local casas = if s < 10 then 100 else 10
-	return math.floor(s * casas + 0.5) / casas
+	return s
+end
+
+-- Quanto a Sorte do jogador (MultSorte: loja, aura, craques e renascimentos) aumenta a sorte da bola: de 1 a 10 vezes.
+-- >>> AJUSTE AQUI <<<
+Config.SorteCheia = 5 -- MultSorte que ja da as 10 vezes
+Config.CurvaSorte = 1.5 -- maior que 1 = as primeiras melhorias ajudam menos que as ultimas
+function Config.fatorSorte(multSorte: number): number
+	return 1 + 9 * math.clamp((multSorte - 1) / (Config.SorteCheia - 1), 0, 1) ^ Config.CurvaSorte
 end
 
 -- Ajuste a curva e a altura inicial em ZonasVoo.
@@ -184,9 +199,16 @@ function Config.metros(forcaEfetiva: number, area: number, aneis: number, acaso:
 	return math.min(Voo.MetrosNaRuptura * parte ^ Voo.CurvaDistancia * Voo.DistanciaArea ^ (area - 1) * (1 + aneis * 0.25) * acaso, Voo.Teto)
 end
 
--- sorte da bola: so depende da altura que ela alcancou
-function Config.sorteBola(furo: number, metros: number): number
-	return if furo == 0 then 1 else Config.sorteAltura(metros)
+-- sorte da bola: a altura da ate 10X; o fator do jogador pesa cada vez mais conforme ela sobe.
+-- So quem chega ao topo com a Sorte cheia ve 100X. E a mesma conta que a tela mostra subindo.
+function Config.sorteBola(furo: number, metros: number, fator: number?): number
+	if furo == 0 then
+		return 1
+	end
+	local altura = Config.sorteAltura(metros)
+	local s = altura * (1 + ((fator or 1) - 1) * (altura - 1) / 9)
+	local casas = if s < 10 then 100 else 10
+	return math.floor(s * casas + 0.5) / casas
 end
 function Config.corSorte(s: number): Color3
 	return if s >= 50 then Color3.fromRGB(255, 65, 85) elseif s >= 20 then Color3.fromRGB(255, 195, 45) elseif s >= 10 then Color3.fromRGB(185, 95, 255) elseif s >= 5 then Color3.fromRGB(80, 170, 255) elseif s >= 2 then Color3.fromRGB(95, 230, 110) else Color3.new(1, 1, 1)
@@ -235,8 +257,8 @@ end
 
 Config.FestaGol = 2.6 -- segundos da cena do gol quando a rede segura
 -- do gol ate a bola-ovo parar na frente da camera para rachar
-function Config.tempoGol(furo: number, plano: Voo.Plano?): number
-	return if furo > 0 and plano then Voo.CorteRede + plano.total else Config.FestaGol
+function Config.tempoGol(furo: number, plano: Voo.Plano?, super: boolean?): number
+	return if furo > 0 and plano then (if super then Voo.CorteSuper else Voo.CorteRede) + plano.total else Config.FestaGol
 end
 -- depois que o ovo abre: silhueta preta com o "1 em X" subindo, antes de mostrar o craque
 function Config.tempoSilhueta(ordem: number): number
