@@ -1,4 +1,4 @@
-# Desenha as 15 badges do Index (512 x 512), no mesmo estilo dos passes. Desenhos proprios.
+# Desenha as 16 badges do Index (512 x 512), no mesmo estilo dos passes. Desenhos proprios.
 # Uso: python desenhar_badges.py <pasta de saida> <LuckiestGuy-Regular.ttf> <chrome.exe>
 # O Roblox corta em circulo: o que importa fica longe dos cantos.
 import math, pathlib, subprocess, sys, tempfile
@@ -30,6 +30,10 @@ def vulcao():
     return f'<circle cx="176" cy="104" r="20" fill="url(#lava)" {S}/><circle cx="352" cy="92" r="24" fill="url(#lava)" {S}/><path d="M214 160 C196 104 244 110 236 58 C286 84 268 112 288 104 C322 120 308 150 300 160Z" fill="url(#lava)" {S}/><path d="M104 326 L206 152 H306 L408 326Z" fill="url(#rocha)" {S}/><path d="M206 152 H306 L324 184 Q306 230 292 192 Q276 280 252 204 Q226 256 220 196 L190 180Z" fill="url(#lava)" {S}/>'
 def planeta():
     return f'<circle cx="256" cy="206" r="100" fill="url(#roxo)" {S}/><path d="M166 178 Q256 204 344 158 M160 230 Q250 262 352 214" stroke="#e7c8ff" stroke-width="14" fill="none" stroke-linecap="round" opacity=".7"/><g transform="rotate(-18 256 206)"><path d="M160 186 C40 196 60 262 256 262 C452 262 472 196 352 186" fill="none" stroke="{T}" stroke-width="46" stroke-linecap="round"/><path d="M160 186 C40 196 60 262 256 262 C452 262 472 196 352 186" fill="none" stroke="#ffd35c" stroke-width="20" stroke-linecap="round"/></g>'
+def doce():
+    # pirulito em espiral
+    esp = ' '.join('%.1f,%.1f' % p(6+92*i/90, i*10, 256, 172) for i in range(91))
+    return f'<path d="M256 270 V340" stroke="{T}" stroke-width="38" stroke-linecap="round"/><path d="M256 270 V340" stroke="#fff" stroke-width="14" stroke-linecap="round"/><circle cx="256" cy="172" r="112" fill="#fff" {S}/><polyline points="{esp}" fill="none" stroke="#ff4fa3" stroke-width="25" stroke-linecap="round" stroke-linejoin="round"/><circle cx="256" cy="172" r="112" fill="none" {S}/>'
 def coroa(g='ouro', joia='#ff4d6d'):
     return f'<path d="M116 290 L94 122 L180 190 L256 74 L332 190 L418 122 L396 290Z" fill="url(#{g})" {S}/><rect x="112" y="280" width="288" height="48" rx="14" fill="url(#{g})" {S}/><circle cx="256" cy="304" r="14" fill="{joia}" stroke="{T}" stroke-width="7"/><circle cx="180" cy="304" r="11" fill="#5ad1ff" stroke="{T}" stroke-width="7"/><circle cx="332" cy="304" r="11" fill="#5ad1ff" stroke="{T}" stroke-width="7"/><circle cx="94" cy="118" r="20" fill="url(#{g})" {S}/><circle cx="418" cy="118" r="20" fill="url(#{g})" {S}/><circle cx="256" cy="72" r="22" fill="{joia}" {S}/>'
 def cartas(g, n):
@@ -50,7 +54,7 @@ def impossivel():
 
 ITENS = [ # arquivo, letreiro, desenho, claro, escuro, destaque (0 comum, 1 dourado, 2 arco-iris)
  ('campo1','FIELD',bola,'#a6f58a','#17803c',0), ('campo2','BEACH',praia,'#7fe3ff','#1477c9',0), ('campo3','SNOW',neve,'#a9ecff','#2a6fd0',0),
- ('campo4','VOLCANO',vulcao,'#ff9d5c','#8a1420',0), ('campo5','GALAXY',planeta,'#a184ff','#2a1070',0), ('campo6','KINGDOM',coroa,'#ffd77a','#a3480f',0),
+ ('campo4','VOLCANO',vulcao,'#ff9d5c','#8a1420',0), ('campo5','GALAXY',planeta,'#a184ff','#2a1070',0), ('campo6','KINGDOM',coroa,'#ffd77a','#a3480f',0), ('campo7','CANDY',doce,'#ffc4e4','#d8327f',0),
  ('comum','COMMON',lambda: cartas('cinza',1),'#dfe6f3','#66738f',0), ('raro','RARE',lambda: cartas('azul',2),'#7cc4ff','#134aa8',0), ('epico','EPIC',lambda: cartas('roxo',3),'#d29bff','#5a1aa8',0),
  ('lendario','LEGENDARY',lambda: cartas('laranja',4),'#ffe08a','#c76a08',0), ('mitico','MYTHIC',lambda: cartas('verm',5),'#ff8f9f','#94103a',0),
  ('secreto','SECRET',secreto,'#4fffd0','#06463f',1), ('gold','GOLD',trofeu,'#fff0a0','#c47a06',1), ('diamond','DIAMOND',diamante,'#b8f6ff','#1573c4',1), ('impossivel','IMPOSSIBLE',impossivel,'#7b3cff','#120622',2)]
@@ -69,10 +73,10 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
     estilo = f'<style>@font-face{{font-family:LG;src:url("{fonte.as_uri()}")}}*{{margin:0}}svg{{display:block}}</style>'
     for i, it in enumerate(ITENS): (tmp/f'{i}.html').write_text(estilo+svg(*it), encoding='utf8')
     (tmp/'todos.html').write_text('<style>*{margin:0;border:0}body{width:2560px;font-size:0}iframe{width:512px;height:512px}</style>'+''.join(f'<iframe src="{i}.html"></iframe>' for i in range(len(ITENS))), encoding='utf8')
-    subprocess.run([chrome,'--headless=new','--disable-gpu','--hide-scrollbars','--allow-file-access-from-files',f'--user-data-dir={tmp/"perfil"}','--force-device-scale-factor=1','--window-size=2560,1700','--virtual-time-budget=4000',f'--screenshot={tmp/"todos.png"}',(tmp/'todos.html').as_uri()], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
+    subprocess.run([chrome,'--headless=new','--disable-gpu','--hide-scrollbars','--allow-file-access-from-files',f'--user-data-dir={tmp/"perfil"}','--force-device-scale-factor=1','--window-size=2560,2212','--virtual-time-budget=4000',f'--screenshot={tmp/"todos.png"}',(tmp/'todos.html').as_uri()], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
     im = Image.open(tmp/'todos.png').convert('RGB'); im.load()
 saida.mkdir(parents=True, exist_ok=True)
-folha, mascara = Image.new('RGB', (1280, 768), '#20222c'), Image.new('L', (512, 512), 0)
+folha, mascara = Image.new('RGB', (1280, 1024), '#20222c'), Image.new('L', (512, 512), 0)
 ImageDraw.Draw(mascara).ellipse((0, 0, 511, 511), fill=255)
 for i, it in enumerate(ITENS):
     x, y = i % 5*512, i//5*512
