@@ -1,0 +1,13 @@
+{
+  "name": "Lineup",
+  "look": "semi-realistic",
+  "lights": "studio-warm",
+  "glow": "subtle",
+  "faceless": true,
+  "camera": {"aspect": "landscape", "lens": 90, "pitch": 3},
+  "players": [
+    {"username": "PlayerOne", "pose": "confident", "position": [4.6, 0, 0]},
+    {"username": "PlayerTwo", "pose": {"head": {"look_up": 5}}, "position": [0, 1, 0]},
+    {"username": "PlayerThree", "faceless": false, "position": [-4.6, 0, 0]}
+  ]
+}

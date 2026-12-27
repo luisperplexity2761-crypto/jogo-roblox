@@ -1,0 +1,30 @@
+{
+  "description": "Glossy vinyl toy: clear coat, long clean highlights from big strip lights, saturated brand colours.",
+  "engine": "CYCLES",
+  "color": {
+    "view": "AgX",
+    "look": "AgX - Punchy",
+    "exposure": 0.0
+  },
+  "materials": {
+    "roughness": 0.35,
+    "specular": 0.5,
+    "bump": 0.0,
+    "accessory_roughness": 0.3,
+    "coat": {
+      "weight": 0.8,
+      "roughness": 0.05,
+      "ior": 1.5
+    }
+  },
+  "shadow": "catcher",
+  "lights": "strip-gloss",
+  "post": {
+    "bloom": {
+      "type": "Bloom",
+      "threshold": 1.0,
+      "strength": 0.2,
+      "size": 0.5
+    }
+  }
+}

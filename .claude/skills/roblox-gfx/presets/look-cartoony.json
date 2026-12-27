@@ -1,0 +1,30 @@
+{
+  "description": "Cartoony / simulator style as the community uses the word: bright saturated soft plastic, high contrast, clean (not cel shading - that is 'toon').",
+  "engine": "CYCLES",
+  "color": {
+    "view": "AgX",
+    "look": "AgX - Punchy",
+    "exposure": 0.15
+  },
+  "materials": {
+    "roughness": 0.55,
+    "specular": 0.35,
+    "bump": 0.0,
+    "accessory_roughness": 0.5
+  },
+  "shadow": "catcher",
+  "lights": "studio-warm",
+  "post": {
+    "grade": {
+      "temperature": 6500,
+      "tint": 0,
+      "saturation": 1.15
+    },
+    "bloom": {
+      "type": "Bloom",
+      "threshold": 1.0,
+      "strength": 0.1,
+      "size": 0.5
+    }
+  }
+}

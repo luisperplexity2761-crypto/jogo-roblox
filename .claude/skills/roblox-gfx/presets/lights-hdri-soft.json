@@ -1,0 +1,40 @@
+{
+  "description": "Semi-real studio: studio HDRI fill, one soft warm key, cool rim.",
+  "world": {
+    "hdri": "studio.exr",
+    "strength": 0.45,
+    "rotation": 30
+  },
+  "lights": [
+    {
+      "name": "Key",
+      "type": "AREA",
+      "energy": 750,
+      "color": [
+        1.0,
+        0.93,
+        0.84
+      ],
+      "size": 6.0,
+      "az": -35,
+      "el": 32,
+      "dist": 9,
+      "shadow": true
+    },
+    {
+      "name": "Rim",
+      "type": "AREA",
+      "energy": 1000,
+      "color": [
+        0.8,
+        0.9,
+        1.0
+      ],
+      "size": 3.5,
+      "az": 145,
+      "el": 25,
+      "dist": 7,
+      "shadow": false
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "description": "Bright soft showcase showcase banner: big soft warm key, bright ambient, gentle warm + cool rims. Matte.",
+  "look": "AgX - Medium High Contrast",
+  "exposure": 0.0,
+  "world": {
+    "color": [
+      0.92,
+      0.93,
+      0.96
+    ],
+    "strength": 0.55
+  },
+  "materials": {
+    "roughness": 0.9,
+    "specular": 0.15,
+    "bump": 0.04,
+    "accessory_roughness": 0.8
+  },
+  "lights": [
+    {
+      "name": "Key",
+      "type": "AREA",
+      "energy": 1000,
+      "color": [
+        1.0,
+        0.92,
+        0.82
+      ],
+      "size": 8.0,
+      "az": -35,
+      "el": 32,
+      "dist": 9,
+      "shadow": true
+    },
+    {
+      "name": "Fill",
+      "type": "AREA",
+      "energy": 350,
+      "color": [
+        0.85,
+        0.9,
+        1.0
+      ],
+      "size": 9.0,
+      "az": 50,
+      "el": 10,
+      "dist": 10,
+      "shadow": false
+    },
+    {
+      "name": "RimWarm",
+      "type": "AREA",
+      "energy": 1200,
+      "color": [
+        1.0,
+        0.7,
+        0.45
+      ],
+      "size": 4.0,
+      "az": 140,
+      "el": 28,
+      "dist": 7,
+      "shadow": false
+    },
+    {
+      "name": "RimCool",
+      "type": "AREA",
+      "energy": 900,
+      "color": [
+        0.85,
+        0.92,
+        1.0
+      ],
+      "size": 4.0,
+      "az": -140,
+      "el": 22,
+      "dist": 7,
+      "shadow": false
+    }
+  ]
+}

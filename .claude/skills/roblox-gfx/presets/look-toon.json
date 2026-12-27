@@ -1,0 +1,42 @@
+{
+  "description": "Cartoony: flat 3-tone shading in Eevee, sticker outline, soft blob shadow.",
+  "engine": "BLENDER_EEVEE",
+  "color": {
+    "view": "Standard",
+    "exposure": 0.0
+  },
+  "materials": {
+    "roughness": 0.9,
+    "specular": 0.0,
+    "bump": 0.0,
+    "accessory_roughness": 0.9
+  },
+  "toon": {
+    "bands": [
+      [
+        0.0,
+        0.55
+      ],
+      [
+        0.3,
+        0.8
+      ],
+      [
+        0.62,
+        1.0
+      ]
+    ]
+  },
+  "shadow": "blob",
+  "lights": "toon-key",
+  "post": {
+    "outline": {
+      "px": 4,
+      "color": [
+        0.02,
+        0.02,
+        0.03
+      ]
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "description": "Physically based: HDRI-led light, real skin and fabric response, gentle filmic grade.",
+  "engine": "CYCLES",
+  "color": {
+    "view": "AgX",
+    "look": "AgX - Base Contrast",
+    "exposure": 0.3
+  },
+  "materials": {
+    "roughness": 0.8,
+    "specular": 0.35,
+    "bump": 0.15,
+    "accessory_roughness": 0.5,
+    "sheen": {
+      "weight": 0.1,
+      "roughness": 0.8
+    },
+    "skin_sss": {
+      "weight": 0.25,
+      "scale": 0.04
+    }
+  },
+  "shadow": "blob",
+  "lights": "hdri-outdoor",
+  "post": {
+    "grade": {
+      "temperature": 6500,
+      "tint": 0
+    },
+    "vignette": 0.1
+  }
+}

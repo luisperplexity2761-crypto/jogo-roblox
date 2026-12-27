@@ -1,0 +1,18 @@
+{
+  "description": "Matte soft plastic (the default, = v1): broad soft highlights, never hot spots.",
+  "engine": "CYCLES",
+  "color": {
+    "view": "AgX",
+    "look": "AgX - Medium High Contrast",
+    "exposure": 0.0
+  },
+  "materials": {
+    "roughness": 0.9,
+    "specular": 0.15,
+    "bump": 0.04,
+    "accessory_roughness": 0.8
+  },
+  "shadow": "catcher",
+  "lights": "studio-warm",
+  "post": {}
+}

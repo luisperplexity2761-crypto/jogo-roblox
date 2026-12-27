@@ -1,0 +1,39 @@
+{
+  "description": "Between plastic and real: soft skin subsurface, fabric sheen and texture, HDRI fill under a key.",
+  "engine": "CYCLES",
+  "color": {
+    "view": "AgX",
+    "look": "AgX - Base Contrast",
+    "exposure": 0.0
+  },
+  "materials": {
+    "roughness": 0.75,
+    "specular": 0.3,
+    "bump": 0.1,
+    "accessory_roughness": 0.6,
+    "sheen": {
+      "weight": 0.08,
+      "roughness": 0.8
+    },
+    "skin_sss": {
+      "weight": 0.15,
+      "scale": 0.03
+    }
+  },
+  "shadow": "blob",
+  "lights": "hdri-soft",
+  "post": {
+    "bloom": {
+      "type": "Bloom",
+      "threshold": 1.1,
+      "strength": 0.12,
+      "size": 0.6
+    },
+    "grade": {
+      "temperature": 6100,
+      "tint": 2,
+      "saturation": 1.05
+    },
+    "vignette": 0.15
+  }
+}

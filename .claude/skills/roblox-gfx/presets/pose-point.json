@@ -1,0 +1,12 @@
+{
+  "description": "Pointing at the camera with the right arm, left hand down and back, leaning in.",
+  "root":      {"turn": 12},
+  "torso":     {"lean_back": -6, "turn_left": 10},
+  "chest":     {"fwd": 0.15},
+  "head":      {"look_up": -4, "turn_left": -8},
+  "right_arm": {"forward": 85, "out": -10},
+  "left_arm":  {"forward": -18, "out": 14},
+  "right_leg": {"forward": 10, "out": 3},
+  "left_leg":  {"forward": -12, "out": 5},
+  "camera":    {"yaw": 8, "pitch": 4, "lens": 60, "aspect": "portrait"}
+}

@@ -1,0 +1,81 @@
+{
+  "description": "Moody poster: neutral soft key, strong blue rims both sides, near-black ambient.",
+  "look": "AgX - Medium High Contrast",
+  "exposure": 0.0,
+  "world": {
+    "color": [
+      0.3,
+      0.32,
+      0.38
+    ],
+    "strength": 0.25
+  },
+  "lights": [
+    {
+      "name": "Key",
+      "type": "AREA",
+      "energy": 900,
+      "color": [
+        0.95,
+        0.97,
+        1.0
+      ],
+      "size": 7.0,
+      "az": -28,
+      "el": 30,
+      "dist": 9,
+      "shadow": true
+    },
+    {
+      "name": "RimL",
+      "type": "AREA",
+      "energy": 2200,
+      "color": [
+        0.08,
+        0.35,
+        1.0
+      ],
+      "size": 3.0,
+      "az": -140,
+      "el": 18,
+      "dist": 6.5,
+      "shadow": false
+    },
+    {
+      "name": "RimR",
+      "type": "AREA",
+      "energy": 2200,
+      "color": [
+        0.1,
+        0.45,
+        1.0
+      ],
+      "size": 3.0,
+      "az": 140,
+      "el": 18,
+      "dist": 6.5,
+      "shadow": false
+    },
+    {
+      "name": "Kicker",
+      "type": "AREA",
+      "energy": 350,
+      "color": [
+        0.25,
+        0.5,
+        1.0
+      ],
+      "size": 5.0,
+      "az": 90,
+      "el": -5,
+      "dist": 8,
+      "shadow": false
+    }
+  ],
+  "materials": {
+    "roughness": 0.88,
+    "specular": 0.15,
+    "bump": 0.04,
+    "accessory_roughness": 0.8
+  }
+}

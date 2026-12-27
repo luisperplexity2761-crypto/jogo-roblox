@@ -1,0 +1,11 @@
+{
+  "description": "Weight on one leg, slight torso turn, head cocked, arms relaxed out from the body.",
+  "root":      {"turn": 18},
+  "torso":     {"turn_left": -8, "lean_left": 3},
+  "head":      {"look_up": 4, "turn_left": 12, "tilt_left": -6},
+  "right_arm": {"forward": 8, "out": 12},
+  "left_arm":  {"forward": -6, "out": 10},
+  "right_leg": {"forward": 6, "out": 4},
+  "left_leg":  {"forward": -8, "out": 6},
+  "camera":    {"yaw": 10, "pitch": 6, "lens": 70, "aspect": "portrait"}
+}
