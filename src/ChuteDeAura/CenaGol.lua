@@ -496,7 +496,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		return false, "longe do estadio"
 	end
 	local campos = workspace:FindFirstChild("ChuteDeAuraAreas")
-	local campo: any = if area == 1 then workspace:FindFirstChild("ChuteDeAuraArena") else campos and campos:FindFirstChild("Campo" .. area)
+	local campo: any = if area == 1 then workspace:FindFirstChild("ChuteDeAura") else campos and campos:FindFirstChild("Campo" .. area)
 	local gol = campo and campo:FindFirstChild("Gol")
 	local goleiros = script.Parent:WaitForChild("Ativos"):WaitForChild("Goleiros")
 	local modeloGoleiro = goleiros:FindFirstChild("Goleiro" .. area)
@@ -734,7 +734,8 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 			d.Enabled = false
 		end
 	end
-	local varais = campo:FindFirstChild("Varais", true)
+	local enfeites: any = if area == 1 then workspace:FindFirstChild("ChuteDeAuraArena") else campo -- na ilha 1 os enfeites ficam em outra pasta
+	local varais = enfeites and enfeites:FindFirstChild("Varais", true)
 	if varais then
 		table.insert(escondidos, varais)
 	end

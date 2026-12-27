@@ -10,8 +10,8 @@ O Luis nao gostou da cena do craque gigante (38). Roteiro dele: chute, goleiro p
 ## Sons
 Openverse: a conexao caiu e um arquivo de la teria de ser enviado para a conta do Roblox. Ficaram gravacoes da loja do Roblox (Pro Sound Effects e APM), uma por momento, na velocidade original. Nenhum som da cena anterior foi reaproveitado. A soma dos volumes ficava em 1,8 (distorcia); agora o pico e 1,0. Medido, nao ouvido.
 
-## Testado no Play (PC, ilha 5)
+## Testado no Play (PC, ilhas 1 e 5)
 Cena inteira com K, parar no meio em 3 momentos, L. Camera, luz, telas e personagem voltam ao normal.
 
 ## Nao testado
-Outras ilhas e craques, avatar R6, tela em pe, celular, jogo publicado.
+Demais ilhas, outros craques, avatar R6, tela em pe, celular, jogo publicado.
