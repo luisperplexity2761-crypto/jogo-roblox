@@ -268,7 +268,37 @@ def logo():
     luz('SUN', (-6, -20, 14), (0, 0, 0), 2.0, (1, 1, 1), 3, False); mundo(rgb(255, 235, 215), .55)
     return {'transp': True}
 
-globals_cenas = {f.__name__: f for f in (icone, chute, espaco, secreto, mundos, logo)}
+# ---------------------------------------------------------------- trio: craques de parodia do jogo (receitas em Elenco.lua)
+def _trio(largo):
+    N = rgb(14, 8, 40); br = BRANCO
+    def craque(x, y, z, giro, pose, **k):
+        b = boneco(pose, **k); b.location = (x, y, z); b.rotation_euler = (0, 0, math.radians(giro)); contorno(b, .05, N); return b
+    d = 3.3 if largo else 2.3; alto = 0 if largo else .45
+    # Cristiano Superaldo
+    craque(-d, .9, alto, 14, {'tronco': (0, 0, 0), 'cabeca': (4, -5, 0), 'bracoE': (-14, 158 if not largo else 128, 0), 'bracoD': (10, -14, 0), 'pernaE': (0, 10, 0), 'pernaD': (0, -8, 0)},
+           pele=rgb(222, 170, 126), camisa=rgb(215, 25, 45), detalhe=rgb(20, 145, 80), calcao=rgb(20, 135, 75), meia=rgb(205, 25, 45), cabelo=rgb(24, 20, 22), estilo='lado', cara='bravo', olhar=(.2, -.1), olho=.86, palpebra=True, capitao=True, brincos=True, numero=('7', FONTE, br), chuteira=rgb(255, 205, 50))
+    # Neymarvelous Jr
+    craque(d, .9, alto, -14, {'tronco': (0, 0, 0), 'cabeca': (4, 6, 0), 'bracoE': (10, 14, 0), 'bracoD': (-14, -158 if not largo else -128, 0), 'pernaE': (0, 8, 0), 'pernaD': (0, -10, 0)},
+           pele=rgb(190, 134, 92), camisa=rgb(255, 220, 45), detalhe=rgb(20, 155, 85), calcao=rgb(35, 85, 205), meia=br, cabelo=rgb(240, 200, 110), estilo='moicano', cara='sorriso', olhar=(-.2, -.1), barba='contorno', corpelo=rgb(62, 38, 30), olho=.9, palpebra=True, tatuagens='ED', brincos=True, numero=('10', FONTE, rgb(20, 140, 80)), chuteira=rgb(255, 120, 30))
+    # Lionel Messy
+    craque(0, -.7, 0, 0, {'cabeca': (4, 0, 0), 'bracoE': (6, 9, 0), 'bracoD': (6, -9, 0), 'pernaE': (0, 8, 0), 'pernaD': (0, -8, 0)},
+           pele=rgb(243, 196, 158), camisa=rgb(110, 190, 250), detalhe=br, calcao=rgb(30, 35, 60), meia=br, listras=br, cabelo=rgb(92, 56, 34), estilo='franja', cara='sorriso', barba='cheia', corpelo=rgb(146, 84, 48), olho=.86, palpebra=True, tatuagens='D', capitao=True, numero=('10', FONTE, rgb(30, 35, 60)), chuteira=rgb(60, 130, 255))
+    k = .58 if largo else .5; P = V((0, -2.9, 1.05 if largo else 1.72)); o = ovo(); o.location = P; o.scale = [k]*3; o.rotation_euler = (math.radians(-8), math.radians(12), math.radians(22)); contorno(o, .05, rgb(60, 14, 10))
+    em = fogo(P, k*1.14, 90, .8, 5, 0, 11, 1.9); faiscas(em, 1.0, 10, 9)
+    luz('AREA', (-4, -9, 8), (0, 0, 3), 1100, (1, .96, .92), 5); luz('AREA', (4, -9, 5), (0, 0, 3), 420, (1, .96, .92), 5, False)
+    luz('AREA', (7, 5, 7), (0, 0, 3), 1500, rgb(110, 190, 255), 4); luz('AREA', (-7, 5, 7), (0, 0, 3), 1500, rgb(255, 150, 70), 4); mundo(rgb(170, 160, 255), .5)
+
+def trio_icone():
+    camera((0, -8.7, 3.1), (0, 0, 3.72), 41, 1024, 1024)
+    plano_tela(60, mat_raios((.5, .55), rgb(110, 180, 255), rgb(70, 50, 225), rgb(34, 8, 105), 20, raio=.85, contraste=.35)); _trio(False)
+
+def trio():
+    camera((0, -13.2, 2.4), (0, 0, 3.0), 36, 1920, 1080)
+    plano_tela(120, mat_raios((.5, .52), rgb(120, 90, 255), rgb(50, 30, 170), rgb(16, 8, 70), 20, 1.78, raio=1.0, contraste=.3)); gramado(-60, 60, -14, 26); arquibancada(0, 24, 90, 0, LUZ_FUNDO, 11, 1)
+    for x in (-.8, -.33, .33, .8): refletor(x, .86, 60, 1.5)
+    _trio(True)
+
+globals_cenas = {f.__name__: f for f in (icone, chute, espaco, secreto, mundos, logo, trio, trio_icone)}
 if __name__ == '__main__':
     limpar(); random.seed(1)
     op = globals_cenas[arg[0]]() or {}
