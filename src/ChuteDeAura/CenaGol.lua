@@ -1,8 +1,8 @@
 -- Cena para gravar videos: chute, goleiro que nao alcanca, gol no angulo que estoura a rede, bola no espaco e a entrada do craque.
 -- So aparece na tela de quem ligou, nao da premio e nao mexe em nada salvo. Quem liga: StarterPlayerScripts.CenaGravacao.
 --   0,0 a 2,5: corrida e chute          2,5 a 5,0: a bola voa, o goleiro pula e nao chega
---   5,0 a 6,9: gol no angulo, a rede estoura e a bola sobe     6,9 a 10,2: espaco
---   10,2 a 13,4: estadio escuro, a bola cai como meteoro e o craque aparece em silhueta     13,4 ao fim: tudo acende e entra o texto
+--   5,0 a 7,2: gol no angulo, a rede estoura e a bola sobe     7,2 a 10,4: espaco
+--   10,4 a 13,6: estadio escuro, a bola cai como meteoro e o craque aparece em silhueta     13,6 ao fim: tudo acende e entra o texto
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -26,8 +26,8 @@ Cena.CRAQUE = "lamineanimal" -- id do craque que entra (qualquer um do Elenco)
 Cena.TEXTO = "100x LUCK" -- unico texto da cena
 Cena.ESCALA = 1.15 -- tamanho do craque (1 = do tamanho de um jogador)
 Cena.CANTO = Vector3.new(13.4, 11.8, 0) -- onde a bola entra: lado e altura (gol: 18 para cada lado, 15 de altura)
-Cena.TOTAL = 19 -- segundos da cena com camera
-local T_CHUTE, T_GOL, T_ESPACO, T_ESCURO, T_BATE, T_LUZ, T_TEXTO = 2.5, 4.956, 6.9, 10.2, 10.95, 13.4, 14.35
+Cena.TOTAL = 19.5 -- segundos da cena com camera
+local T_CHUTE, T_GOL, T_ESPACO, T_ESCURO, T_BATE, T_LUZ, T_TEXTO = 2.5, 4.956, 7.2, 10.4, 11.15, 13.6, 14.5
 local COR_CRAQUE, COR_OURO = Color3.fromRGB(45, 255, 200), Color3.fromRGB(255, 207, 64)
 
 local V, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
@@ -391,10 +391,10 @@ local ENTRADA = trilhas({
 	-- acende: peito aberto, bracos para a torcida
 	{ t = 2.7, Root = V(3, 0, 0), Waist = V(14, 0, 0), Neck = V(12, 0, 0), RightShoulder = V(16, 0, 118), RightElbow = V(16, 0, 0), LeftShoulder = V(16, 0, -118), LeftElbow = V(16, 0, 0), LeftHip = V(-3, 0, -15), LeftKnee = V(-4, 0, 0), RightHip = V(-3, 0, 15), RightKnee = V(-4, 0, 0) },
 	{ t = 3.7, Root = V(2, 4, 0), Waist = V(10, 6, 0), Neck = V(8, 2, 3), RightShoulder = V(14, 0, 106), RightElbow = V(28, 0, 0), LeftShoulder = V(14, 0, -110), LeftElbow = V(24, 0, 0), LeftHip = V(-2, 0, -14), LeftKnee = V(-6, 0, 0), RightHip = V(-2, 0, 14), RightKnee = V(-6, 0, 0) },
-	-- pose final: bracos cruzados
-	{ t = 4.6, Root = V(0, 2, 0), Waist = V(2, 3, 0), Neck = V(0, 2, -6), RightShoulder = V(58, 0, -26), RightElbow = V(84, 0, 0), LeftShoulder = V(46, 0, 30), LeftElbow = V(84, 0, 0), LeftHip = V(0, 0, -12), LeftKnee = V(-7, 0, 0), RightHip = V(0, 0, 12), RightKnee = V(-7, 0, 0) },
-	{ t = 6.2, Root = V(0, -4, 0), Waist = V(5, -4, 0), Neck = V(4, 4, 7), RightShoulder = V(60, 0, -27), RightElbow = V(86, 0, 0), LeftShoulder = V(48, 0, 31), LeftElbow = V(86, 0, 0), LeftHip = V(0, 0, -12), LeftKnee = V(-7, 0, 0), RightHip = V(0, 0, 12), RightKnee = V(-7, 0, 0) },
-	{ t = 8.2, Root = V(0, 3, 0), Waist = V(4, 4, 0), Neck = V(2, -3, -5), RightShoulder = V(59, 0, -26), RightElbow = V(85, 0, 0), LeftShoulder = V(47, 0, 30), LeftElbow = V(85, 0, 0), LeftHip = V(0, 0, -12), LeftKnee = V(-7, 0, 0), RightHip = V(0, 0, 12), RightKnee = V(-7, 0, 0) },
+	-- pose final: braco direito para o ceu
+	{ t = 4.6, Root = V(0, 2, 0), Waist = V(6, 3, -3), Neck = V(4, 2, -4), RightShoulder = V(12, 0, 160), RightElbow = V(8, 0, 0), LeftShoulder = V(6, 0, -40), LeftElbow = V(52, 0, 0), LeftHip = V(0, 0, -12), LeftKnee = V(-7, 0, 0), RightHip = V(0, 0, 12), RightKnee = V(-7, 0, 0) },
+	{ t = 6.2, Root = V(0, -4, 0), Waist = V(5, -4, 0), Neck = V(4, 4, 7), RightShoulder = V(14, 0, 153), RightElbow = V(14, 0, 0), LeftShoulder = V(8, 0, -44), LeftElbow = V(60, 0, 0), LeftHip = V(0, 0, -12), LeftKnee = V(-7, 0, 0), RightHip = V(0, 0, 12), RightKnee = V(-7, 0, 0) },
+	{ t = 8.2, Root = V(0, 3, 0), Waist = V(4, 4, 0), Neck = V(2, -3, -5), RightShoulder = V(12, 0, 161), RightElbow = V(8, 0, 0), LeftShoulder = V(6, 0, -39), LeftElbow = V(50, 0, 0), LeftHip = V(0, 0, -12), LeftKnee = V(-7, 0, 0), RightHip = V(0, 0, 12), RightKnee = V(-7, 0, 0) },
 })
 
 -- CENA ----------------------------------------------------------------
@@ -604,7 +604,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	local brasa = emissor(pasta, O + V(0, 0.4, 0), { Texture = BRILHO, Color = CS(COR_CRAQUE), Size = NS(0.32, 0), Lifetime = NR(1.2, 2.6), Speed = NR(5, 13), SpreadAngle = Vector2.new(60, 60), Drag = 1, LightEmission = 1, Brightness = 3 })
 	local festa = {}
 	for _, x in { -7, 7 } do
-		table.insert(festa, emissor(pasta, O + V(x, 0.5, -5), { Texture = BRILHO, Color = CS(COR_OURO, COR_CRAQUE), Size = NS(0.5, 0.1), Lifetime = NR(1.8, 3.4), Speed = NR(16, 34), SpreadAngle = Vector2.new(24, 24), Acceleration = V(0, -13, 0), Drag = 0.8, LightEmission = 1, Brightness = 2 }))
+		table.insert(festa, emissor(pasta, O + V(x, 0.5, -5), { Texture = BRILHO, Color = CS(COR_OURO, COR_CRAQUE), Size = NS(0.34, 0.06), Lifetime = NR(1.8, 3.4), Speed = NR(16, 34), SpreadAngle = Vector2.new(34, 34), Acceleration = V(0, -13, 0), Drag = 0.8, LightEmission = 0.6, Brightness = 1.2 }))
 	end
 
 	-- cometa: a bola voltando do espaco
@@ -629,8 +629,8 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	b0.Parent, b1.Parent = casca, casca
 	local fita = Instance.new("Trail")
 	fita.Attachment0, fita.Attachment1, fita.Lifetime, fita.FaceCamera, fita.Enabled = b0, b1, 0.35, true, false
-	fita.Color, fita.Transparency, fita.WidthScale = CS(BRANCO, Color3.fromRGB(120, 220, 255)), NS(0.25, 1), NS(1, 0)
-	fita.LightEmission, fita.LightInfluence, fita.Brightness = 0.7, 0, 2
+	fita.Color, fita.Transparency, fita.WidthScale = CS(BRANCO, Color3.fromRGB(120, 220, 255)), NS(0.55, 1), NS(0.5, 0)
+	fita.LightEmission, fita.LightInfluence, fita.Brightness = 0.7, 0, 1
 	fita.Parent = casca
 
 	-- luzes de cinema
@@ -670,7 +670,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	clarao.Size, clarao.BackgroundColor3, clarao.BackgroundTransparency, clarao.BorderSizePixel = UDim2.fromScale(1, 1), BRANCO, 1, 0
 	clarao.Parent = gui
 	local sorte = Instance.new("TextLabel")
-	sorte.AnchorPoint, sorte.Position, sorte.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.8), UDim2.fromScale(0.88, 0.14)
+	sorte.AnchorPoint, sorte.Position, sorte.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.87), UDim2.fromScale(0.86, 0.18)
 	sorte.BackgroundTransparency, sorte.TextScaled, sorte.Visible = 1, true, false
 	sorte.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	sorte.Text, sorte.TextColor3, sorte.ZIndex = Cena.TEXTO, BRANCO, 2
@@ -727,6 +727,13 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	guarda(raiz, { "Anchored" })
 	raiz.Anchored = true
 	local escondidos: { any } = { ch, workspace:FindFirstChild("ChuteDeAuraLocal") }
+	-- placas com texto flutuando pelo mapa (nome do goleiro, treino, loja)
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("BillboardGui") and d.Enabled and not d:IsDescendantOf(pasta) and d:FindFirstChildWhichIsA("TextLabel", true) then
+			guarda(d, { "Enabled" })
+			d.Enabled = false
+		end
+	end
 	local varais = campo:FindFirstChild("Varais", true)
 	if varais then
 		table.insert(escondidos, varais)
@@ -738,7 +745,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 				if d:IsA("BasePart") or d:IsA("Decal") or (soAuras and (d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail"))) then
 					guarda(d, { "LocalTransparencyModifier" })
 					d.LocalTransparencyModifier = 1
-				elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Light") or d:IsA("Highlight") or d:IsA("BillboardGui") then
+				elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Light") or d:IsA("Highlight") or d:IsA("BillboardGui") or d:IsA("SurfaceGui") then
 					if d.Enabled then
 						guarda(d, { "Enabled" })
 						d.Enabled = false
@@ -763,19 +770,20 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		tremor.t, tremor.f = T, f
 	end
 	local tRompe: number? = nil -- quando a rede arrebentou
+	local furo = ZERO -- onde ela arrebentou
 	local avisos: { any } = {
 		{ 0, function() som("plateia", 0.5, 4) end },
-		{ T_CHUTE, function() som("chute", 1) grama:Emit(16) faisca:Emit(26) treme(T_CHUTE, 0.22) end },
-		{ T_CHUTE + 1.15, function() som("bolaPassa", 0.9) end },
-		{ T_GOL + 0.25, function() som("torcidaGol", 1.1) cala("plateia", 1.2) end },
+		{ T_CHUTE, function() som("chute", 0.9) grama:Emit(16) faisca:Emit(26) treme(T_CHUTE, 0.22) end },
+		{ T_CHUTE + 1.35, function() som("bolaPassa", 0.9) end },
+		{ T_GOL + 0.25, function() som("torcidaGol", 0.55) cala("plateia", 1.2) end },
 		{ T_ESPACO, function() som("espaco", 2.4) som("arranque", 0.55, 0.5) end },
 		{ T_ESPACO + 0.1, function() cala("fogo", 0.6) cala("torcidaGol", 0.5) cala("estouro", 1) end },
 		{ T_ESCURO - 0.25, function() cala("espaco", 0.4) end },
 		{ T_BATE - 1.6, function() som("meteoro", 1) end },
-		{ T_BATE, function() som("impacto", 1) poeira:Emit(46) brasa:Emit(60) treme(T_BATE, 0.9) end },
+		{ T_BATE, function() som("impacto", 0.75) poeira:Emit(46) brasa:Emit(60) treme(T_BATE, 0.9) end },
 		{ T_LUZ - 2.1, function() som("crescente", 0.7, 6.15) end },
-		{ T_LUZ, function() som("revela", 0.9) som("torcida1", 0.9) cala("crescente", 0.15) cala("impacto", 0.3) poeira:Emit(20) treme(T_LUZ, 0.5) for _, f in festa do f:Emit(50) end end },
-		{ T_TEXTO, function() som("texto", 0.8, 0.22) treme(T_TEXTO, 0.22) for _, f in festa do f:Emit(30) end end },
+		{ T_LUZ, function() som("revela", 0.55) som("torcida1", 0.5) cala("crescente", 0.15) cala("impacto", 0.3) poeira:Emit(20) treme(T_LUZ, 0.5) for _, f in festa do f:Emit(50) end end },
+		{ T_TEXTO, function() som("texto", 0.45, 0.22) treme(T_TEXTO, 0.22) for _, f in festa do f:Emit(30) end end },
 		{ T_TEXTO + 1.4, function() som("torcida2", 0.9) end },
 	}
 	table.sort(avisos, function(a, b) return a[1] < b[1] end)
@@ -787,7 +795,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		return saiu:Lerp(entrou, k) + V(-9 * math.sign(Cena.CANTO.X) * k * (1 - k) * 2, 9 * k * (1 - k), 0)
 	end
 	local LADO = math.sign(Cena.CANTO.X)
-	local X_GOLEIRO = -2.5 * LADO
+	local X_GOLEIRO = -5 * LADO -- comeca do lado errado: mesmo esticado nao chega perto
 
 	local cam = workspace.CurrentCamera
 	local filmado: any = nil -- camera pedida pelo voo espacial
@@ -863,15 +871,16 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 					local pe = (ator.c0 * ator.r[ator.m.LeftFoot]).Position
 					posarAtor(ator, base + (O + V(-1.12, 0, 1.75) - pe) * V(1, 0, 1) * suave(c, 1.82, 2.02), p, Y0)
 				end
-			elseif ator.m.Parent then
-				ator.m.Parent = nil
+			else
+				ator.m:Destroy()
+				ator = nil
 			end
 		end
 
 		-- BOLA, GOLEIRO E REDE
 		local W = reta(RITMO_VOO, T - T_CHUTE) -- tempo do voo, ja com a camera lenta
 		local falta = VOO - W
-		local ritmo = if T < T_CHUTE + 0.9 then 1 elseif T < T_GOL then 0.36 elseif not tRompe then 0.36 else 0.3 + 0.7 * suave(T, tRompe + 0.2, tRompe + 0.55)
+		local ritmo = if T < T_CHUTE + 0.9 then 1 elseif T < T_GOL then 0.36 elseif not tRompe then 0.36 else 0.26 + 0.74 * suave(T, tRompe + 0.65, tRompe + 1.15)
 		local pb = saiu
 		if T < T_CHUTE then
 			AberturaOvo.posar(bola, CF(saiu), V(1, 1, 1))
@@ -895,19 +904,30 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		end
 		rede.ritmo = ritmo
 		if recebeu and not foi then
-			pb = bolaVoo:GetPivot().Position
+			if tRompe then -- sobe reta para o ceu; no caminho da rede ela sumiria dentro da arquibancada
+				local x = T - tRompe
+				pb = furo + V(0, 9 * x + 44 * x * x, -2.5 * math.min(x * 3, 1))
+				bolaVoo:PivotTo(CF(pb) * ANG(-x * 22, x * 6, 0))
+			else
+				pb = bolaVoo:GetPivot().Position
+			end
 			if not rede.furou and T > T_GOL + 1 then
 				rede:romper()
 			end
 			if rede.furou and not tRompe then
-				tRompe = T
-				som("rasgo", 1, 0.08)
-				som("estouro", 1)
-				som("fogo", 0.55)
+				tRompe, furo = T, pb
+				rede:largar()
+				som("rasgo", 0.5, 0.08)
+				som("estouro", 0.55)
+				som("fogo", 0.25)
 				treme(T, 1)
 				local p = fiapos.Parent :: BasePart
 				p.CFrame = CF(pb)
-				fiapos:Emit(70)
+				fiapos:Emit(45)
+				-- a bola sai em chamas
+				fita:Clear()
+				fita.Color, fita.Transparency, fita.WidthScale = CS(Color3.fromRGB(255, 205, 90), Color3.fromRGB(255, 70, 20)), NS(0.1, 1), NS(1.2, 0.1)
+				fita.Brightness, fita.Lifetime, fita.Enabled = 1.3, 1.1, true
 			end
 		end
 		if T < T_ESPACO or not comCamera then
@@ -958,11 +978,11 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 			Lighting.Brightness = luz0.Brightness * (1 - escuro)
 			Lighting.Ambient = (luz0.Ambient :: Color3):Lerp(Color3.fromRGB(16, 12, 32), escuro)
 			Lighting.OutdoorAmbient = (luz0.OutdoorAmbient :: Color3):Lerp(Color3.fromRGB(16, 12, 32), escuro)
-			Lighting.ExposureCompensation = luz0.ExposureCompensation - 1.9 * escuro + 0.6 * aceso * exp(-(T - T_LUZ) * 5)
+			Lighting.ExposureCompensation = luz0.ExposureCompensation - 1.9 * escuro + 0.25 * aceso * exp(-(T - T_LUZ) * 5)
 		end
 		local palco = if T < T_ESPACO then 0.8 elseif T >= T_BATE then 1 else 0
-		frenteLuz.Brightness = if T < T_ESPACO then 1.2 else 0.9 * aceso
-		lado1Luz.Brightness, lado2Luz.Brightness = palco * (1.6 + 3 * escuro), palco * (1.6 + 1.5 * escuro)
+		frenteLuz.Brightness = if T < T_ESPACO then 1.2 else 0.3 * aceso
+		lado1Luz.Brightness, lado2Luz.Brightness = palco * (0.8 + 3.8 * escuro), palco * (0.8 + 2.3 * escuro)
 
 		-- COMETA
 		local q = clamp((T - (T_BATE - 0.7)) / 0.7, 0, 1)
@@ -1010,11 +1030,11 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		brasa.Rate = if tc > 0.2 and T < T_LUZ then 26 else 0
 
 		-- ANEIS
-		onda(anelChute, CF(O + V(0, 0.25, 0)), (T - T_CHUTE) / 0.5, 9, 0.5)
+		onda(anelChute, CF(O + V(0, 0.25, 0)), (T - T_CHUTE) / 0.5, 8, 0.2)
 		if tRompe then
 			onda(anelGol, CF(entrou + V(LADO, 0, -11)) * ANG(pi / 2, 0, 0), (T - tRompe) / 0.8, 24, 1.6)
 		end
-		onda(anelBate, CF(O + V(0, 0.3, 0)), tc / 0.7, 30, 1.4)
+		onda(anelBate, CF(O + V(0, 0.3, 0)), tc / 0.7, 30, 0.5)
 		onda(anelBate2, CF(O + V(0, 0.3, 0)), (tc - 0.1) / 1.1, 44, 1)
 		onda(anelLuz, CF(O + V(0, 0.3, 0)), (T - T_LUZ) / 0.9, 40, 1.2)
 
@@ -1027,8 +1047,8 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		local luzTela = 0
 		if comCamera then
 			luzTela = math.max(
-				0.9 * exp(-math.abs(T - T_ESPACO) * 9), 0.95 * exp(-math.abs(T - T_ESCURO) * 12), if T >= T_BATE then 0.7 * exp(-(T - T_BATE) * 9) else 0,
-				if T >= T_LUZ then 0.75 * exp(-(T - T_LUZ) * 7) else 0, if tRompe then 0.45 * exp(-(T - tRompe) * 9) else 0)
+				0.9 * exp(-math.abs(T - T_ESPACO) * 9), 0.95 * exp(-math.abs(T - T_ESCURO) * 12), if T >= T_BATE then 0.5 * exp(-(T - T_BATE) * 12) else 0,
+				if T >= T_LUZ then 0.6 * exp(-(T - T_LUZ) * 11) else 0, if tRompe then 0.45 * exp(-(T - tRompe) * 9) else 0)
 		end
 		clarao.BackgroundColor3 = if T > T_ESCURO - 0.35 and T < T_ESCURO + 0.4 then Color3.new() else BRANCO
 		clarao.BackgroundTransparency = 1 - luzTela
@@ -1046,32 +1066,32 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 			pos, mira, fov = O + V(9.6 - 1.2 * k, 2.3 - 0.8 * k, 0.6), O + V(-0.3, 2.5 - 0.3 * k, 1.6), 46 - 4 * k
 		elseif T < T_CHUTE + 0.3 then -- o pe na bola
 			local k = suave(T, 2.1, T_CHUTE + 0.4)
-			pos, mira, fov = O + V(4.6 - 1.6 * k, 0.9 + 0.3 * k, -2.6 - 1.0 * k), O + V(-0.3, 1.3, 0.8), 52 + 8 * exp(-math.max(T - T_CHUTE, 0) * 6) * (if T > T_CHUTE then 1 else 0)
+			pos, mira, fov = O + V(5.6 - 1.4 * k, 1.1 + 0.3 * k, -3.8 - 0.8 * k), O + V(-0.2, 1.7, 0.5), 54 + 8 * exp(-math.max(T - T_CHUTE, 0) * 6) * (if T > T_CHUTE then 1 else 0)
 		elseif W < 0.93 then -- atras da bola
 			local k = W / VOO
 			pos, mira, fov = pb + V(-1.5 * LADO, 2.6, 11), pb:Lerp(GOL + V(3 * LADO, 7, 0), 0.55), 70 + 8 * k
 		elseif T < T_ESPACO then -- o goleiro voa, a bola passa por cima e a rede estoura
 			local k = suave(T, T_CHUTE + 0.95, T_GOL + 0.9)
-			pos = GOL + V((1.5 + 1.5 * k) * LADO, 4.6 + 0.8 * k, 32 - 6 * k)
-			mira, fov = GOL + V((7.5 + 1.5 * k) * LADO, 7.6 + 1.2 * k, 0), 58 - 4 * k
+			pos = GOL + V((3 + 5 * k) * LADO, 4.2 + 1.2 * k, 30 - 10 * k)
+			mira, fov = GOL + V((6 + 4 * k) * LADO, 7.4 + 1.6 * k, 0), 56
 			if tRompe then
-				mira = mira:Lerp(pb, suave(T, tRompe + 0.12, tRompe + 0.7))
-				fov += 14 * suave(T, tRompe + 0.3, tRompe + 1)
+				mira = mira:Lerp(pb, suave(T, tRompe, tRompe + 0.45))
+				fov += 12 * suave(T, tRompe + 0.2, tRompe + 0.9)
 			end
 		elseif T < T_ESCURO and filmado then -- espaco
 			local x = T - T_ESPACO
-			pos = filmado[1] + V(2.4 * sin(x * 0.9), -3 + 1.6 * suave(T, T_ESPACO, T_ESCURO), -2)
+			pos = filmado[1] + V(1.2 * sin(x * 0.9), -0.6, -3)
 			mira, fov = filmado[2] + V(0, 0.4, 0), filmado[3] - 4
 		elseif T < T_BATE then -- olha o meteoro cair
 			pos, fov = O + V(-2.5, 1.3, 15), 66
 			mira = (O + V(0, 9, -10)):Lerp(pc, if caindo then 0.75 else 0):Lerp(O + V(0, 2.4, 0), suave(q, 0.45, 1))
 		elseif T < T_LUZ then -- a silhueta levanta
 			local k = suave(tc, 0.1, 2.9)
-			pos, mira, fov = O + V(-2.5 + 2.7 * k, 1.3 - 0.3 * k, 15 - 5.2 * k), O + V(0, 2.4 + 1.0 * k, 0), 56 - 6 * k
+			pos, mira, fov = O + V(-2.5 + 2.7 * k, 1.3 - 0.4 * k, 12 - 4.4 * k), O + V(0, 2.2 + 1.0 * k, 0), 56 - 2 * k
 		else -- acende: arco em volta dele, terminando de frente
 			local k = suave(T, T_LUZ - 0.4, T_LUZ + 3.4)
 			local a, d = rad(-32 * (1 - k) + 5 * sin((T - T_LUZ) * 0.5)), 7.6 + 1.4 * k - 0.14 * math.max(T - T_LUZ - 2, 0)
-			pos, mira = O + V(d * sin(a), 1.3 + 1.3 * k, d * cos(a)), O + V(0, 3.45 - 0.45 * k, 0)
+			pos, mira = O + V(d * sin(a), 1.3 + 1.3 * k, d * cos(a)), O + V(0, 3.45 - 0.75 * k, 0)
 			fov = 52 + 14 * exp(-(T - T_LUZ) * 6)
 		end
 		local f = tremor.f * exp(-math.max(T - tremor.t, 0) * 4) + 0.015
