@@ -19,6 +19,19 @@ def icone():
     luz('AREA', (-4, -7, 8), (0, 0, 3), 800, (1, .95, .9), 4); luz('AREA', (5, 4, 6), (0, 0, 3), 1400, rgb(110, 190, 255), 3); luz('AREA', (-6, 3, 5), (0, 0, 3), 900, rgb(220, 90, 255), 3)
     luz('AREA', (2.5, -7, 3.2), P, 170, (1, .97, .88), 2.5, False); luz('POINT', (1.8, -1.2, 2.0), (0, 0, 0), 90, rgb(255, 140, 30), .6, False); mundo(rgb(170, 160, 255), .55)
 
+MESSY = dict(pele=rgb(240, 190, 152), camisa=rgb(110, 190, 250), detalhe=BRANCO, calcao=rgb(28, 32, 58), meia=BRANCO, listras=BRANCO, cabelo=rgb(104, 64, 38), estilo='messy', cara='messy',
+             corpelo=rgb(150, 84, 46), chuteira=rgb(255, 205, 50), tatuagens=('E2',), capitao=True)
+
+def messy_icone():
+    camera((.2, -7.0, 2.7), (.2, 0, 3.80), 44, 1024, 1024, 4)
+    plano_tela(60, mat_raios((.42, .66), rgb(120, 200, 255), rgb(60, 80, 230), rgb(24, 12, 105), 18, raio=.85, contraste=.32))
+    b = boneco({'tronco': (-6, 0, -8), 'cabeca': (9, -4, 4), 'bracoE': (20, 60, 0), 'bracoD': (-30, -80, 0), 'pernaE': (14, 6, 0), 'pernaD': (-74, 0, 8)}, olhar=(.2, -.2), numero=('10', FONTE, rgb(28, 32, 58)), **MESSY)
+    b.location = (-.5, .3, .15); contorno(b, .05, rgb(14, 8, 40))
+    P = (1.0, -2.6, 2.62); o = ovo(); o.location = P; o.scale = [.60]*3; o.rotation_euler = (math.radians(-10), math.radians(24), math.radians(24)); contorno(o, .05, rgb(60, 14, 10))
+    em = fogo(P, .68, 24, 3.4, 5, .3); faiscas(em, .7, 26, 4)
+    luz('AREA', (-4, -8, 7), (0, 0, 4), 620, (1, .97, .93), 5); luz('AREA', (5, 4, 6), (0, 0, 3), 1300, rgb(110, 190, 255), 3); luz('AREA', (-6, 3, 5), (0, 0, 3), 900, rgb(255, 200, 110), 3)
+    luz('AREA', (2.5, -7, 3.2), P, 170, (1, .97, .88), 2.5, False); mundo(rgb(190, 185, 255), .6)
+
 # ---------------------------------------------------------------- pecas de cenario
 def gramado(x0, x1, y0, y1, faixa=3, a=rgb(48, 170, 70), b=rgb(36, 145, 58), z=0):
     n = 0; x = x0
@@ -113,14 +126,16 @@ def confete(n, d0, d1, cores, semente=0, y0=-.7):
 LUZ_FUNDO = [rgb(120, 60, 230), rgb(60, 110, 255), rgb(255, 90, 170), rgb(255, 200, 60), rgb(240, 240, 255)]
 
 # ---------------------------------------------------------------- capa 1: o chute
-def chute():
+def messy_chute(): chute(True)
+
+def chute(messy=False):
     camera((.3, -16.2, 2.2), (.3, 0, 3.0), 32, 1920, 1080, -2)
     plano_tela(120, mat_raios((.5, .52), rgb(120, 90, 255), rgb(50, 30, 170), rgb(16, 8, 70), 20, 1.78, raio=1.0, contraste=.3))
     gramado(-60, 60, -14, 26)
     toro(5, .09, (-4, 1.5, 0), mat(rgb(255, 255, 255), .8), esc=(1, 1, .15)); bloco((90, .2, .02), (0, 11, .01), mat(rgb(255, 255, 255), .8), None, 0)
     arquibancada(0, 25, 90, 0, LUZ_FUNDO, 11, 1)
     for x in (-.72, -.12, .42): refletor(x, .86, 60, 1.7)
-    b = boneco({'tronco': (-14, 0, -10), 'cabeca': (10, 0, -26), 'bracoE': (30, 62, 0), 'bracoD': (-20, -88, 0), 'pernaE': (18, 8, 0), 'pernaD': (-78, 0, 0)}, cara='bravo', olhar=(.7, 0))
+    b = boneco({'tronco': (-14, 0, -10), 'cabeca': (10, 0, -26), 'bracoE': (30, 62, 0), 'bracoD': (-20, -88, 0), 'pernaE': (18, 8, 0), 'pernaD': (-78, 0, 0)}, **(dict(MESSY, olhar=(.6, 0), numero=('10', FONTE, rgb(28, 32, 58))) if messy else dict(cara='bravo', olhar=(.7, 0))))
     b.location = (-4.6, -2.4, .3); b.rotation_euler = (0, 0, math.radians(48)); contorno(b, .045, rgb(255, 226, 120), 1.5)
     P = V((.5, -4.6, 3.75)); o = ovo(); o.location = P; o.scale = [.98]*3; o.rotation_euler = (math.radians(-8), math.radians(38), math.radians(30)); contorno(o, .055, rgb(70, 14, 10))
     em = fogo(P, 1.12, 196, 3.0, 7, -.35, abre=.7); faiscas(em, .8, 24, 12)
@@ -298,7 +313,7 @@ def trio():
     for x in (-.8, -.33, .33, .8): refletor(x, .86, 60, 1.5)
     _trio(True)
 
-globals_cenas = {f.__name__: f for f in (icone, chute, espaco, secreto, mundos, logo, trio, trio_icone)}
+globals_cenas = {f.__name__: f for f in (icone, chute, espaco, secreto, mundos, logo, trio, trio_icone, messy_icone, messy_chute)}
 if __name__ == '__main__':
     limpar(); random.seed(1)
     op = globals_cenas[arg[0]]() or {}

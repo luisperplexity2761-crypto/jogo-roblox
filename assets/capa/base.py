@@ -222,6 +222,65 @@ def cabelo_baguncado(cab, cor, semente=3):
         if d.y < -.35 and e < .6: continue
         tufo((d.x*.74, .05+d.y*.72, .42+d.z*.42), d+V((0, 0, .25)), R.uniform(.5, .74), R.uniform(.25, .34))
 
+def rosto_messy(cab, pele, pelo, olhar=(0, 0)):
+    """rosto do Lionel Messy: olhos pequenos, nariz comprido, sorriso fechado, barba curta ruiva"""
+    p, b = mat(PRETO, .4), mat(BRANCO, .35, .22); mix = lambda a, c, k: tuple(a[i]*(1-k)+c[i]*k for i in range(3))+(1,)
+    escuro = mix(pele, rgb(150, 80, 50), .45); n = 40
+    def barba(borda, topo, meio, m, folga):             # costeleta, bochecha, bigode e queixo
+        def z(u):
+            u = abs(u); q = min(1, u/.70); base = meio+(topo-meio)*q*q*(3-2*q)
+            return base+max(0, (u-.74)/.26)**1.5*.34
+        C, L, vs, fs = 90, 16, [], []
+        for i in range(C+1):
+            u = -1+2*i/C; baixo = -.77+.62*max(0, (abs(u)-.55)/.45)**3
+            for j in range(L+1):
+                h = z(u)+(min(baixo, z(u)-.05)-z(u))*j/L; a = u*1.08*borda/RC; q = max(0, abs(h)-(HC-.24)); rr = RC-.24+math.sqrt(max(.24**2-q*q, 0))+folga
+                vs.append((rr*math.sin(a), -rr*math.cos(a), h))
+        for i in range(C):
+            for j in range(L): k = i*(L+1)+j; fs.append((k, k+1, k+L+2, k+L+1))
+        obj('rosto', malha(vs, fs), m, cab)
+    barba(1.0, -.27, -.185, mat(mix(pele, pelo, .55), .8), .003)
+    barba(.985, -.325, -.222, mat(pelo, .8), .006)
+    R = random.Random(4); fio = mat(mix(pelo, rgb(60, 30, 18), .45), .8); claro = mat(mix(pelo, rgb(225, 150, 90), .45), .8)
+    for i in range(120):                                # fios
+        x = R.uniform(-.85, .85); z = R.uniform(-.68, -.38)
+        if abs(x) < .33 and z > -.52: continue
+        if z < -.70+.5*(abs(x)/1.0)**4: continue
+        no_rosto(elipse(x, z, .008, .034, 8, giro=x*.5), fio if i % 2 else claro, cab, .010, 0)
+    no_rosto(elipse(0, -.475, .085, .022), mat(mix(pele, pelo, .35), .8), cab, .011)
+    # sorriso: so os dentes de cima, cantos subindo
+    c = lambda u: -.385+.085*u*u
+    no_rosto([(-.30+.6*i/n, c(-1+2*i/n)+.028) for i in range(n+1)]+[(.30-.6*i/n, c(1-2*i/n)-.105*(1-(1-2*i/n)**2)-.012) for i in range(n+1)], mat(rgb(110, 40, 38)), cab, .014)
+    no_rosto([(-.262+.524*i/n, c(-.87+1.74*i/n)+.008) for i in range(n+1)]+[(.262-.524*i/n, c(.87-1.74*i/n)-.070*(1-(1-2*i/n)**2)) for i in range(n+1)], b, cab, .019)
+    no_rosto([(-.17+.34*i/n, -.500+.03*(-1+2*i/n)**2) for i in range(n+1)]+[(.17-.34*i/n, -.528+.058*(1-2*i/n)**2) for i in range(n+1)], mat(rgb(205, 115, 100), .5), cab, .016)
+    for s in (-1, 1):
+        # olho amendoado
+        o = lambda a, h, dz=0: [(s*.265+a*math.cos(t), .135+dz+h*math.copysign(abs(math.sin(t))**1.15, math.sin(t))-s*0+.018*s*math.cos(t)*-1) for t in [2*math.pi*i/40 for i in range(40)]]
+        no_rosto(o(.168, .128), p, cab, .010); no_rosto(o(.150, .106), b, cab, .016)
+        ix, iz = s*.265+olhar[0]*.04, .135+olhar[1]*.03
+        no_rosto(elipse(ix, iz, .088, .100), mat(rgb(84, 50, 26), .3), cab, .022); no_rosto(elipse(ix, iz, .048, .057), p, cab, .027); no_rosto(elipse(ix+.026, iz+.034, .022, .025), b, cab, .032)
+        # palpebra e olheira
+        no_rosto([(s*.265-.17+.34*i/20, .135+.050+.075*(1-(-1+i/10)**2)) for i in range(21)]+[(s*.265+.17-.34*i/20, .135+.040+.030*(1-(1-i/10)**2)) for i in range(21)], mat(mix(pele, escuro, .55)), cab, .036)
+        no_rosto([(s*.265-.165+.33*i/20, .135+.050+.030*(1-(-1+i/10)**2)) for i in range(21)]+[(s*.265+.165-.33*i/20, .135+.022+.030*(1-(1-i/10)**2)) for i in range(21)], p, cab, .040)
+        no_rosto([(s*.265-.12+.24*i/20, .012-.03*(1-(-1+i/10)**2)) for i in range(21)]+[(s*.265+.12-.24*i/20, .012-.045*(1-(1-i/10)**2)) for i in range(21)], mat(mix(pele, escuro, .6)), cab, .008)
+        # sobrancelha reta, caindo por fora
+        t = [i/16 for i in range(17)]; cima = [(s*(.095+.36*u), .330+.055*math.sin(u*2.3)-.055*u*u) for u in t]; baixo = [(x, z-.066*(1-u*.72)) for (x, z), u in zip(cima, t)]
+        no_rosto(cima+baixo[::-1], mat(rgb(70, 42, 28), .7), cab, .034)
+        # vinco do sorriso
+        no_rosto([(s*(.155+.20*u), -.10-.20*u-.05*math.sin(u*3)) for u in t]+[(s*(.170+.20*u), -.10-.20*u-.05*math.sin(u*3)) for u in t[::-1]], mat(escuro), cab, .012)
+    # nariz
+    m = mat(pele, .5); bloco((.13, .15, .36), (0, -RC-.035, .045), m, cab, .06, (math.radians(-9), 0, 0)); bloco((.235, .17, .125), (0, -RC-.065, -.115), m, cab, .06)
+    for s in (-1, 1): esfera(.024, (s*.055, -RC-.115, -.170), mat(escuro), cab, (1, .6, .6), sub=2)
+
+def cabelo_messy(cab, cor):                             # lados curtos, volume penteado para o lado
+    esc = tuple(c*.72 for c in cor[:3])+(1,); _base_cabelo(cab, mat(esc, .7), .36); m, m2 = mat(cor, .45), mat(tuple(min(c*1.35, 1) for c in cor[:3])+(1,), .45); R = random.Random(8)
+    esfera(1, (0, .06, .66), m, cab, (.80, .76, .40))
+    for s in (-1, 1): bloco((.05, .20, .34), (s*.775, -.24, .16), mat(esc, .8), cab, .02)
+    for y, n, alt in ((-.60, 10, .50), (-.44, 10, .66), (-.22, 9, .66), (.04, 8, .60), (.30, 8, .52), (.55, 7, .44)):
+        for i in range(n):                              # repartido do lado, onda para cima e para o outro lado
+            x = -.62+1.24*i/(n-1); f = y < -.5
+            _tufo(cab, m2 if (i*2+int(y*10)) % 5 == 0 else m, (x, y+abs(x)*.34, .66-abs(x)*.12 if f else .80-abs(x)*.16), (-.50+x*.25+R.uniform(-.1, .1), -.50 if f else R.uniform(-.15, .1), .80), alt*R.uniform(.9, 1.1), .20, -.60, -.30)
+
 def _tufo(cab, m, base, dirc, comp, raio, queda=-.4, lado=0):
     d = V(dirc).normalized(); vs, fs, N, K = [], [], 10, 12; ax = d.orthogonal().normalized(); ay = d.cross(ax)
     for i in range(N):
@@ -287,6 +346,14 @@ def boneco(pose={}, pele=rgb(236, 176, 128), camisa=rgb(120, 45, 230), detalhe=r
             for z in (-.90, -1.42): bloco((.965, .965, .06), (0, 0, z), t, b, 0)
             for i in range(9):
                 q = bloco((.17, .03, .17), (R.uniform(-.32, .32), -.468, -1.0-.32*R.random()), t, b, .01); q.rotation_euler = (0, R.uniform(0, 1.5), 0)
+        if k+'2' in tatuagens:                          # braco fechado: rosa, aneis e folhas nas 4 faces
+            t = mat(tuple(pele[i]*.30+rgb(40, 60, 80)[i]*.7 for i in range(3))+(1,), .7); R = random.Random(3)
+            for z in (-.82, -1.18, -1.56): bloco((.962, .962, .035), (0, 0, z), t, b, 0)
+            for f in range(4):
+                face = vazio((0, 0, 0), b); face.rotation_euler = (0, 0, f*math.pi/2)
+                for x, z, q in ((-.17, -1.0, .13), (.20, -1.02, .10), (.10, -1.38, .15), (-.24, -1.36, .10)):
+                    for e in (1, .62, .28): toro(q*e, .014, (x, -.478, z), t, face, (math.pi/2, 0, 0), 24, 6)
+                    for a in range(5): o = cone(.05, 0, .10, (x+math.cos(a*1.257)*q*1.25, -.478, z+math.sin(a*1.257)*q*1.25), t, face, 3, (0, math.pi/2-a*1.257, 0)); o.scale = (.6, .06, 1)
         if capitao and k == 'D': bloco((1.04, 1.04, .3), (0, 0, -.25), M(rgb(255, 205, 50)), b, .06)
         p = g('perna'+k, (s*.5, 0, 2), raiz)
         bloco((1.0, 1.04, 1.0), (0, 0, -.47), M(calcao), p, .12)
@@ -306,10 +373,11 @@ def boneco(pose={}, pele=rgb(236, 176, 128), camisa=rgb(120, 45, 230), detalhe=r
     if numero:
         f = bpy.data.fonts.load(str(numero[1])); cu = bpy.data.curves.new('n', 'FONT'); cu.body, cu.font, cu.size, cu.extrude = numero[0], f, .95, .012; cu.align_x, cu.align_y = 'CENTER', 'CENTER'
         cu.materials.append(M(numero[2])); o = bpy.data.objects.new('n', cu); bpy.context.scene.collection.objects.link(o); o.parent = tr; o.location, o.rotation_euler = (0, -.535, 1.2), (math.pi/2, 0, 0)
-    if not so_mat: rosto(cab, cara, olhar, barba, corpelo or cabelo, olho, tuple(c*.88 for c in pele[:3])+(1,) if palpebra else None)
+    if not so_mat and cara == 'messy': rosto_messy(cab, pele, corpelo or cabelo, olhar)
+    elif not so_mat: rosto(cab, cara, olhar, barba, corpelo or cabelo, olho, tuple(c*.88 for c in pele[:3])+(1,) if palpebra else None)
     if estilo == 'baguncado': cabelo_baguncado(cab, cabelo)
     elif estilo == 'cachos': cachos(cab, cabelo)
-    elif estilo in ('lado', 'franja', 'moicano'): globals()['cabelo_'+estilo](cab, cabelo)
+    elif estilo in ('lado', 'franja', 'moicano', 'messy'): globals()['cabelo_'+estilo](cab, cabelo)
     if so_mat:
         for o in cab.children:
             if o.data: o.data.materials.clear(); o.data.materials.append(so_mat)
