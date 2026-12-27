@@ -1,4 +1,4 @@
-VEZ: LUIS
-TAREFA: 38-guia-da-capa
-ETAPA: entrega v2
+VEZ: CLAUDE
+TAREFA: 38-cena-do-craque-gigante
+ETAPA: em andamento
 ATUALIZADO: 2026-12-26 por Claude (guia da capa em docs/guia-capa-chatgpt.md, nome decidido: Kick an Egg for Soccer Players, falta o Luis gerar as imagens; discos voadores e aviao devolvidos, o pedido era tirar os sons uf e boing so do VIDEO do Lamine: feito, e os sons do jogo voltaram; 36: treino parado a cada 5 s, verde acelera, e rework das moedas prontos so no Studio e testados no Play, falta o Luis aprovar; corrigida a camera presa de quem reseta no meio de uma cena: funcao seguirPersonagem no Cliente, so no Studio; botao FUSAO fora da ilha 1 pronto no Studio: Liga, ClienteAreas e FusaoUI; testado na ilha 2, falta ver a cena nas ilhas 3 a 7 e a maquina da ilha 1; 7 mundos, 140 craques, rework do index, sorteio puro e pity prontos no Studio, falta testar no Play e falta copiar o codigo para src: Studio esta a frente do repositorio; copia de antes em ServerStorage.Backup_Antes_dos_140_Craques; sorte nao ajuda mais a furar a rede, falta testar no Play o Secreto sem espaco; 32 com interrogacoes 3D e entrada mais longa, falta o Luis aprovar; 17 a 31 e 32-premios-do-index com o Luis; ao publicar, reiniciar todos os servidores)
