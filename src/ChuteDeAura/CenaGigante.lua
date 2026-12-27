@@ -198,12 +198,12 @@ local function criarCraque(pai: Instance, id: string, esc: number): any
 	-- olhos acesos da silhueta
 	e.olhos = {}
 	for _, x in { -0.215, 0.215 } do
-		local p = peca(pasta, V(0.17, 0.3, 0.06) * esc, Color3.new(1, 1, 1), nil, Enum.Material.Neon)
+		local p = peca(pai, V(0.17, 0.3, 0.06) * esc, Color3.new(1, 1, 1), nil, Enum.Material.Neon) -- fora do modelo, senao a silhueta cobre
 		local m = Instance.new("SpecialMesh")
 		m.MeshType = Enum.MeshType.Sphere
 		m.Parent = p
 		p.CastShadow, p.Transparency = false, 1
-		table.insert(e.lista, { p, "Cabeca", CF(V(x, 0.58, -0.53) * esc) })
+		table.insert(e.lista, { p, "Cabeca", CF(V(x, 0.6, -0.6) * esc) })
 		table.insert(e.olhos, p)
 	end
 	base:Destroy()
@@ -577,6 +577,8 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	end
 	local chave, chaveLuz = lampada(Color3.fromRGB(255, 236, 220), 0, 18)
 	local contra, contraLuz = lampada(CORES[1][2], 0, 22)
+	local rosto, rostoLuz = lampada(Color3.fromRGB(255, 240, 225), 0, 60) -- clareia o rosto do gigante
+	rostoLuz.Shadows = false
 	chave.CFrame, contra.CFrame = CF(O + V(4, 6, 7)), CF(O + V(-3, 5, -6))
 
 	-- luz do mundo
@@ -584,11 +586,9 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	local luz0 = table.clone(s.guardado[Lighting])
 	local dof: DepthOfFieldEffect? = nil
 	for _, d in Lighting:GetChildren() do
-		if d:IsA("Atmosphere") then
-			guarda(d, { "Density", "Haze", "Glare" })
-		elseif d:IsA("DepthOfFieldEffect") then
+		if d:IsA("DepthOfFieldEffect") then
 			dof = d
-			guarda(d, { "Enabled", "FarIntensity", "NearIntensity", "InFocusRadius", "FocusDistance" })
+			guarda(d, { "Enabled" })
 		elseif d:IsA("BlurEffect") then
 			guarda(d, { "Enabled" })
 			d.Enabled = false
@@ -613,7 +613,6 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		st.Parent = t
 		local e = Instance.new("UIScale")
 		e.Parent = t
-		t:SetAttribute("NaoTraduzir", true)
 		t.Parent = gui
 		return t, e
 	end
@@ -621,7 +620,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	local nome, nomeEsc = texto(0.79, 0.085, Color3.new(1, 1, 1))
 	local linha = texto(0.86, 0.042, CORES[4][2])
 	nome.Text = string.upper(dados.nome)
-	linha.Text = "SECRET  •  1 in " .. comMilhar(dados.umEm)
+	linha.Text = "SECRET  •  1 in " .. comMilhar(dados.umEm):gsub(",", "<b>,</b>") -- o <b> impede o Tradutor de trocar a virgula por ponto
 	local clarao = Instance.new("Frame")
 	clarao.Size, clarao.BackgroundColor3, clarao.BackgroundTransparency, clarao.BorderSizePixel = UDim2.fromScale(1, 1), Color3.new(1, 1, 1), 1, 0
 	clarao.Parent = gui
@@ -671,11 +670,22 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	guarda(raiz, { "Anchored" })
 	raiz.Anchored = true
 	local escondidos: { any } = { ch, workspace:FindFirstChild("ChuteDeAuraLocal") }
+	-- varais de bandeirinhas: ficariam na frente do rosto dele
+	local area = Areas.areaEm(raiz.Position)
+	local campos = workspace:FindFirstChild("ChuteDeAuraAreas")
+	local campo: any = if area == 1 then workspace:FindFirstChild("ChuteDeAuraArena") else campos and campos:FindFirstChild("Campo" .. area)
+	local varais = campo and campo:FindFirstChild("Varais", true)
+	if varais then
+		table.insert(escondidos, varais)
+	end
 	local pg = jogador:FindFirstChildOfClass("PlayerGui") :: PlayerGui
-	local function some()
-		for _, grupo in escondidos do
+	local function some(soAuras: boolean?)
+		for _, grupo in (if soAuras then { workspace:FindFirstChild("AurasLocais") } else escondidos) :: { any } do
 			for _, d in grupo:GetDescendants() do
 				if d:IsA("BasePart") or d:IsA("Decal") then
+					guarda(d, { "LocalTransparencyModifier" })
+					d.LocalTransparencyModifier = 1
+				elseif soAuras and (d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail")) then -- a aura se religa e solta particulas sozinha
 					guarda(d, { "LocalTransparencyModifier" })
 					d.LocalTransparencyModifier = 1
 				elseif d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("Trail") or d:IsA("Light") or d:IsA("Highlight") or d:IsA("BillboardGui") then
@@ -686,8 +696,17 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 				end
 			end
 		end
+	end
+	local function semTelas() -- algumas telas do jogo se religam sozinhas: precisa ser a cada quadro
 		for _, g in pg:GetChildren() do
 			if g:IsA("ScreenGui") and g ~= gui and g.Name ~= "Freecam" and g.Enabled then
+				if not s.guardado[g] then
+					table.insert(s.conexoes, g:GetPropertyChangedSignal("Enabled"):Connect(function()
+						if ativa == s and g.Enabled then
+							g.Enabled = false
+						end
+					end))
+				end
 				guarda(g, { "Enabled" })
 				g.Enabled = false
 			end
@@ -705,12 +724,12 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		{ T_APAGA, function() som("disjuntor", 0.6, 0.8, 0.5) som("grave", 0.6, 0.6, 1) end },
 		{ T_SOBE, function() som("crescente", 0.55, 0.78, 4.4) som("grave", 0.8, 0.5, 1.6) poeira:Emit(22) brasa:Emit(40) end },
 		{ T_OLHOS, function() som("disjuntor", 0.7, 0.6, 0.6) som("batida", 0.5, 0.55, 0.6) end },
-		{ T_LUZ, function() som("impacto", 0.95, 0.95, 3) som("torcida", 0.75, 1, 6) som("batida", 0.6, 0.6, 0.7) poeira:Emit(40) end },
+		{ T_LUZ, function() som("impacto", 0.62, 0.95, 3) som("torcida", 0.5, 1, 6) som("batida", 0.4, 0.6, 0.7) poeira:Emit(40) treme(T_LUZ, 1.6) end },
 		{ 8.5, function() som("vento", 0.5, 0.55, 1.4) end },
-		{ 9.45, function() som("grave", 0.7, 0.55, 1) som("passo", 0.7, 0.5, 0.6) end },
+		{ 9.45, function() som("grave", 0.7, 0.55, 1) som("passo", 0.7, 0.5, 0.6) treme(9.45, 0.4) end },
 		{ T_ROSTO, function() som("vento", 0.45, 0.8, 0.8) end },
 		{ T_VOO + 0.1, function() som("vento", 0.7, 0.6, 1.6) end },
-		{ 13.95, function() som("impacto", 0.7, 1.1, 2.4) som("torcida", 0.85, 1.05, 6) for _, f in festa do f:Emit(90) end end },
+		{ 13.95, function() som("impacto", 0.48, 1.1, 2.4) som("torcida", 0.55, 1.05, 6) for _, f in festa do f:Emit(90) end treme(13.95, 0.7) end },
 		{ 15.2, function() for _, f in festa do f:Emit(50) end end },
 	}
 	for i, q in CORES do
@@ -730,53 +749,46 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 			t += 0.17 - 0.028 * t
 		end
 	end
-	table.insert(avisos, { T_LUZ, function() treme(T_LUZ, 1.6) end })
-	table.insert(avisos, { 9.45, function() treme(9.45, 0.4) end })
-	table.insert(avisos, { 13.95, function() treme(13.95, 0.7) end })
 	table.sort(avisos, function(a, b) return a[1] < b[1] end)
 	local proximo = 1
 
 	-- CAMERA: tomadas com caminho curvo; dentro de cada uma ela nunca para
-	local function cabecaDe(): Vector3
-		return gig.cabeca.Position
-	end
-	local TOMADAS = {
+	local TOMADAS: { any } = {
 		{ -- rosto do jogador, recua e revela a silhueta atras
 			ate = T_LUZ + 0.35,
-			pos = { { 0, V(2.4, 2.6, 5.6) }, { 1.3, V(1.5, 1.9, 6.6) }, { 3.2, V(-1.4, 1.2, 11.5) }, { 5.5, V(0, 1.0, 17.5) }, { 6.2, V(0.6, 1.1, 19) } },
-			mira = { { 0, V(0, 2.9, 0) }, { 1.3, V(0, 3.4, -4) }, { 3.2, V(0, 22, -46) }, { 5.5, V(0, 33, -56) }, { 6.2, V(0, 35, -56) } },
+			pos = { { 0, V(2.6, 3.0, 7.4) }, { 1.3, V(1.7, 2.2, 8.4) }, { 3.2, V(-1.4, 1.2, 11.5) }, { 5.5, V(0, 1.0, 17.5) }, { 6.2, V(0.6, 1.1, 19) } },
+			mira = { { 0, V(0, 3.3, 0) }, { 1.3, V(0, 4.2, -4) }, { 3.2, V(0, 22, -46) }, { 5.5, V(0, 33, -56) }, { 6.2, V(0, 35, -56) } },
 			fov = { { 0, 46 }, { 1.3, 50 }, { 3.2, 70 }, { 5.5, 79 }, { 6.2, 74 } },
 		},
 		{ -- corre rente ao chao pelos pes dele e sobe olhando para cima
 			ate = T_ABAIXA,
-			pos = { { 5.95, V(-58, 5, -34) }, { 7.1, V(-24, 9, -14) }, { 8.3, V(18, 16, -6) } },
+			pos = { { 5.95, V(-37, 5, -16) }, { 7.1, V(-20, 9, -8) }, { 8.3, V(16, 15, -4) } },
 			mira = { { 5.95, V(-4, 30, -66) }, { 7.1, V(0, 54, -66) }, { 8.3, V(0, 60, -66) } },
 			fov = { { 5.95, 82 }, { 7.1, 76 }, { 8.3, 72 } },
 		},
 		{ -- por tras do jogador, o rosto enorme desce ate ele
 			ate = T_ROSTO,
 			pos = { { 8.3, V(5.2, 2.2, 11) }, { 9.6, V(3.2, 1.8, 9.4) }, { 11, V(-2.4, 2.0, 8.8) } },
-			mira = "cabeca", mistura = { { 8.3, 0.86 }, { 9.6, 0.8 }, { 11, 0.78 } }, alvo = V(0, 4, 0),
+			mistura = { { 8.3, 0.86 }, { 9.6, 0.8 }, { 11, 0.78 } }, alvo = V(0, 4, 0),
 			fov = { { 8.3, 76 }, { 9.6, 70 }, { 11, 66 } },
 		},
-		{ -- rosto de perto, em arco
+		{ -- rosto de perto, em arco: angulo, altura, distancia
 			ate = T_VOO,
-			orbita = { { 11, V(-34, -3, 62) }, { 12, V(0, 0, 54) }, { 13, V(30, 3, 48) } }, -- angulo, altura, distancia
-			mira = "cabeca",
-			fov = { { 11, 42 }, { 13, 38 } },
+			orbita = { { 11, V(-38, -5, 50) }, { 12, V(-2, -2, 44) }, { 13, V(30, 1, 40) } },
+			fov = { { 11, 52 }, { 13, 46 } },
 		},
 		{ -- voa para tras e mostra o estadio inteiro
 			ate = math.huge,
-			pos = { { 13, V(8, 60, 6) }, { 14, V(6, 44, 42) }, { 15.4, V(-6, 62, 96) }, { 17, V(-14, 74, 122) }, { 40, V(-14, 74, 122) } },
-			mira = { { 13, V(0, 70, -66) }, { 14, V(0, 52, -66) }, { 15.4, V(0, 44, -66) }, { 17, V(0, 43, -66) } },
-			fov = { { 13, 60 }, { 14, 72 }, { 15.4, 66 }, { 17, 62 } },
+			pos = { { 13, V(4, 66, -14) }, { 14, V(-20, 78, 26) }, { 15.4, V(-34, 100, 78) }, { 17, V(-40, 112, 104) } },
+			mira = { { 13, V(0, 72, -66) }, { 14, V(0, 58, -66) }, { 15.4, V(0, 46, -66) }, { 17, V(0, 44, -66) } },
+			fov = { { 13, 60 }, { 14, 74 }, { 15.4, 66 }, { 17, 60 } },
 		},
 	}
 
 	local cam = workspace.CurrentCamera
 	local inicio, ultimoSome = os.clock(), 0
 	local function quadro()
-		local T = os.clock() - inicio
+		local T = Cena.CONGELA or (os.clock() - inicio) -- CONGELA: segundo parado, para conferir uma pose
 		if comCamera and T > Cena.TOTAL then
 			Cena.parar()
 			if aoFim then
@@ -794,10 +806,12 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 			end
 			proximo += 1
 		end
-		if T - ultimoSome > 0.25 then -- pega pets e telas que aparecerem no meio
-			ultimoSome = T
+		if os.clock() - ultimoSome > 0.25 then -- pega pets e telas que aparecerem no meio
+			ultimoSome = os.clock()
 			some()
 		end
+		semTelas()
+		some(true) -- a aura do jogador
 
 		-- cor da vez e batida dela
 		local n, cor, pul = T - T_CONTA, CORES[1][2], 0
@@ -834,6 +848,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		local sobe = suave(T, T_SOBE - 0.35, 5.1)
 		po.pula = V(0, -ALT * 1.06 * (1 - sobe) + 5 * math.max(0, sin(clamp((T - 5.5) / 0.55, 0, 1) * pi)), 0)
 		posarCraque(gig, CF(G) * ANG(0, pi, 0), po, Y0)
+		rosto.CFrame, rostoLuz.Brightness = gig.cabeca * CF(6, 3, -30), (if luz0.Brightness > 1.6 then 0.5 else 1.7) * aceso -- de dia precisa de menos
 		contorno.Enabled = aceso < 1
 		contorno.FillTransparency = pisca
 		contorno.OutlineColor = cor
@@ -846,6 +861,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		-- raios
 		local forcaRaio = suave(T, T_SOBE, T_SOBE + 1) * (1 - 0.55 * aceso) * (1 - suave(T, 7.4, 8.2)) + 0.4 * suave(T, 13.9, 14.4)
 		raioGui.Enabled = forcaRaio > 0.01
+		raioGui.Brightness = 3 + 9 * escuro
 		raioRoda.Rotation = T * 22 + 30 * pul
 		for i, r in raios do
 			local c = if aceso > 0 then CORES[4][2] else cor
@@ -854,12 +870,12 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		end
 
 		-- chao: portal e ondas
-		local some_ = suave(T, 5.6, 6.6)
+		local sumiu = suave(T, 5.6, 6.6)
 		local rp = 30 * suave(T, T_SOBE - 0.4, T_SOBE + 0.5)
-		anel(portal, CF(G + V(0, 0.35, 0)) * ANG(0, T * 0.6, 0), rp + 1.5 * pul, 1.5 + 1.5 * pul, some_, cor)
-		poco.Size = V(0.3, rp * 2, rp * 2)
-		poco.Transparency = some_
-		poco.CFrame = if rp > 0.1 and some_ < 1 then CF(G + V(0, 0.1, 0)) * ANG(0, 0, pi / 2) else LONGE
+		anel(portal, CF(G + V(0, 0.35, 0)) * ANG(0, T * 0.6, 0), rp + 1.5 * pul, 1.5 + 1.5 * pul, sumiu, cor)
+		poco.Size = V(0.3, math.max(rp * 2, 0.1), math.max(rp * 2, 0.1))
+		poco.Transparency = sumiu
+		poco.CFrame = if rp > 0.1 and sumiu < 1 then CF(G + V(0, 0.1, 0)) * ANG(0, 0, pi / 2) else LONGE
 		local function onda(a: any, t0: number, dura: number, raio: number, grossura: number)
 			local k = (T - t0) / dura
 			if k <= 0 or k >= 1 then
@@ -868,9 +884,9 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 				anel(a, CF(G + V(0, 1, 0)), raio * (1 - (1 - k) ^ 3), grossura * (1 - k) ^ 1.3 + 0.1, k * k * 0.85)
 			end
 		end
-		onda(onda1, T_LUZ, 1.1, 170, 8)
-		onda(onda2, T_LUZ + 0.1, 1.5, 200, 5)
-		onda(onda3, 13.95, 1.5, 190, 6)
+		onda(onda1, T_LUZ, 0.9, 74, 3) -- param antes da camera
+		onda(onda2, T_LUZ + 0.12, 1.3, 80, 2)
+		onda(onda3, 13.95, 1.5, 190, 5)
 
 		-- jogador: de frente para a camera; vira para o gigante antes da explosao
 		if ator then
@@ -891,8 +907,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		local mostraNome = (T > 9.6 and T < T_VOO - 0.05) or T > 14.1
 		nome.Visible, linha.Visible = s.textos and mostraNome, s.textos and mostraNome
 		if mostraNome then
-			local t0 = if T > 14 then 14.1 else 9.6
-			nomeEsc.Scale = 1 + 0.35 * exp(-(T - t0) * 9)
+			nomeEsc.Scale = 1 + 0.35 * exp(-(T - (if T > 14 then 14.1 else 9.6)) * 9)
 		end
 		clarao.BackgroundTransparency = if T >= T_LUZ then 1 - 0.55 * exp(-(T - T_LUZ) * 7) else 1
 
@@ -905,7 +920,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 					break
 				end
 			end
-			local cab = cabecaDe()
+			local cab = gig.cabeca.Position
 			local pos, mira
 			if tomada.orbita then
 				local o = curva(tomada.orbita, T)
@@ -913,10 +928,10 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 				pos = cab + V(o.Z * sin(a), o.Y, o.Z * cos(a))
 				mira = cab + V(0, 0.03 * ALT, 0)
 			else
-				pos = O + curva(tomada.pos :: any, T)
-				mira = if tomada.mira == "cabeca" then (O + (tomada :: any).alvo):Lerp(cab, curva((tomada :: any).mistura, T)) else O + curva(tomada.mira :: any, T)
+				pos = O + curva(tomada.pos, T)
+				mira = if tomada.mistura then (O + tomada.alvo):Lerp(cab, curva(tomada.mistura, T)) else O + curva(tomada.mira, T)
 			end
-			local f = tremor.f * exp(-math.max(T - tremor.t, 0) * 3.2) + 0.03 + 0.1 * escuro * sobe * (1 - sobe) * 4
+			local f = tremor.f * exp(-math.max(T - tremor.t, 0) * 3.2) + 0.03 + 0.4 * escuro * sobe * (1 - sobe)
 			local function r(i: number): number
 				return math.noise(T * 11, i * 7.3) * f
 			end
@@ -930,7 +945,9 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		end
 	end
 	ativa = s
-	table.insert(s.conexoes, jogador.CharacterRemoving:Connect(Cena.parar))
+	table.insert(s.conexoes, jogador.CharacterRemoving:Connect(function()
+		Cena.parar()
+	end))
 	RunService:BindToRenderStep("CenaGigante", Enum.RenderPriority.Last.Value, quadro)
 	return true
 end
