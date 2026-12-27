@@ -1,5 +1,5 @@
--- Teclas para gravar a cena do craque gigante (ChuteDeAura.CenaGigante). So funciona para quem tem o Painel do dono, ou no Studio.
---   K: cena com a camera de cinema      L: so a animacao, para filmar com a sua camera
+-- Teclas para gravar a cena do gol no angulo com a entrada do craque (ChuteDeAura.CenaGol). So funciona para quem tem o Painel do dono, ou no Studio.
+--   K: cena com a camera de cinema      L: so a animacao no estadio, para filmar com a sua camera (sem o espaco)
 --   J: mostra ou esconde os textos      K ou L de novo: para a cena
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,7 +17,7 @@ UserInputService.InputBegan:Connect(function(tecla, usada)
 	if usada or (k ~= Enum.KeyCode.K and k ~= Enum.KeyCode.L and k ~= Enum.KeyCode.J) or not podeUsar() then
 		return
 	end
-	local Cena = require(ReplicatedStorage:WaitForChild("ChuteDeAura"):WaitForChild("CenaGigante")) :: any
+	local Cena = require(ReplicatedStorage:WaitForChild("ChuteDeAura"):WaitForChild("CenaGol")) :: any
 	if k == Enum.KeyCode.J then
 		Cena.textos()
 	elseif Cena.rodando() then
