@@ -13,7 +13,7 @@ local TelaExtra = require(pasta:WaitForChild("TelaExtra"))
 local Palco = {}
 
 -- >>> AJUSTE AQUI <<<
-Palco.NomeNoTelao = "AURA KICK"
+Palco.NomeNoTelao = "KICK AN EGG"
 Palco.VoltaDasCores = 0.55 -- voltas do arco-iris por segundo no telao
 Palco.Chafarizes = { { 7.4, -13 }, { 10.5, -5 }, { 6.2, 3 }, { 8.6, 10.5 } } -- X e Z de cada par, na ordem em que acendem (sem tapar os monitores)
 
