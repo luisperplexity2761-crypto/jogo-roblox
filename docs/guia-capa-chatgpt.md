@@ -9,13 +9,13 @@ Os prompts estão em inglês porque a arte sai em inglês. Copie cada bloco inte
 | Ícone (o quadradinho do jogo) | 1024×1024 (mínimo 512×512) | 1 |
 | Thumbnails (as capas deitadas) | 1920×1080, menos de 3 MB | 4 |
 | Logo com o nome | PNG de fundo transparente | 1 |
-| Título e descrição | texto | 1 |
+| Descrição da página | texto | 1 |
 
 **Aposta principal: o chute com a bola em chamas.** Mostra em um segundo o que se faz no jogo, e a bola em formato de ovo é o que nos separa dos outros jogos de futebol. A silhueta misteriosa é boa como segunda capa, mas sozinha não diz que o jogo é de chutar.
 
 ## Antes de começar
 
-1. **Nome.** Ainda não foi decidido. Os prompts usam `AURA KICK`, que já aparece no telão do jogo. Se mudar, troque em todos os blocos. O ícone e as capas não têm nome escrito, então dá para fazer agora.
+1. **Nome.** `Kick an Egg for Soccer Players`. Como o nome promete um ovo, ele precisa ser reconhecido na hora em toda imagem. O ícone e as capas não levam o nome escrito, porque o Roblox já mostra o título ao lado.
 2. **Imagens de referência.** Estão em `C:\jogo-roblox\gravacoes\referencias-capa`. Ficam só neste PC, não vão para o GitHub.
 
 | Arquivo | Mostra |
@@ -36,7 +36,7 @@ Abra uma conversa nova, anexe as imagens **1, 3, 4 e 6** e mande:
 You are the art director for my Roblox game. I will ask for one image at a time. Do not generate anything yet: read this, look at the attached in-game screenshots, and tell me in 5 short lines what you understood.
 
 THE GAME
-Working title: AURA KICK. A colorful, funny football (soccer) game. The player trains leg power, kicks an EGG-SHAPED soccer ball past a goalkeeper, the ball flies through glowing rings into space, falls back like a meteor, cracks open and reveals a collectible football star. Stars go from Common to Secret.
+Title: "Kick an Egg for Soccer Players". A colorful, funny football (soccer) game. The player trains leg power, kicks an EGG painted like a soccer ball past a goalkeeper, the ball flies through glowing rings into space, falls back like a meteor, cracks open and reveals a collectible football star. Stars go from Common to Secret.
 
 STYLE FOR EVERY IMAGE
 - Polished 3D render of a Roblox-style world: blocky characters with square heads, box torsos, block arms and block hands without fingers, simple cartoon faces.
@@ -44,7 +44,7 @@ STYLE FOR EVERY IMAGE
 - One clear focal point. Must be readable at a tiny size on a phone.
 
 ALWAYS TRUE
-- The ball is shaped like an EGG (taller than wide, narrower at the top) with a soccer pattern of pentagon patches. Never a round ball. See the yellow and brown one in the screenshots.
+- The ball IS AN EGG, and people must recognize it as an egg at first sight (taller than wide, narrower at the top) with a soccer pattern of pentagon patches. Never a round ball. See the yellow and brown one in the screenshots.
 - Characters are original. Never use the name, face or likeness of a real football player.
 
 NEVER INCLUDE
@@ -132,25 +132,26 @@ Composition: the player is large and centered, with a bright outline separating 
 
 ## Passo 4: logo e textos
 
-Só faça depois de decidir o nome.
+O nome é comprido, então a logo destaca `KICK AN EGG` e deixa o resto menor.
 
 ```text
 Create a game LOGO on a fully transparent background, landscape format.
 
-Text, exactly: "AURA KICK" in two lines, "AURA" above "KICK". No other words.
+Text, exactly: "KICK AN EGG" very large on the first line, and "FOR SOCCER PLAYERS" on the second line at about half that size. No other words.
 
 Style: chunky rounded cartoon letters, slightly tilted up, yellow to orange gradient, thick dark navy outline, white highlight at the top of each letter. Replace nothing with symbols: every letter must stay readable. Behind the letters, a small egg-shaped soccer ball with a flame trail.
 
 Export as PNG with real transparency, not a drawn checkerboard.
 ```
 
-Título e descrição:
+O título já está pronto: `Kick an Egg for Soccer Players`. Para a descrição:
 
 ```text
 Write the Roblox page text for my game in American English, for players aged 9 to 16.
 
-1. Ten title ideas using "AURA KICK", up to 50 characters each.
-2. One description, up to 900 characters: a one-line hook, then 5 short lines about what you do, then a call to like and favorite.
+The title is final: "Kick an Egg for Soccer Players". Do not suggest other titles.
+
+Write one description, up to 900 characters: a one-line hook, then 5 short lines about what you do, then a call to like and favorite.
 
 Facts you may use: train your leg power, kick an egg-shaped ball, beat the goalkeeper, fly through rings into space, reveal football stars from Common to Secret, unlock new worlds, fuse and trade stars, Gold and Diamond editions, complete the Index.
 

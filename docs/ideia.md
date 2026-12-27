@@ -2,6 +2,7 @@
 
 ## Decidido pelo Luis em 25/12/2026
 - O tema é **futebol**: lançar a bola e revelar **craques de futebol**.
+- **Nome do jogo: "Kick an Egg for Soccer Players"** (26/12/2026).
 - O Luis cuida da **interface (UI)**.
 - Estilo da interface: ícones coloridos com contorno grosso, como nos kits da UIverse (créditos em `docs/ferramentas.md`).
 - Por enquanto é só um esboço.
@@ -104,4 +105,4 @@ Um ovo, barra de força, chute em câmera lenta, 3 cenários com quique e 5 pets
 ## Falta decidir
 - O que o jogador faz enquanto o ovo voa.
 - Ovo vivo ou ovo normal.
-- Nome do jogo.
+
