@@ -1,5 +1,7 @@
 # Tarefa 40-refazer-cena-do-gol
 
+> **Leia primeiro `LEIA-PRIMEIRO.md`, nesta pasta:** o que você acessa, onde pode mexer e onde não pode.
+
 - **Objetivo:** refazer a cena que o Luis grava dentro do jogo para divulgar no TikTok. A do Claude (tarefa 39) funciona, mas o Luis achou com **cara de IA**. O roteiro continua o mesmo; o que precisa melhorar é a **qualidade da animação, dos efeitos e dos sons**.
 
 ## Roteiro (pedido do Luis)
