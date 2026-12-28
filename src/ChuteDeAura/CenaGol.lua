@@ -486,6 +486,9 @@ function Cena.parar()
 	if s.campo then
 		pcall(s.campo.destruir, s.campo)
 	end
+	if s.avenida then
+		pcall(s.avenida.destruir, s.avenida)
+	end
 	for a, props in s.guardado do
 		for k, v in props do
 			pcall(function()
@@ -577,6 +580,21 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		campoSecreto = criarCampoProvisorio(pasta, G2)
 	end
 	s.campo = campoSecreto
+
+	-- avenida que a bola atravessa ao sair do estadio (rasga ate espaco)
+	local avenida: any = nil
+	local modAvenida = script.Parent:FindFirstChild("CenarioCenaGol")
+	if modAvenida and comCamera then
+		local okA, inst = pcall(function()
+			return (require(modAvenida) :: any).nova({ pasta = pasta, GOL = GOL, calmo = false })
+		end)
+		if okA then
+			avenida = inst
+		else
+			warn("[CenaGol] avenida: " .. tostring(inst))
+		end
+	end
+	s.avenida = avenida
 
 	-- elenco do comeco (estadio do jogo: O e GOL)
 	local ator = criarAtor(pasta)
@@ -1193,6 +1211,9 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 			voltarDoEspaco()
 		end
 
+		if avenida then
+			avenida:atualizar(T, MARCOS)
+		end
 		-- CAMPO SECRETO + LUZ NOTURNA (quando CampoSecreto real existe, ele cuida do Lighting apos T_ESCURO!)
 		if campoSecreto and T >= T_ESCURO and campoSecreto.atualizar then
 			campoSecreto:atualizar(T, MARCOS)
@@ -1215,7 +1236,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 			end
 		end
 		local palco = if T >= T_BATE and T < T_LUZ then 1 else 0
-		frenteLuz.Brightness = if T >= T_BEIRADA - 0.2 then 1.35 else 0
+		frenteLuz.Brightness = if T >= T_BEIRADA - 0.2 then 0.4 else 0
 		lado1Luz.Brightness, lado2Luz.Brightness = palco * 4.2, palco * 2.8
 
 		-- COMETA (cai em P2 no CampoSecreto)
@@ -1397,9 +1418,9 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		Cena.parar()
 	end))
 	-- espera os sons carregarem para nada entrar atrasado
-	local limite = os.clock() + 4
+	local limite = os.clock() + 10 -- inclui a montagem do campo e da avenida
 	while os.clock() < limite do
-		local pronto = true
+		local pronto = (not campoSecreto or campoSecreto.pronto ~= false) and (not avenida or avenida.pronto ~= false)
 		for _, a in tocadores do
 			pronto = pronto and a.IsReady
 		end
