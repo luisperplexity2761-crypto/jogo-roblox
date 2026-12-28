@@ -8,7 +8,7 @@ local up = CFrame.Angles(0, 0, math.pi / 2)
 
 -- a, b = cores das torcidas; parede, detalhe, teto
 B.Temas = {
-	{ nome = "CHUTE DE AURA", a = rgb(47, 125, 255), b = rgb(255, 70, 90), parede = rgb(232, 238, 250), mp = M.SmoothPlastic, base = rgb(74, 84, 144), detalhe = rgb(255, 214, 70), vidro = rgb(70, 130, 215), mt = M.SmoothPlastic, degrau = rgb(166, 176, 208) },
+	{ nome = "KICK AN EGG", a = rgb(47, 125, 255), b = rgb(255, 70, 90), parede = rgb(232, 238, 250), mp = M.SmoothPlastic, base = rgb(74, 84, 144), detalhe = rgb(255, 214, 70), vidro = rgb(70, 130, 215), mt = M.SmoothPlastic, degrau = rgb(166, 176, 208) },
 	{ nome = "PRAIA DO GOL", a = rgb(30, 185, 200), b = rgb(255, 150, 50), parede = rgb(255, 238, 200), mp = M.SmoothPlastic, base = rgb(176, 128, 82), detalhe = rgb(255, 205, 90), vidro = rgb(60, 190, 215), teto = rgb(214, 164, 100), mt = M.WoodPlanks, degrau = rgb(224, 200, 160) },
 	{ nome = "NEVE GELADA", a = rgb(45, 110, 220), b = rgb(120, 215, 250), parede = rgb(214, 236, 252), mp = M.SmoothPlastic, base = rgb(110, 165, 215), detalhe = rgb(130, 235, 255), vidro = rgb(90, 160, 225), teto = rgb(246, 251, 255), mt = M.Snow, degrau = rgb(178, 206, 232) },
 	{ nome = "VULCÃO FURIOSO", a = rgb(255, 110, 30), b = rgb(200, 35, 35), parede = rgb(92, 68, 70), mp = M.Slate, base = rgb(52, 38, 44), detalhe = rgb(255, 120, 35), vidro = rgb(255, 92, 24), teto = rgb(64, 46, 52), mt = M.Basalt, degrau = rgb(120, 96, 98), aceso = true },
@@ -567,25 +567,8 @@ function B.detalhes(X, tema, pasta)
 	for _, x in { -23, 23 } do
 		disco("Lixeira", 1.7, 2.5, C(x, 1.5, 48.8), t.a) disco("LixeiraTampa", 1.95, 0.4, C(x, 2.9, 48.8), escuro)
 	end
-	-- barraquinhas
-	local menu = ({ { "PIPOCA", "HOT DOG" }, { "SORVETE", "COCO" }, { "CHOCOLATE", "SOPA" }, { "CHURRASCO", "PIMENTA" }, { "SUCO", "ROSQUINHA" }, { "BOLO REAL", "SUCO DE UVA" }, { "ALGODÃO DOCE", "BRIGADEIRO" }, { "OVO FRITO", "ESPETINHO" } })[tema]
-	for n, x in { -66, 66 } do
-		local cor = if n == 1 then t.a else t.b
-		local z = 49
-		P("Balcao", V(12, 3.4, 2), V(x, 1.9, z - 1.6), cor)
-		P("BalcaoTampo", V(12.6, 0.4, 2.6), V(x, 3.8, z - 1.6), BR, nil, { CastShadow = false })
-		for q = -2, 2 do P("BalcaoFaixa", V(1.2, 3, 0.2), V(x + q * 2.4, 1.9, z - 2.65), BR, nil, leve()) end
-		P("Fundo", V(12, 9.4, 0.5), V(x, 4.9, z + 1.7), cor:Lerp(ESC, 0.35), nil, { CastShadow = false })
-		for _, s in { -1, 1 } do P("BarracaPoste", V(0.5, 9.4, 0.5), V(x + s * 5.9, 4.9, z - 2.4), BR, nil, leve()) end
-		for q = 0, 6 do P("Toldo", V(1.9, 0.4, 6.4), C(x - 5.7 + q * 1.9, 9.7, z - 1) * A(-0.22, 0, 0), if q % 2 == 0 then cor else BR, nil, leve({ CastShadow = true })) end
-		local pl = P("PlacaBarraca", V(12, 2.6, 0.4), V(x, 12, z + 0.6), rgb(24, 18, 58), nil, leve())
-		letra(pl, Enum.NormalId.Front, menu[n], t.detalhe, 24)
-		P("PlacaBorda", V(12.6, 3.2, 0.3), V(x, 12, z + 0.85), t.detalhe, nil, leve())
-		for q = -1, 1 do -- comida no balcao
-			disco("Copo", 1, 1.5, C(x + q * 3.4, 4.75, z - 1.6), if q == 0 then t.detalhe else BR)
-			bola("Recheio", 1.2, x + q * 3.4, 5.8, z - 1.6, if q == 0 then BR else cor)
-		end
-	end
+	-- barraquinhas: ServerStorage.ConstrutorBarracas
+	for n, x in { -66, 66 } do require(game:GetService("ServerStorage").ConstrutorBarracas).fazer(X + x, tema, n, pasta) end
 	-- bilheteria (no estadio 1 ficam ali os placares da equipe)
 	if not primeiro then
 		for _, s in { -1, 1 } do
