@@ -1,8 +1,8 @@
--- Cena para gravar videos: chute, goleiro que nao alcanca, gol no angulo que estoura a rede, bola no espaco e a entrada do craque.
+-- Cena para gravar videos: chute, goleiro que nao alcanca, gol no angulo que estoura a rede, bola no espaco com multiplicador e apresentacao do craque.
 -- So aparece na tela de quem ligou, nao da premio e nao mexe em nada salvo. Quem liga: StarterPlayerScripts.CenaGravacao.
 --   0,0 a 2,5: corrida e chute          2,5 a 5,0: a bola voa, o goleiro pula e nao chega
---   5,0 a 7,2: gol no angulo, a rede estoura e a bola sobe     7,2 a 10,4: espaco
---   10,4 a 13,6: estadio escuro, a bola cai como meteoro e o craque aparece em silhueta     13,6 ao fim: tudo acende e entra o texto
+--   5,0 a 7,2: gol no angulo, a rede estoura e a bola sobe     7,2 a 11,9: espaco (1.00X -> 100X -> xMult -> total)
+--   11,9 a 15,1: estadio escuro, meteoro e silhueta     15,1 a 20,6: estadio acende e apresentacao estilo eFootball (dribles, 3 dedos, bracos cruzados)
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -17,20 +17,22 @@ local RedeViva = require(script.Parent:WaitForChild("RedeViva"))
 local VooEspacial = require(script.Parent:WaitForChild("VooEspacial")) :: any
 local ZonasVoo = require(script.Parent:WaitForChild("ZonasVoo")) :: any
 local Efeitos = require(script.Parent:WaitForChild("Efeitos")) :: any
+local CenaGolVFX = require(script.Parent:WaitForChild("CenaGolVFX")) :: any
 local Areas = require(ReplicatedStorage:WaitForChild("ChuteDeAuraAreas"):WaitForChild("ConfigAreas"))
 
 local Cena = {}
 
 -- >>> AJUSTE AQUI <<<
 Cena.CRAQUE = "lamineanimal" -- id do craque que entra (qualquer um do Elenco)
-Cena.TEXTO = "100x LUCK" -- texto final embaixo (no espaco aparece o placar de sorte no topo)
 Cena.ESCALA = 1.15 -- tamanho do craque (1 = do tamanho de um jogador)
 Cena.CANTO = Vector3.new(13.4, 11.8, 0) -- onde a bola entra: lado e altura (gol: 18 para cada lado, 15 de altura)
-Cena.TOTAL = 19.5 -- segundos da cena com camera
-Cena.SORTE_FINAL = 100 -- numero final do placar do espaco
-Cena.SORTE_TRAVA = 9.8 -- segundo em que trava na sorte final (0,6 s antes de T_ESCURO)
-local T_CHUTE, T_GOL, T_ESPACO, T_ESCURO, T_BATE, T_LUZ, T_TEXTO = 2.5, 4.956, 7.2, 10.4, 11.15, 13.6, 14.5
+Cena.TOTAL = 20.6 -- segundos da cena com camera (<= 23 s)
+Cena.SORTE_FINAL = 100 -- sorte maxima da bola no espaco
+Cena.SORTE_TRAVA = 9.7 -- segundo em que a bola chega em 100X (sobe em 2,5 s; depois entra xMult e o total)
+local T_CHUTE, T_GOL, T_ESPACO, T_ESCURO, T_BATE, T_LUZ = 2.5, 4.956, 7.2, 11.9, 12.65, 15.1
 local COR_CRAQUE, COR_OURO = Color3.fromRGB(45, 255, 200), Color3.fromRGB(255, 207, 64)
+local ROSTOS = { serio = "rbxassetid://93801589601576", canto = "rbxassetid://113551526877448", dentes = "rbxassetid://77199561962576" }
+local SOBRANCELHAS = { normal = "rbxassetid://84415104100338", brava = "rbxassetid://108388878647870" }
 
 local V, CF, ANG = Vector3.new, CFrame.new, CFrame.Angles
 local ZERO = Vector3.zero
@@ -38,14 +40,23 @@ local rad, sin, cos, pi, exp, clamp = math.rad, math.sin, math.cos, math.pi, mat
 local LONGE = CF(0, -4000, 0)
 local jogador = Players.LocalPlayer
 
+local function milhar(n: number): string
+	local s = tostring(math.floor(n + 0.5)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+	return (s:gsub("^,", ""))
+end
 local function formatarSorte(n: number): string
 	if n >= 100 then
-		local s = tostring(math.floor(n + 0.5)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
-		return (s:gsub("^,", "")) .. "X"
+		return milhar(n) .. "X"
 	elseif n >= 10 then
 		return string.format("%.1fX", math.floor(n * 10 + 1e-6) / 10)
 	end
 	return string.format("%.2fX", math.floor(n * 100 + 1e-6) / 100)
+end
+local function formatarMult(m: number): string
+	local r = math.floor(m * 100 + 0.5) / 100
+	local int = math.floor(r)
+	local frac = string.format("%.2f", r - int):sub(2):gsub("0+$", ""):gsub("%.$", "")
+	return "x" .. milhar(int) .. frac
 end
 
 -- CURVAS --------------------------------------------------------------
@@ -148,7 +159,7 @@ local function criarCraque(pai: Instance, id: string, esc: number): any
 	camisa = camisa or dados.camisa
 	calcao, meia, bota = calcao or dados.detalhe, meia or camisa, bota or Color3.fromRGB(28, 28, 38)
 	local detalhe: Color3 = dados.detalhe
-	local e: any = { m = pasta, lista = {}, esc = esc }
+	local e: any = { m = pasta, lista = {}, esc = esc, pele = pele, decalRosto = nil, decalSobrancelha = nil }
 	local function prende(osso: string, tam: Vector3, cf: CFrame, cor: Color3, forma: Enum.PartType?, mat: Enum.Material?): Part
 		local p = peca(pasta, tam * esc, cor, forma, mat)
 		table.insert(e.lista, { p, osso, CF(cf.Position * esc) * cf.Rotation })
@@ -192,6 +203,17 @@ local function criarCraque(pai: Instance, id: string, esc: number): any
 		for _, d in c:GetDescendants() do
 			if d:IsA("JointInstance") or d:IsA("Constraint") or d:IsA("ParticleEmitter") or d:IsA("Light") then
 				d:Destroy()
+			end
+		end
+		if q.Name == "Cabeca" then
+			for _, d in c:GetChildren() do
+				if d:IsA("Decal") then
+					if d.ZIndex == 2 then
+						e.decalRosto = d
+					elseif d.ZIndex == 3 then
+						e.decalSobrancelha = d
+					end
+				end
 			end
 		end
 		local cf = q.CFrame
@@ -245,6 +267,20 @@ local function posarCraque(e: any, base: CFrame, po: any, chao: number, livre: b
 	end
 	workspace:BulkMoveTo(ps, cs, Enum.BulkMoveMode.FireCFrameChanged)
 	e.cabeca = c0 * r.Cabeca * CF(0, 0.55 * esc, 0)
+	e.peito = c0 * r.Tronco * CF(0, 0.72 * esc, 0)
+	e.maoD = c0 * r.RightMao
+	e.peE = c0 * r.LeftPe
+	e.peD = c0 * r.RightPe
+end
+local function setExpressao(e: any, rosto: string, sobr: string)
+	if e.decalRosto and ROSTOS[rosto] and e.rostoAtual ~= rosto then
+		e.decalRosto.Texture = ROSTOS[rosto]
+		e.rostoAtual = rosto
+	end
+	if e.decalSobrancelha and SOBRANCELHAS[sobr] and e.sobrAtual ~= sobr then
+		e.decalSobrancelha.Texture = SOBRANCELHAS[sobr]
+		e.sobrAtual = sobr
+	end
 end
 
 -- Copia do personagem do jogador que obedece as mesmas poses. Avatar R6 fica parado em pe.
@@ -391,34 +427,60 @@ local CHUTE = trilhas({
 })
 -- tempo da cena -> tempo da coreografia (camera lenta com a perna armada)
 local RITMO_CHUTE = { { 0, 0.42 }, { 1.4, 2.0 }, { 1.95, 2.26 }, { T_CHUTE, 2.53 }, { 2.62, 2.57 }, { 3.1, 3.05 }, { 3.7, 3.55 } }
--- tempo do craque contado a partir da batida no chao (T_BATE)
+-- tempo do craque contado a partir da batida no chao (T_BATE); luz acende em tc = 2.45 (T_LUZ)
 local ENTRADA = trilhas({
-	-- agachado, punho no chao
+	-- agachado, punho no chao (silhueta no escuro)
 	{ t = 0, Root = V(-20, 0, 0), Waist = V(-38, 0, 0), Neck = V(-10, 0, 0), RightShoulder = V(76, 0, 4), RightElbow = V(20, 0, 0), LeftShoulder = V(-36, 0, -58), LeftElbow = V(26, 0, 0), LeftHip = V(98, 0, -18), LeftKnee = V(-120, 0, 0), RightHip = V(70, 0, 18), RightKnee = V(-118, 0, 0) },
 	{ t = 1.0, Root = V(-20, 0, 0), Waist = V(-34, 0, 0), Neck = V(-8, 0, 0), RightShoulder = V(78, 0, 5), RightElbow = V(20, 0, 0), LeftShoulder = V(-30, 0, -50), LeftElbow = V(32, 0, 0), LeftHip = V(96, 0, -18), LeftKnee = V(-116, 0, 0), RightHip = V(68, 0, 18), RightKnee = V(-114, 0, 0) },
 	-- levanta devagar, de cabeca baixa
 	{ t = 1.75, Root = V(-8, 0, 0), Waist = V(-14, 0, 0), Neck = V(-18, 0, 0), RightShoulder = V(16, 0, 26), RightElbow = V(40, 0, 0), LeftShoulder = V(4, 0, -30), LeftElbow = V(40, 0, 0), LeftHip = V(36, 0, -13), LeftKnee = V(-46, 0, 0), RightHip = V(28, 0, 13), RightKnee = V(-44, 0, 0) },
 	{ t = 2.2, Root = V(), Waist = V(-4, 0, 0), Neck = V(-24, 0, 0), RightShoulder = V(0, 0, 20), RightElbow = V(26, 0, 0), LeftShoulder = V(0, 0, -20), LeftElbow = V(26, 0, 0), LeftHip = V(2, 0, -11), LeftKnee = V(-8, 0, 0), RightHip = V(2, 0, 11), RightKnee = V(-8, 0, 0) },
-	{ t = 2.4, Root = V(-3, 0, 0), Waist = V(-14, 0, 0), Neck = V(-20, 0, 0), RightShoulder = V(26, 0, 14), RightElbow = V(64, 0, 0), LeftShoulder = V(26, 0, -14), LeftElbow = V(64, 0, 0), LeftHip = V(14, 0, -12), LeftKnee = V(-24, 0, 0), RightHip = V(14, 0, 12), RightKnee = V(-24, 0, 0) },
-	-- acende: peito aberto, bracos para a torcida
-	{ t = 2.7, Root = V(3, 0, 0), Waist = V(14, 0, 0), Neck = V(12, 0, 0), RightShoulder = V(16, 0, 118), RightElbow = V(16, 0, 0), LeftShoulder = V(16, 0, -118), LeftElbow = V(16, 0, 0), LeftHip = V(-3, 0, -15), LeftKnee = V(-4, 0, 0), RightHip = V(-3, 0, 15), RightKnee = V(-4, 0, 0) },
-	{ t = 3.7, Root = V(2, 4, 0), Waist = V(10, 6, 0), Neck = V(8, 2, 3), RightShoulder = V(14, 0, 106), RightElbow = V(28, 0, 0), LeftShoulder = V(14, 0, -110), LeftElbow = V(24, 0, 0), LeftHip = V(-2, 0, -14), LeftKnee = V(-6, 0, 0), RightHip = V(-2, 0, 14), RightKnee = V(-6, 0, 0) },
-	-- pose final: braco direito para o ceu
-	{ t = 4.6, Root = V(0, 2, 0), Waist = V(6, 3, -3), Neck = V(4, 2, -4), RightShoulder = V(12, 0, 160), RightElbow = V(8, 0, 0), LeftShoulder = V(6, 0, -40), LeftElbow = V(52, 0, 0), LeftHip = V(0, 0, -12), LeftKnee = V(-7, 0, 0), RightHip = V(0, 0, 12), RightKnee = V(-7, 0, 0) },
-	{ t = 6.2, Root = V(0, -4, 0), Waist = V(5, -4, 0), Neck = V(4, 4, 7), RightShoulder = V(14, 0, 153), RightElbow = V(14, 0, 0), LeftShoulder = V(8, 0, -44), LeftElbow = V(60, 0, 0), LeftHip = V(0, 0, -12), LeftKnee = V(-7, 0, 0), RightHip = V(0, 0, 12), RightKnee = V(-7, 0, 0) },
-	{ t = 8.2, Root = V(0, 3, 0), Waist = V(4, 4, 0), Neck = V(2, -3, -5), RightShoulder = V(12, 0, 161), RightElbow = V(8, 0, 0), LeftShoulder = V(6, 0, -39), LeftElbow = V(50, 0, 0), LeftHip = V(0, 0, -12), LeftKnee = V(-7, 0, 0), RightHip = V(0, 0, 12), RightKnee = V(-7, 0, 0) },
+	-- T_LUZ (tc = 2.45): acende e abaixa o centro de gravidade com finta de ombro antes do primeiro drible
+	{ t = 2.45, Root = V(-8, -8, 4), Waist = V(-14, 12, 4), Neck = V(-10, -8, 0), RightShoulder = V(22, 0, 32), RightElbow = V(54, 0, 0), LeftShoulder = V(-12, 0, -28), LeftElbow = V(46, 0, 0), LeftHip = V(30, 0, -14), LeftKnee = V(-42, 0, 0), RightHip = V(24, 0, 14), RightKnee = V(-40, 0, 0) },
+	{ t = 2.66, Root = V(-12, -12, 6), Waist = V(-18, 16, 5), Neck = V(-6, -12, 0), RightShoulder = V(30, 0, 40), RightElbow = V(58, 0, 0), LeftShoulder = V(-20, 0, -34), LeftElbow = V(48, 0, 0), LeftHip = V(38, 0, -16), LeftKnee = V(-52, 0, 0), RightHip = V(32, 0, 16), RightKnee = V(-48, 0, 0) },
+	-- drible 1 (para esquerda dele / direita da camera): corpo inclinado, perna esquerda conduzindo
+	{ t = 3.03, Root = V(-11, 24, -12), Waist = V(-16, -18, -6), Neck = V(8, -14, 4), RightShoulder = V(-24, 0, 42), RightElbow = V(44, 0, 0), LeftShoulder = V(40, 0, -52), LeftElbow = V(38, 0, 0), LeftHip = V(56, 0, -18), LeftKnee = V(-52, 0, 0), RightHip = V(-26, 0, 14), RightKnee = V(-44, 0, 0) },
+	-- crava o pe e segura o peso (antecipacao do elastico)
+	{ t = 3.23, Root = V(-14, 18, -9), Waist = V(-20, -24, -4), Neck = V(4, -10, 2), RightShoulder = V(16, 0, 46), RightElbow = V(56, 0, 0), LeftShoulder = V(24, 0, -48), LeftElbow = V(52, 0, 0), LeftHip = V(44, 0, -18), LeftKnee = V(-60, 0, 0), RightHip = V(12, 0, 16), RightKnee = V(-42, 0, 0) },
+	-- drible 2 (elastico forte para direita dele / esquerda da camera)
+	{ t = 3.71, Root = V(-12, -26, 13), Waist = V(-16, 20, 6), Neck = V(8, 16, -4), RightShoulder = V(44, 0, 56), RightElbow = V(36, 0, 0), LeftShoulder = V(-28, 0, -44), LeftElbow = V(44, 0, 0), LeftHip = V(-28, 0, -14), LeftKnee = V(-46, 0, 0), RightHip = V(60, 0, 18), RightKnee = V(-52, 0, 0) },
+	-- planta forte e vira o quadril para cortar de volta ao meio
+	{ t = 3.91, Root = V(-13, -18, 9), Waist = V(-18, 22, 4), Neck = V(6, 12, -2), RightShoulder = V(22, 0, 48), RightElbow = V(54, 0, 0), LeftShoulder = V(18, 0, -42), LeftElbow = V(48, 0, 0), LeftHip = V(14, 0, -16), LeftKnee = V(-44, 0, 0), RightHip = V(44, 0, 18), RightKnee = V(-58, 0, 0) },
+	-- drible 3: corte seco de volta pro centro, ja erguendo o tronco
+	{ t = 4.25, Root = V(-7, 20, -7), Waist = V(-10, -16, -3), Neck = V(8, -10, 0), RightShoulder = V(24, 0, 36), RightElbow = V(42, 0, 0), LeftShoulder = V(30, 0, -38), LeftElbow = V(40, 0, 0), LeftHip = V(46, 0, -14), LeftKnee = V(-46, 0, 0), RightHip = V(-16, 0, 14), RightKnee = V(-26, 0, 0) },
+	-- pisa na bola com o pe esquerdo e ergue a mao direita (1, 2, 3 dedos!)
+	{ t = 4.50, Root = V(2, -10, 0), Waist = V(8, -8, 0), Neck = V(7, 8, -4), RightShoulder = V(76, 12, 6), RightElbow = V(74, 0, 0), LeftShoulder = V(-10, 0, -22), LeftElbow = V(28, 0, 0), LeftHip = V(104, 0, -10), LeftKnee = V(-98, 0, 0), RightHip = V(-4, 0, 12), RightKnee = V(-6, 0, 0) },
+	{ t = 4.70, Root = V(2, -10, 0), Waist = V(8, -8, 0), Neck = V(9, 8, -5), RightShoulder = V(80, 12, 6), RightElbow = V(70, 0, 0), LeftShoulder = V(-10, 0, -22), LeftElbow = V(28, 0, 0), LeftHip = V(104, 0, -10), LeftKnee = V(-98, 0, 0), RightHip = V(-4, 0, 12), RightKnee = V(-6, 0, 0) },
+	{ t = 5.00, Root = V(2, -9, 0), Waist = V(9, -7, 0), Neck = V(10, 6, -3), RightShoulder = V(84, 12, 8), RightElbow = V(68, 0, 0), LeftShoulder = V(-12, 0, -24), LeftElbow = V(30, 0, 0), LeftHip = V(104, 0, -10), LeftKnee = V(-98, 0, 0), RightHip = V(-4, 0, 12), RightKnee = V(-6, 0, 0) },
+	{ t = 5.30, Root = V(3, -8, 0), Waist = V(10, -6, 0), Neck = V(10, 5, 3), RightShoulder = V(88, 12, 10), RightElbow = V(64, 0, 0), LeftShoulder = V(-14, 0, -26), LeftElbow = V(32, 0, 0), LeftHip = V(104, 0, -10), LeftKnee = V(-98, 0, 0), RightHip = V(-4, 0, 12), RightKnee = V(-6, 0, 0) },
+	{ t = 5.82, Root = V(2, -8, 0), Waist = V(9, -6, 0), Neck = V(8, 5, 2), RightShoulder = V(86, 12, 8), RightElbow = V(66, 0, 0), LeftShoulder = V(-12, 0, -24), LeftElbow = V(30, 0, 0), LeftHip = V(104, 0, -10), LeftKnee = V(-98, 0, 0), RightHip = V(-4, 0, 12), RightKnee = V(-6, 0, 0) },
+	-- preparacao larga para cruzar os bracos com estalo
+	{ t = 6.04, Root = V(-2, 0, 0), Waist = V(2, 0, 0), Neck = V(4, 0, 0), RightShoulder = V(42, 0, 68), RightElbow = V(34, 0, 0), LeftShoulder = V(42, 0, -68), LeftElbow = V(34, 0, 0), LeftHip = V(104, 0, -10), LeftKnee = V(-98, 0, 0), RightHip = V(4, 0, 14), RightKnee = V(-16, 0, 0) },
+	-- pose final: pe na bola, bracos cruzados no peito, vivo (respiracao e olhar na camera somados em tempo real)
+	{ t = 6.23, Root = V(2, -6, 0), Waist = V(8, 6, 0), Neck = V(6, -2, 0), RightShoulder = V(64, 0, -48), RightElbow = V(78, 0, 0), LeftShoulder = V(54, 0, 48), LeftElbow = V(74, 0, 0), LeftHip = V(104, 0, -10), LeftKnee = V(-98, 0, 0), RightHip = V(-4, 0, 13), RightKnee = V(-6, 0, 0) },
+	{ t = 6.55, Root = V(2, -6, 0), Waist = V(7, 6, 0), Neck = V(5, -2, 0), RightShoulder = V(64, 0, -48), RightElbow = V(78, 0, 0), LeftShoulder = V(54, 0, 48), LeftElbow = V(74, 0, 0), LeftHip = V(104, 0, -10), LeftKnee = V(-98, 0, 0), RightHip = V(-4, 0, 13), RightKnee = V(-6, 0, 0) },
+	{ t = 8.40, Root = V(2, -6, 0), Waist = V(7, 6, 0), Neck = V(5, -2, 0), RightShoulder = V(64, 0, -48), RightElbow = V(78, 0, 0), LeftShoulder = V(54, 0, 48), LeftElbow = V(74, 0, 0), LeftHip = V(104, 0, -10), LeftKnee = V(-98, 0, 0), RightHip = V(-4, 0, 13), RightKnee = V(-6, 0, 0) },
 })
+-- deslocamento relativo ao centro O do campo durante a apresentacao (ta = T - T_LUZ)
+local DESL_LAMINE = {
+	{ 0.00, V(0, 0, 0), true }, { 0.21, V(-0.22, 0, 0.05) }, { 0.58, V(1.55, 0, 0.22) }, { 0.78, V(1.68, 0, 0.26), true },
+	{ 1.26, V(-1.62, 0, 0.36) }, { 1.46, V(-1.52, 0, 0.36), true }, { 1.80, V(0.42, 0, 0.24) }, { 2.05, V(0, 0, 0.14), true }, { 6.00, V(0, 0, 0.14), true },
+}
+local DESL_BOLA = {
+	{ 0.00, V(0.12, 0, 0.92), true }, { 0.21, V(-0.08, 0, 1.00) }, { 0.58, V(1.90, 0, 1.15) }, { 0.78, V(1.94, 0, 1.18), true },
+	{ 1.26, V(-1.96, 0, 1.26) }, { 1.46, V(-1.76, 0, 1.24), true }, { 1.80, V(0.68, 0, 1.10) }, { 2.05, V(0.46, 0, 1.02), true }, { 6.00, V(0.46, 0, 1.02), true },
+}
 
 -- CENA ----------------------------------------------------------------
 local ativa: any = nil
 
--- Gravacoes reais da loja do Roblox (Pro Sound Effects e APM Music). Uma por momento, na velocidade original.
+-- Gravacoes reais da loja do Roblox (Pro Sound Effects e APM Music). Sem "uf" nem "boing".
 local SONS = {
 	plateia = "rbxassetid://9112766176", chute = "rbxassetid://9119330018", bolaPassa = "rbxassetid://9125442175", queda = "rbxassetid://9118734819",
 	rasgo = "rbxassetid://9113716572", estouro = "rbxassetid://1843024924", torcidaGol = "rbxassetid://9120974700", fogo = "rbxassetid://9114554766",
 	espaco = "rbxassetid://9119386548", arranque = "rbxassetid://9113202345", meteoro = "rbxassetid://9114377264", impacto = "rbxassetid://1843023670",
 	crescente = "rbxassetid://9048831414", revela = "rbxassetid://1845713922", torcida1 = "rbxassetid://9120975307", torcida2 = "rbxassetid://9120974507",
-	texto = "rbxassetid://9039945204",
+	glint = "rbxassetid://9116418035", raio = "rbxassetid://9116274992",
 }
 
 local function emissor(pai: Instance, pos: Vector3, props: any): ParticleEmitter
@@ -467,6 +529,9 @@ function Cena.parar()
 	end
 	if s.rede then
 		pcall(s.rede.destruir, s.rede)
+	end
+	if s.vfx then
+		pcall(s.vfx.destroy, s.vfx)
 	end
 	for a, props in s.guardado do
 		for k, v in props do
@@ -554,6 +619,35 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	bolaVoo.Parent = pasta
 	bolaVoo:PivotTo(LONGE)
 	local bolaEspaco: Model? = nil
+	-- bola e 3 dedos para a apresentacao do Lamine (todos em pasta: destruidos ao parar)
+	local bolaShow = Modelos.bola(0.46, false, area)
+	bolaShow.Name = "BolaShowCena"
+	bolaShow.Parent = pasta
+	local meiaShow = bolaShow:GetExtentsSize().Y / 2
+	bolaShow:PivotTo(LONGE)
+	local showFita: Trail? = nil
+	if bolaShow.PrimaryPart then
+		local sa0, sa1 = Instance.new("Attachment"), Instance.new("Attachment")
+		sa0.Position, sa1.Position = V(0, 0.42, 0), V(0, -0.42, 0)
+		sa0.Parent, sa1.Parent = bolaShow.PrimaryPart, bolaShow.PrimaryPart
+		local tf = Instance.new("Trail")
+		tf.Attachment0, tf.Attachment1, tf.Lifetime, tf.FaceCamera, tf.Enabled = sa0, sa1, 0.26, true, false
+		tf.Color = ColorSequence.new(COR_CRAQUE, COR_OURO)
+		tf.Transparency = NumberSequence.new(0.2, 1)
+		tf.WidthScale = NumberSequence.new(0.75, 0)
+		tf.LightEmission, tf.LightInfluence, tf.Brightness = 1, 0, 2.2
+		tf.Parent = bolaShow.PrimaryPart
+		showFita = tf
+	end
+	local dedos: { Part } = {}
+	for i = 1, 3 do
+		local d = peca(pasta, V(0.15, 0.54, 0.15) * craque.esc, craque.pele)
+		d.Name = "DedoShow" .. i
+		d.Transparency = 1
+		dedos[i] = d
+	end
+	local vfx = CenaGolVFX.newController(pasta)
+	s.vfx = vfx
 
 	-- a rede parada do mapa e escondida pela rede viva: guarda antes para devolver igual
 	for _, p in gol:GetChildren() do
@@ -683,29 +777,19 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	clarao.Parent = gui
 	local FONTE = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
 	local CONTORNO_PLACAR = Color3.fromRGB(12, 12, 30)
-	local LARGURA_PLACAR, PICO_SOCO = 400, 1.35
-	local sorte = Instance.new("TextLabel")
-	sorte.AnchorPoint, sorte.Position, sorte.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.87), UDim2.fromScale(0.86, 0.18)
-	sorte.BackgroundTransparency, sorte.TextScaled, sorte.Visible = 1, true, false
-	sorte.FontFace = FONTE
-	sorte.Text, sorte.TextColor3, sorte.ZIndex = Cena.TEXTO, BRANCO, 2
-	local tinta = Instance.new("UIGradient")
-	tinta.Rotation, tinta.Color = 90, CS(Color3.fromRGB(255, 250, 200), Color3.fromRGB(255, 176, 30))
-	tinta.Parent = sorte
-	local borda = Instance.new("UIStroke")
-	borda.Thickness, borda.Color, borda.LineJoinMode = 6, Color3.fromRGB(30, 12, 40), Enum.LineJoinMode.Round
-	borda.Parent = sorte
-	local sorteEsc = Instance.new("UIScale")
-	sorteEsc.Parent = sorte
-	sorte.Parent = gui
+	local MULT_TAMANHO, LARGURA_PLACAR, PICO_SOCO = 1.4, 380, 1.38
+	local attrSorte = jogador:GetAttribute("MultSorte")
+	local multJogador = if type(attrSorte) == "number" and attrSorte > 1 then math.floor(attrSorte * 100 + 0.5) / 100 else 1
+	local temMult = multJogador > 1
+	local multTexto = if temMult then formatarMult(multJogador) else ""
 	local placar = Instance.new("Frame")
-	placar.Name, placar.AnchorPoint, placar.Size = "PlacarSorte", Vector2.new(0.5, 0), UDim2.fromOffset(600, 64)
+	placar.Name, placar.AnchorPoint, placar.Size = "PlacarSorte", Vector2.new(0.5, 0), UDim2.fromOffset(900, 64)
 	placar.BackgroundTransparency, placar.Visible, placar.ZIndex = 1, false, 2
 	local placarEsc = Instance.new("UIScale")
 	placarEsc.Parent = placar
 	local placarLayout = Instance.new("UIListLayout")
 	placarLayout.FillDirection, placarLayout.HorizontalAlignment, placarLayout.VerticalAlignment = Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
-	placarLayout.Padding, placarLayout.SortOrder = UDim.new(0, 8), Enum.SortOrder.LayoutOrder
+	placarLayout.Padding, placarLayout.SortOrder = UDim.new(0, 10), Enum.SortOrder.LayoutOrder
 	placarLayout.Parent = placar
 	local trevo = Instance.new("ImageLabel")
 	trevo.Name, trevo.LayoutOrder, trevo.Size, trevo.BackgroundTransparency, trevo.ZIndex = "Trevo", 1, UDim2.fromOffset(56, 56), 1, 2
@@ -720,8 +804,17 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	local numEsc = Instance.new("UIScale")
 	numEsc.Parent = numPlacar
 	numPlacar.Parent = placar
+	local multPlacar = Instance.new("TextLabel")
+	multPlacar.Name, multPlacar.LayoutOrder, multPlacar.Size, multPlacar.AutomaticSize = "Multiplicador", 3, UDim2.new(0, 0, 1, 0), Enum.AutomaticSize.X
+	multPlacar.BackgroundTransparency, multPlacar.FontFace, multPlacar.TextSize, multPlacar.TextColor3, multPlacar.Text, multPlacar.Visible, multPlacar.ZIndex = 1, FONTE, 44, COR_OURO, multTexto, false, 2
+	local multBorda = Instance.new("UIStroke")
+	multBorda.Color, multBorda.Thickness, multBorda.LineJoinMode = CONTORNO_PLACAR, 4, Enum.LineJoinMode.Round
+	multBorda.Parent = multPlacar
+	local multEsc = Instance.new("UIScale")
+	multEsc.Parent = multPlacar
+	multPlacar.Parent = placar
 	local palavraPlacar = Instance.new("TextLabel")
-	palavraPlacar.Name, palavraPlacar.LayoutOrder, palavraPlacar.Size, palavraPlacar.AutomaticSize = "Palavra", 3, UDim2.new(0, 0, 1, 0), Enum.AutomaticSize.X
+	palavraPlacar.Name, palavraPlacar.LayoutOrder, palavraPlacar.Size, palavraPlacar.AutomaticSize = "Palavra", 4, UDim2.new(0, 0, 1, 0), Enum.AutomaticSize.X
 	palavraPlacar.BackgroundTransparency, palavraPlacar.FontFace, palavraPlacar.TextSize, palavraPlacar.TextColor3, palavraPlacar.Text, palavraPlacar.ZIndex = 1, FONTE, 28, BRANCO, "LUCK", 2
 	local palavraBorda = Instance.new("UIStroke")
 	palavraBorda.Color, palavraBorda.Thickness, palavraBorda.LineJoinMode = CONTORNO_PLACAR, 3, Enum.LineJoinMode.Round
@@ -732,20 +825,22 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	palavraPlacar.Parent = placar
 	placar.Parent = gui
 	gui.Parent = jogador:WaitForChild("PlayerGui")
-	local placarBaseEsc = 1
+	local placarBaseEsc, telaLargura = 1, 1280
 	local function arrumarPlacar()
 		local tela = if gui.AbsoluteSize.X >= 1 and gui.AbsoluteSize.Y >= 1 then gui.AbsoluteSize else workspace.CurrentCamera.ViewportSize
 		if tela.X < 1 or tela.Y < 1 then
 			return
 		end
+		telaLargura = tela.X
 		local base = math.min(tela.X / 1280, tela.Y / 720)
 		local tarja = tela.Y * 0.09
-		local s = clamp(if tela.Y < 500 then math.max(base, 0.72) else base * 0.95, 0.45, 1.8)
-		local sl = math.min(if tela.Y > tela.X then clamp(tela.X / 700, 0.35, 1.8) else s, tarja * 0.95 / 52)
-		local largConteudo = placarLayout.AbsoluteContentSize.X / math.max(placarEsc.Scale, 0.01)
-		local slLargura = (tela.X * 0.88) / (math.max(largConteudo, LARGURA_PLACAR) * PICO_SOCO)
+		local s = clamp((if tela.Y < 500 then math.max(base, 0.72) else base * 0.95) * MULT_TAMANHO, 0.55, 2.5)
+		local sl = if tela.Y > tela.X
+			then math.min(clamp(tela.X / 500, 0.45, 2.5), tarja * 1.45 / 52)
+			else math.min(s, tarja * 1.38 / 52)
+		local slLargura = (tela.X * 0.90) / (LARGURA_PLACAR * PICO_SOCO)
 		placarBaseEsc = math.min(sl, slLargura)
-		placar.Position = UDim2.new(0.5, 0, 0, math.max((tarja - 64 * placarBaseEsc) / 2, 8))
+		placar.Position = UDim2.new(0.5, 0, 0, math.max(tarja * 0.25, 10))
 	end
 	table.insert(s.conexoes, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrumarPlacar))
 	arrumarPlacar()
@@ -764,6 +859,9 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	for n, id in SONS do
 		local a = Instance.new("AudioPlayer")
 		a.Name, a.Asset, a.Volume = n, id, 0
+		if n == "espaco" then
+			a.Looping = true
+		end
 		a.Parent = s.sons
 		local w = Instance.new("Wire")
 		w.SourceInstance, w.TargetInstance = a, saida :: Instance
@@ -771,9 +869,9 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		tocadores[n] = a
 	end
 	-- pula: comeca o som ja neste segundo, para o pico cair em cima da imagem
-	local function som(n: string, vol: number, pula: number?)
+	local function som(n: string, vol: number, pula: number?, vel: number?)
 		local a: AudioPlayer = tocadores[n]
-		a.Volume, a.TimePosition = vol, pula or 0
+		a.Volume, a.TimePosition, a.PlaybackSpeed = vol, pula or 0, vel or 1
 		a:Play()
 	end
 	local function cala(n: string, dura: number)
@@ -848,9 +946,57 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		{ T_BATE - 1.6, function() som("meteoro", 1) end },
 		{ T_BATE, function() som("impacto", 0.75) poeira:Emit(46) brasa:Emit(60) treme(T_BATE, 0.9) end },
 		{ T_LUZ - 2.1, function() som("crescente", 0.7, 6.15) end },
-		{ T_LUZ, function() som("revela", 0.55) som("torcida1", 0.5) cala("crescente", 0.15) cala("impacto", 0.3) poeira:Emit(20) treme(T_LUZ, 0.5) for _, f in festa do f:Emit(50) end end },
-		{ T_TEXTO, function() som("texto", 0.45, 0.22) treme(T_TEXTO, 0.22) for _, f in festa do f:Emit(30) end end },
-		{ T_TEXTO + 1.4, function() som("torcida2", 0.9) end },
+		{ T_LUZ, function()
+			som("revela", 0.48) som("torcida1", 0.36) cala("crescente", 0.15) cala("impacto", 0.3)
+			poeira:Emit(20) treme(T_LUZ, 0.45) for _, f in festa do f:Emit(35) end
+			vfx:spawnRing({ at = T_LUZ, dur = 0.55, pos = O + V(0, 0.2, 0), palette = "cyan", r0 = 0.8, r1 = 8.5, w0 = 0.5, w1 = 0.05, plane = "floor" })
+			vfx:spawnSpikes({ at = T_LUZ, dur = 0.65, pos = function() return craque.peito.Position end, palette = "gold", arms = 6, len = 4.6, w = 0.35, spin = 24, depth = -1.4 })
+		end },
+		{ T_LUZ + 0.40, function()
+			som("bolaPassa", 0.22) som("chute", 0.20, 0, 1.15)
+			local p = faisca.Parent :: BasePart; p.CFrame = CF(craque.peE.Position); faisca:Emit(16)
+			vfx:spawnSpikes({ at = T_LUZ + 0.40, dur = 0.35, pos = craque.peE.Position + V(0, 0.2, 0), palette = "cyan", arms = 4, len = 2.0, w = 0.22, spin = 45 })
+		end },
+		{ T_LUZ + 1.08, function()
+			som("bolaPassa", 0.24, 0, 1.08) som("chute", 0.22, 0, 1.22)
+			local p = faisca.Parent :: BasePart; p.CFrame = CF(craque.peD.Position); faisca:Emit(20)
+			vfx:spawnRing({ at = T_LUZ + 1.08, dur = 0.36, pos = V(craque.peD.Position.X, Y0 + 0.18, craque.peD.Position.Z), palette = "gold", r0 = 0.5, r1 = 3.8, w0 = 0.28, w1 = 0.04, plane = "floor", twin = false })
+			vfx:spawnLightning({ at = T_LUZ + 1.08, life = 0.14, restrike = false, a = O + V(1.6, 0.6, 0.8), b = O + V(-1.8, 0.7, 1.0), palette = "cyan", w = 0.14, branches = 1, seed = 17 })
+		end },
+		{ T_LUZ + 1.66, function()
+			som("chute", 0.22, 0, 1.26)
+			local p = faisca.Parent :: BasePart; p.CFrame = CF(craque.peE.Position); faisca:Emit(16)
+			vfx:spawnSpikes({ at = T_LUZ + 1.66, dur = 0.32, pos = craque.peE.Position + V(0, 0.2, 0), palette = "cyan", arms = 4, len = 2.2, w = 0.22, spin = -55 })
+		end },
+		{ T_LUZ + 2.05, function()
+			som("chute", 0.26, 0, 0.92) treme(T_LUZ + 2.05, 0.20)
+			local bp = V(craque.peE.Position.X, Y0 + 0.2, craque.peE.Position.Z)
+			local p = faisca.Parent :: BasePart; p.CFrame = CF(bp); faisca:Emit(22)
+			vfx:spawnRing({ at = T_LUZ + 2.05, dur = 0.42, pos = bp, palette = "gold", r0 = 0.6, r1 = 4.6, w0 = 0.36, w1 = 0.04, plane = "floor" })
+		end },
+		{ T_LUZ + 2.24, function()
+			som("glint", 0.30, 0, 1.00)
+			vfx:spawnSpikes({ at = T_LUZ + 2.24, dur = 0.35, pos = function() return (craque.maoD * CF(0, -0.55 * craque.esc, 0)).Position end, palette = "gold", arms = 4, len = 1.6, w = 0.20, spin = 30 })
+		end },
+		{ T_LUZ + 2.54, function()
+			som("glint", 0.32, 0, 1.14)
+			vfx:spawnSpikes({ at = T_LUZ + 2.54, dur = 0.38, pos = function() return (craque.maoD * CF(0, -0.55 * craque.esc, 0)).Position end, palette = "cyan", arms = 6, len = 2.0, w = 0.22, spin = -36 })
+		end },
+		{ T_LUZ + 2.84, function()
+			som("glint", 0.34, 0, 1.28) treme(T_LUZ + 2.84, 0.16)
+			vfx:spawnSpikes({ at = T_LUZ + 2.84, dur = 0.45, pos = function() return (craque.maoD * CF(0, -0.55 * craque.esc, 0)).Position end, palette = "gold", arms = 6, len = 2.5, w = 0.24, spin = 42 })
+			vfx:spawnCrown({ at = T_LUZ + 2.84, dur = 0.85, pos = function() return craque.peito.Position end, palette = "cyan", count = 6, scale = 1.0, seed = 53 })
+		end },
+		{ T_LUZ + 3.74, function()
+			cala("torcida1", 0.2) som("raio", 0.35) som("torcida2", 0.50)
+			treme(T_LUZ + 3.74, 0.42) for _, f in festa do f:Emit(45) end
+			vfx:spawnRevealStar({ at = T_LUZ + 3.74, dur = 1.65, pos = function() return craque.peito.Position end, palette = "gold", scale = 0.88 })
+			vfx:spawnCrown({ at = T_LUZ + 3.74, dur = 1.65, pos = function() return craque.peito.Position end, palette = "gold", count = 12, scale = 1.15, seed = 77 })
+			vfx:spawnOrbitRibbon({ at = T_LUZ + 3.74, dur = 1.7, pos = function() return O + V(0, 0.2, 0) end, palette = "cyan", r0 = 4.6, r1 = 2.9, y0 = 0.7, y1 = 4.2, turns = 1.1, phase = 0 })
+			vfx:spawnOrbitRibbon({ at = T_LUZ + 3.74, dur = 1.7, pos = function() return O + V(0, 0.2, 0) end, palette = "gold", r0 = 4.6, r1 = 2.9, y0 = 1.1, y1 = 4.6, turns = 1.1, phase = pi })
+			vfx:spawnLightning({ at = T_LUZ + 3.74, life = 0.16, a = O + V(-3.8, 0.3, -1.2), b = O + V(-1.2, 5.2, -1.0), palette = "cyan", w = 0.18, branches = 2, seed = 81 })
+			vfx:spawnLightning({ at = T_LUZ + 3.78, life = 0.16, a = O + V(3.8, 0.3, -1.2), b = O + V(1.2, 5.2, -1.0), palette = "gold", w = 0.18, branches = 2, seed = 95 })
+		end },
 	}
 	table.sort(avisos, function(a, b) return a[1] < b[1] end)
 	local proximo = 1
@@ -892,7 +1038,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 
 	local inicio, ultimoSome, antes = os.clock(), 0, 0
 	local maiorSorte, ultimoInteiro, tPulo = 1, 1, -10
-	local recebeu, foi, voltou, caiu, comemorou = false, false, false, false, false
+	local recebeu, foi, voltou, caiu, comemorou, bolaShowAtiva = false, false, false, false, false, false
 	local function quadro()
 		local T = os.clock() - inicio
 		if comCamera and T > Cena.TOTAL then
@@ -1068,24 +1214,94 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 
 		-- CRAQUE
 		local tc = T - T_BATE
+		local ta = T - T_LUZ
+		local deslCraque = if ta >= 0 then curva(DESL_LAMINE, ta) else ZERO
 		if tc >= 0 then
 			local po = poseEm(ENTRADA, tc)
-			local vivo = suave(tc, 2.7, 3.4)
-			po.Waist += V(1.4 * sin(T * 2.2), 0, 0) * vivo
-			po.Neck += V(-0.8 * sin(T * 2.2), 2 * sin(T * 0.9), 0) * vivo
-			for _, l in { "Left", "Right" } do -- sola sempre plana no chao
-				local a, j, r = po[l .. "Hip"], po[l .. "Knee"], po.Root
-				po[l .. "Ankle"] = V(-(a.X + j.X + r.X), 0, -a.Z)
+			if ta < 2.02 then
+				setExpressao(craque, "serio", "brava")
+			elseif ta < 3.68 then
+				setExpressao(craque, "canto", "normal")
+			else
+				setExpressao(craque, "dentes", "normal")
 			end
-			local salto = clamp((tc - 2.42) / 0.36, 0, 1)
-			po.pula = V(0, 0.8 * sin(salto * pi), 0)
-			posarCraque(craque, CF(O) * ANG(0, pi, 0), po, Y0)
+			local baseCraque = CF(O + deslCraque) * ANG(0, pi, 0)
+			local vivo = suave(ta, 3.82, 4.18)
+			if vivo > 0.001 then
+				local resp = sin(ta * 2.7)
+				local aceno = sin(ta * 1.4)
+				po.Waist += V(1.8 * resp, 1.2 * aceno, 0) * vivo
+				po.RightShoulder += V(0, 0, -1.6 * resp) * vivo
+				po.LeftShoulder += V(0, 0, 1.6 * resp) * vivo
+				local dirCam = baseCraque:VectorToObjectSpace(cam.CFrame.Position - craque.cabeca.Position)
+				local yawCam = clamp(math.deg(math.atan2(-dirCam.X, math.max(-dirCam.Z, 0.5))), -16, 16)
+				local pitchCam = clamp(math.deg(math.atan2(dirCam.Y, math.max(-dirCam.Z, 0.5))), -10, 10)
+				po.Neck += V(-0.9 * resp + pitchCam * 0.45, yawCam * 0.55 + 1.5 * aceno, 2.2 * sin(ta * 1.9)) * vivo
+			end
+			for _, l in { "Left", "Right" } do -- sola sempre plana no chao (e em cima da bola)
+				local a, j, r = po[l .. "Hip"], po[l .. "Knee"], po.Root
+				po[l .. "Ankle"] = V(-(a.X + j.X + r.X), 0, -(a.Z + r.Z))
+			end
+			local passo = 0
+			if ta > 0.22 and ta < 1.95 then
+				passo = 0.14 * math.max(sin((ta - 0.22) / 0.52 * pi), 0) * (if ta < 0.74 then 1 else 0)
+					+ 0.16 * math.max(sin((ta - 0.80) / 0.52 * pi), 0) * (if ta > 0.80 and ta < 1.32 then 1 else 0)
+					+ 0.13 * math.max(sin((ta - 1.48) / 0.40 * pi), 0) * (if ta > 1.48 and ta < 1.88 then 1 else 0)
+			end
+			po.pula = V(0, passo, 0)
+			posarCraque(craque, baseCraque, po, Y0)
+
+			-- bola da apresentacao (colada nos pes nos dribles, depois travada sob a sola esquerda)
+			if ta >= 0 then
+				local pBola = O + curva(DESL_BOLA, ta) + V(0, meiaShow, 0)
+				local travaPe = suave(ta, 1.92, 2.05)
+				if travaPe > 0 then
+					local solaE = (craque.peE * CF(0, -0.1 * craque.esc, -0.13 * craque.esc)).Position
+					pBola = pBola:Lerp(V(solaE.X, Y0 + meiaShow, solaE.Z), travaPe)
+				end
+				local relB = pBola - O
+				bolaShow:PivotTo(CF(pBola) * ANG(relB.Z / meiaShow, 0, -relB.X / meiaShow))
+				if not bolaShowAtiva then
+					bolaShowAtiva = true
+					if showFita then
+						showFita:Clear()
+					end
+				end
+				if showFita then
+					showFita.Enabled = ta > 0.05 and ta < 2.02
+				end
+			else
+				bolaShow:PivotTo(LONGE)
+				if showFita then
+					showFita.Enabled = false
+				end
+			end
+
+			-- 1, 2, 3 dedos saindo da mao direita erguida
+			local mostraDedos = ta >= 2.24 and ta < 3.45
+			for i = 1, 3 do
+				local d = dedos[i]
+				local tDedo = 2.24 + (i - 1) * 0.30
+				if mostraDedos and ta >= tDedo then
+					local k = CenaGolVFX.outBack(clamp((ta - tDedo) / 0.16, 0, 1))
+					local ang = rad((i - 2) * 18)
+					d.Transparency = 0
+					d.CFrame = craque.maoD
+						* CF((i - 2) * 0.16 * craque.esc, -0.28 * craque.esc, -0.04 * craque.esc)
+						* ANG(0, 0, ang)
+						* CF(0, -0.25 * craque.esc * k, 0)
+				else
+					d.Transparency = 1
+					d.CFrame = LONGE
+				end
+			end
 		end
+		vfx:update(T, dt)
 		contorno.Enabled = tc >= 0 and aceso < 1
 		contorno.FillTransparency = pisca
 		contorno.OutlineColor = COR_CRAQUE
 		contorno.OutlineTransparency = 1 - suave(tc, 0.15, 0.7)
-		local forca = suave(tc, 0.5, 1.8) * (1 - 0.5 * aceso)
+		local forca = suave(tc, 0.5, 1.8) * (1 - 0.55 * aceso)
 		raioGui.Enabled = forca > 0.01
 		raioGui.Brightness = 2 + 5 * escuro
 		raioRoda.Rotation = T * 22
@@ -1105,23 +1321,22 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		onda(anelBate2, CF(O + V(0, 0.3, 0)), (tc - 0.1) / 1.1, 44, 1)
 		onda(anelLuz, CF(O + V(0, 0.3, 0)), (T - T_LUZ) / 0.9, 40, 1.2)
 
-		-- TELA
+		-- TELA (so placar de sorte no espaco; nenhum texto depois)
 		local mostraPlacar = comCamera and s.textos and T >= T_ESPACO and T < T_ESCURO
 		placar.Visible = mostraPlacar
 		if mostraPlacar then
-			local tTrava = clamp(Cena.SORTE_TRAVA, T_ESPACO + 0.05, T_ESCURO)
+			local tTrava = clamp(Cena.SORTE_TRAVA, T_ESPACO + 0.5, T_ESCURO - 0.5)
 			local sorteFinal = math.max(Cena.SORTE_FINAL, 1)
-			local p = clamp((T - T_ESPACO) / (tTrava - T_ESPACO), 0, 1)
-			local n = if p >= 1 then sorteFinal else sorteFinal ^ p
-			n = clamp(math.max(n, maiorSorte), 1, sorteFinal)
-			maiorSorte = n
-			numPlacar.Text = formatarSorte(n)
-			numPlacar.TextColor3 = Config.corSorte(n)
-			if p >= 1 then
-				local x = T - tTrava
-				numEsc.Scale = 1
-				placarEsc.Scale = placarBaseEsc * (1 + 0.34 * exp(-x * 11) - 0.05 * exp(-x * 9) * sin(x * 20))
-			else
+			local sorteTotal = if temMult then math.floor(sorteFinal * multJogador + 0.5) else sorteFinal
+			local tMultEntra = tTrava + 0.15
+			local tJunta = tMultEntra + 0.55
+			local tCorreFim = tJunta + 0.50
+			local n, soco = 1, 1
+			local corExtra: Color3? = nil
+			if T < tTrava then
+				local p = clamp((T - T_ESPACO) / (tTrava - T_ESPACO), 0, 1)
+				n = clamp(math.max(sorteFinal ^ p, maiorSorte), 1, sorteFinal)
+				maiorSorte = n
 				local inteiro = math.floor(n)
 				if inteiro > ultimoInteiro then
 					if inteiro <= 10 then
@@ -1130,13 +1345,53 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 					ultimoInteiro = inteiro
 				end
 				numEsc.Scale = 1 + 0.14 * exp(-(T - tPulo) * 14)
-				placarEsc.Scale = placarBaseEsc
+				multPlacar.Visible = false
+			elseif not temMult then
+				n = sorteFinal
+				maiorSorte = n
+				numEsc.Scale = 1
+				multPlacar.Visible = false
+				local x = T - tTrava
+				soco = 1 + 0.34 * exp(-x * 11) - 0.05 * exp(-x * 9) * sin(x * 20)
+			elseif T < tMultEntra then
+				n = sorteFinal
+				maiorSorte = n
+				numEsc.Scale = 1
+				multPlacar.Visible = false
+				local x = T - tTrava
+				soco = 1 + 0.24 * exp(-x * 12) - 0.04 * exp(-x * 10) * sin(x * 20)
+			elseif T < tJunta then
+				n = sorteFinal
+				maiorSorte = n
+				numEsc.Scale = 1
+				multPlacar.Visible = true
+				local xm = T - tMultEntra
+				multEsc.Scale = 1 + 0.85 * exp(-xm * 15) - 0.10 * exp(-xm * 10) * sin(xm * 24)
+				soco = 1 + 0.10 * exp(-xm * 14)
+			elseif T < tCorreFim then
+				local uM = clamp((T - tJunta) / 0.15, 0, 1)
+				multPlacar.Visible = uM < 1
+				multEsc.Scale = math.max((1 - uM) ^ 2, 0.01)
+				local uC = clamp((T - (tJunta + 0.05)) / (tCorreFim - (tJunta + 0.05)), 0, 1)
+				local alvoN = sorteFinal + (sorteTotal - sorteFinal) * (uC ^ 1.8)
+				n = clamp(math.max(alvoN, maiorSorte), sorteFinal, sorteTotal)
+				maiorSorte = n
+				numEsc.Scale = 1 + 0.08 * sin(uC * pi)
+				soco = 1 + 0.06 * uC
+			else
+				n = sorteTotal
+				maiorSorte = n
+				numEsc.Scale = 1
+				multPlacar.Visible = false
+				local xf = T - tCorreFim
+				soco = 1 + 0.42 * exp(-xf * 9.5) - 0.07 * exp(-xf * 7.5) * sin(xf * 22)
+				corExtra = Config.corSorte(n):Lerp(Color3.fromRGB(255, 245, 190), exp(-xf * 12) * 0.72)
 			end
-		end
-		sorte.Visible = s.textos and T >= T_TEXTO
-		if sorte.Visible then
-			local x = T - T_TEXTO
-			sorteEsc.Scale = 1 + 1.6 * exp(-x * 13) - 0.12 * exp(-x * 7) * sin(x * 20) + 0.015 * sin(T * 4)
+			numPlacar.Text = formatarSorte(n)
+			numPlacar.TextColor3 = corExtra or Config.corSorte(n)
+			local largAtual = placarLayout.AbsoluteContentSize.X / math.max(placarEsc.Scale, 0.01)
+			local tetoLarg = (telaLargura * 0.92) / math.max(largAtual, 340)
+			placarEsc.Scale = math.min(placarBaseEsc * soco, tetoLarg)
 		end
 		local luzTela = 0
 		if comCamera then
@@ -1182,11 +1437,30 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		elseif T < T_LUZ then -- a silhueta levanta
 			local k = suave(tc, 0.1, 2.9)
 			pos, mira, fov = O + V(-2.5 + 2.7 * k, 1.3 - 0.4 * k, 12 - 4.4 * k), O + V(0, 2.2 + 1.0 * k, 0), 56 - 2 * k
-		else -- acende: arco em volta dele, terminando de frente
-			local k = suave(T, T_LUZ - 0.4, T_LUZ + 3.4)
-			local a, d = rad(-32 * (1 - k) + 5 * sin((T - T_LUZ) * 0.5)), 7.6 + 1.4 * k - 0.14 * math.max(T - T_LUZ - 2, 0)
-			pos, mira = O + V(d * sin(a), 1.3 + 1.3 * k, d * cos(a)), O + V(0, 3.45 - 0.75 * k, 0)
-			fov = 52 + 14 * exp(-(T - T_LUZ) * 6)
+		elseif ta < 2.02 then -- apresentacao 1: camera baixa perto das chuteiras e da bola nos dribles
+			local k = ta / 2.02
+			local varre = -1.4 + 2.8 * suave(ta, 0.1, 1.9)
+			pos = O + V(deslCraque.X * 0.72 + varre * 0.4, 1.15 + 0.35 * k, 6.1 + 0.5 * sin(k * pi))
+			mira = O + V(deslCraque.X * 0.92, 1.45 + 0.55 * k, 0.85)
+			fov = 54 + 6 * exp(-ta * 7) - 3 * exp(-math.abs(ta - 1.08) * 9)
+		elseif ta < 3.68 then -- apresentacao 2: arco rapido para o corpo inteiro/superior nos 1, 2, 3 dedos
+			local k = suave(ta, 2.02, 3.62)
+			local angC = rad(-20 + 30 * k)
+			local distC = 7.2 - 0.6 * k
+			pos = O + V(distC * sin(angC), 1.75 + 1.35 * k, distC * cos(angC) + 0.2)
+			mira = O + V(-0.42 * (1 - k * 0.35), 2.75 + 0.70 * k, 0.25)
+			local socoD = 2.6 * (exp(-math.abs(ta - 2.24) * 14) + exp(-math.abs(ta - 2.54) * 14) + exp(-math.abs(ta - 2.84) * 14))
+			fov = 52 - 3 * k - socoD
+		else -- apresentacao 3: soco nos bracos cruzados + aproximacao suave no rosto vivo
+			local x = ta - 3.68
+			local k = suave(ta, 3.74, 5.35)
+			local angC = rad(10 * (1 - k) - 3 * sin(x * 0.9))
+			local distC = 6.6 - 1.6 * k
+			local yRosto = craque.cabeca.Position.Y
+			local alvo = craque.peito.Position:Lerp(craque.cabeca.Position - V(0, 0.22, 0), 0.35 + 0.50 * k)
+			pos = O + V(distC * sin(angC), 2.75 + (yRosto - 0.18 - O.Y - 2.75) * k, distC * cos(angC) + 0.15)
+			mira = alvo
+			fov = 48 - 4 * k + 8 * exp(-x * 9)
 		end
 		local f = tremor.f * exp(-math.max(T - tremor.t, 0) * 4) + 0.015
 		local function r(i: number): number
