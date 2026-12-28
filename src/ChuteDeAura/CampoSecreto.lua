@@ -518,10 +518,12 @@ local function estadio(g)
 			local p = painel("Patamar",r,h-2.15,4.3,6.65,j%2==0 and rgb(34,46,68) or rgb(30,39,56))
 			local w = largura(s,r)
 			local x = w*0.5-1.82
-			parte(g,"Escada",s.b*CF(x,h+0.06,raio(s,r)),3.26,0.18,6.5,ACO)
-			parte(g,"Degrau",s.b*CF(x,h+0.86,raio(s,r)+2.1),3.26,1.52,2.31,rgb(76,92,111))
-			if j>0 then arquibancadaDistante(g,p,w-4,s.calmo) end
-			if j%2==1 and not s.calmo then
+			if not g.leve then
+				parte(g,"Escada",s.b*CF(x,h+0.06,raio(s,r)),3.26,0.18,6.5,ACO)
+				parte(g,"Degrau",s.b*CF(x,h+0.86,raio(s,r)+2.1),3.26,1.52,2.31,rgb(76,92,111))
+			end
+			if j>0 and (not g.leve or j%2==1) then arquibancadaDistante(g,p,w-4,s.calmo) end
+			if j%2==1 and not s.calmo and not g.leve then
 				local cf = s.b*CF(g.rng:NextNumber(-0.42,0.36)*w,h+4.45,raio(s,r)-2)
 				local pino = parte(g,"Celular",cf,0.28,0.41,0.13,GELO,neon)
 				pino.Transparency = g.calmo and 0.77 or 0.95
@@ -619,7 +621,7 @@ local function primeiraFila(g,a)
 	local lugares = {}
 	for _,s in ipairs(g.setores) do
 		local w = largura(s,47)-4
-		local n = math.floor(w/2.82)
+		local n = math.floor(w/(g.leve and 5.6 or 2.82)) -- graficos leves: metade da torcida de perto
 		for j=1,n do
 			local x = w*((j-0.5)/n-0.5)-1.46
 			local b = s.b*CF(x,3.6,raio(s,47)+g.rng:NextNumber(-1.7,0.6))
@@ -631,7 +633,7 @@ local function primeiraFila(g,a)
 		local v = b.Position
 		local h = g.rng:NextNumber(4.24,5.37)
 		local teto = LIMITE-2*(#lugares-i)
-		local m = inserir(g,escolher(a.pessoas,i),v.X,v.Y,v.Z,2.85,h,2.85,lugar.a,teto)
+		local m = not g.leve and inserir(g,escolher(a.pessoas,i),v.X,v.Y,v.Z,2.85,h,2.85,lugar.a,teto)
 		if m then
 			if lugar.escura then
 				for _,p in ipairs(m:GetChildren()) do p.Color=p.Color:Lerp(NOITE,0.49) end
@@ -893,7 +895,7 @@ end
 function CampoSecreto.nova(ctx)
 	local g = setmetatable({
 		raiz=grupo(ctx.pasta,"CampoSecreto"),mundo=grupo(nil,"Estadio"),
-		G=ctx.G,B=ctx.G+V(104,0,14),base=CF(ctx.G),calmo=ctx.calmo==true,
+		G=ctx.G,B=ctx.G+V(104,0,14),base=CF(ctx.G),calmo=ctx.calmo==true,leve=ctx.leve==true,
 		tempo=0,pronto=false,visivel=false,rng=Random.new(SEMENTE),
 		total=0,clonadas=0,pecas={},falhas=0,itens=3,
 		fios={},onda={},publico={},celulares={},leds={},refletores={},recorte={},

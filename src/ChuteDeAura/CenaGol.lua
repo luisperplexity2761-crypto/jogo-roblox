@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local SoundService = game:GetService("SoundService")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(script.Parent:WaitForChild("Config"))
 local Modelos = require(script.Parent:WaitForChild("Modelos"))
@@ -46,7 +47,9 @@ local MARCOS = {
 }
 Cena.marcos = MARCOS
 Cena.TOTAL = MARCOS.fim -- 26,1 s (<= 28 s)
-Cena.SORTE_FINAL = 100 -- sorte maxima da bola no espaco
+Cena.SORTE_FINAL = 100 -- sorte maxima da bola no espaco (na cena de gravar; no jogo vale a sorte real do gol)
+Cena.TEMPO_CARTA = 2.0 -- segundos a mais no fim, para ler a carta do craque (so no jogo)
+Cena.ESPERA_JOGO = 5 -- segundos que o jogador espera a cena montar; se passar, entra a entrada antiga
 Cena.SORTE_TRAVA = MARCOS.espaco + 2.5 -- 8,5 s (sobe 1.00X -> 100X em 2,5 s; depois entra xMult e o total; espaco mantem 4,7 s)
 Cena.P_REL = Vector3.new(0, 0, -85)
 Cena.B_REL = Vector3.new(42, 0, 24)
@@ -489,6 +492,9 @@ function Cena.parar()
 	if s.avenida then
 		pcall(s.avenida.destruir, s.avenida)
 	end
+	if s.carta then
+		pcall(s.carta.destruir)
+	end
 	for a, props in s.guardado do
 		for k, v in props do
 			pcall(function()
@@ -514,15 +520,27 @@ end
 
 -- comCamera = true: camera de cinema. false: so a animacao no estadio, para filmar com a sua camera (sem a parte do espaco);
 -- o craque fica na pose final ate parar.
-function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
+-- opts (so quando um jogador ganha o craque de verdade, ver Cliente.cenaDoSecreto):
+--   r = resultado do servidor     sorte = sorte real da bola     podePular = craque repetido     leve = graficos leves
+-- Com opts a cena termina com a carta do craque. aoFim so e chamado quando ela vai ate o fim.
+function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?, opts: any?): (boolean, string?)
 	if ativa then
 		return false, "ja esta rodando"
+	end
+	local marcosCena = table.clone(MARCOS)
+	if opts then
+		marcosCena.fim += Cena.TEMPO_CARTA
 	end
 	local ch = jogador.Character
 	local raiz = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not ch or not raiz then
 		return false, "sem personagem"
 	end
+	local humanoide = ch:FindFirstChildOfClass("Humanoid")
+	if opts and (not humanoide or humanoide.RigType ~= Enum.HumanoidRigType.R15 or humanoide.Health <= 0) then
+		return false, "avatar sem R15"
+	end
+	local leve = opts ~= nil and opts.leve == true
 	local area = Areas.areaEm(raiz.Position)
 	local L = Areas.localChute(area)
 	if ((raiz.Position - L) * V(1, 0, 1)).Magnitude > 320 then
@@ -569,7 +587,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	if modCampo and modCampo:IsA("ModuleScript") then
 		local okM, mod = pcall(require, modCampo)
 		if okM and type(mod) == "table" and type(mod.nova) == "function" then
-			local okN, inst = pcall(mod.nova, { pasta = pasta, G = G2, calmo = false })
+			local okN, inst = pcall(mod.nova, { pasta = pasta, G = G2, calmo = false, leve = leve })
 			if okN and inst then
 				campoSecreto = inst
 				usandoCampoSecreto = true
@@ -584,7 +602,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	-- avenida que a bola atravessa ao sair do estadio (rasga ate espaco)
 	local avenida: any = nil
 	local modAvenida = script.Parent:FindFirstChild("CenarioCenaGol")
-	if modAvenida and comCamera then
+	if modAvenida and comCamera and not leve then
 		local okA, inst = pcall(function()
 			return (require(modAvenida) :: any).nova({ pasta = pasta, GOL = GOL, calmo = false })
 		end)
@@ -938,11 +956,20 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	end
 	local function semTelas() -- algumas telas do jogo se religam sozinhas: precisa ser a cada quadro
 		for _, g in pg:GetChildren() do
-			if g:IsA("ScreenGui") and g ~= gui and g.Name ~= "Freecam" and g.Name ~= "VooEspacial" and g.Enabled then
+			if g:IsA("ScreenGui") and g ~= gui and g.Name ~= "Freecam" and g.Name ~= "VooEspacial" and g.Name ~= "CartaSecreto" and g.Enabled then
 				guarda(g, { "Enabled" })
 				g.Enabled = false
 			end
 		end
+	end
+	if opts then
+		-- os outros jogadores nao aparecem no meio da cena; a carta fica pronta desde ja
+		for _, outro in Players:GetPlayers() do
+			if outro ~= jogador and outro.Character then
+				table.insert(escondidos, outro.Character)
+			end
+		end
+		s.carta = (require(script.Parent:WaitForChild("PalcoSecreto")) :: any).carta(opts.r, Config.craque(Cena.CRAQUE), COR_CRAQUE)
 	end
 	some()
 
@@ -974,7 +1001,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	-- Parte do Lamine no CampoSecreto (passa G2, P2, B2 e o modulo campo no lugar de GOL, P, B!)
 	local jogada = CenaGolJogada.novo({
 		pasta = pasta, id = Cena.CRAQUE, esc = Cena.ESCALA, area = area,
-		O = O, GOL = G2, P = P2, B = B2, Y0 = G2.Y, marcos = MARCOS, campo = campoSecreto,
+		O = O, GOL = G2, P = P2, B = B2, Y0 = G2.Y, marcos = marcosCena, campo = campoSecreto,
 		som = som, cala = cala, treme = treme, faisca = faisca, poeira = poeira, festa = festa,
 	})
 	s.jogada = jogada
@@ -1043,9 +1070,10 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	local inicio, ultimoSome, antes = os.clock(), 0, 0
 	local maiorSorte, ultimoInteiro, tPulo, ultimoPasso = 1, 1, -10, 0
 	local recebeu, foi, voltou, caiu, comemorou = false, false, false, false, false
+	local T_CARTA, cartaEntrou = T_BEIRADA + 2.6, false -- logo depois do 3-0-4
 	local function quadro()
 		local T = os.clock() - inicio
-		if comCamera and T > Cena.TOTAL then
+		if comCamera and T > marcosCena.fim then
 			Cena.parar()
 			if aoFim then
 				aoFim()
@@ -1212,11 +1240,11 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		end
 
 		if avenida then
-			avenida:atualizar(T, MARCOS)
+			avenida:atualizar(T, marcosCena)
 		end
 		-- CAMPO SECRETO + LUZ NOTURNA (quando CampoSecreto real existe, ele cuida do Lighting apos T_ESCURO!)
 		if campoSecreto and T >= T_ESCURO and campoSecreto.atualizar then
-			campoSecreto:atualizar(T, MARCOS)
+			campoSecreto:atualizar(T, marcosCena)
 		end
 		local aceso = if T >= T_LUZ then 1 else 0
 		local escuro = if T >= T_ESCURO and T < T_LUZ then 1 else 0
@@ -1282,7 +1310,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		placar.Visible = mostraPlacar
 		if mostraPlacar then
 			local tTrava = clamp(Cena.SORTE_TRAVA, T_ESPACO + 0.5, T_ESCURO - 0.5)
-			local sorteFinal = math.max(Cena.SORTE_FINAL, 1)
+			local sorteFinal = math.max(if opts then opts.sorte or 1 else Cena.SORTE_FINAL, 1)
 			local sorteTotal = if temMult then math.floor(sorteFinal * multJogador + 0.5) else sorteFinal
 			local tMultEntra = tTrava + 0.15
 			local tJunta = tMultEntra + 0.55
@@ -1408,6 +1436,21 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		local function r(i: number): number
 			return math.noise(T * 12, i * 7.3) * f
 		end
+		if s.carta and T >= T_CARTA then
+			if not cartaEntrou then
+				cartaEntrou = true
+				s.carta.entrar(false)
+			end
+			s.carta.atualizar(T - T_CARTA)
+			-- abre espaco para a carta: ele vai para a direita (tela deitada) ou para baixo (em pe)
+			local lado = suave(T, T_CARTA - 0.05, T_CARTA + 0.5)
+			local alto = 2 * (mira - pos).Magnitude * math.tan(rad(fov / 2))
+			local tela = cam.ViewportSize
+			local desvio = if s.carta.deitado
+				then CFrame.lookAt(pos, mira).RightVector * (-0.19 * alto * tela.X / math.max(tela.Y, 1) * lado)
+				else V(0, 0.24 * alto * lado, 0)
+			pos, mira = pos + desvio, mira + desvio
+		end
 		cam.CameraType = Enum.CameraType.Scriptable
 		cam.CFrame = CFrame.lookAt(pos + V(r(1), r(2), r(3)), mira + V(r(4), r(5), 0)) * ANG(0, 0, rad(r(6) * 2))
 		cam.FieldOfView = clamp(fov, 20, 100)
@@ -1418,19 +1461,52 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		Cena.parar()
 	end))
 	-- espera os sons carregarem para nada entrar atrasado
-	local limite = os.clock() + 10 -- inclui a montagem do campo e da avenida
+	local limite = os.clock() + (if opts then Cena.ESPERA_JOGO else 10) -- inclui a montagem do campo e da avenida
+	local cortina: Frame? = nil
+	if opts then -- tela preta enquanto monta, e o aviso de pular para quem ja tem o craque
+		local c = Instance.new("Frame")
+		c.Size, c.BackgroundColor3, c.BorderSizePixel, c.ZIndex = UDim2.fromScale(1, 1), Color3.new(), 0, 30
+		c.Parent = gui
+		cortina = c
+		if opts.podePular then
+			local dica = Instance.new("TextLabel")
+			dica.AnchorPoint, dica.Position, dica.Size = Vector2.new(0.5, 1), UDim2.fromScale(0.5, 0.97), UDim2.fromScale(0.5, 0.04)
+			dica.BackgroundTransparency, dica.TextScaled, dica.FontFace, dica.TextColor3 = 1, true, FONTE, BRANCO
+			dica.Text, dica.TextTransparency, dica.ZIndex = "TAP TO SKIP", 0.25, 31
+			dica.Parent = gui
+			local desde = os.clock()
+			table.insert(s.conexoes, UserInputService.InputBegan:Connect(function(i)
+				local vale = i.UserInputType == Enum.UserInputType.Touch or i.UserInputType == Enum.UserInputType.MouseButton1 or i.KeyCode == Enum.KeyCode.E or i.KeyCode == Enum.KeyCode.ButtonX
+				if vale and ativa == s and os.clock() - desde > 0.4 then
+					Cena.parar()
+				end
+			end))
+		end
+	end
+	local pronta = false
 	while os.clock() < limite do
 		local pronto = (not campoSecreto or campoSecreto.pronto ~= false) and (not avenida or avenida.pronto ~= false)
 		for _, a in tocadores do
 			pronto = pronto and a.IsReady
 		end
 		if pronto then
+			pronta = true
 			break
 		end
 		task.wait()
+		if ativa ~= s then
+			break
+		end
 	end
 	if ativa ~= s then
-		return false, "parada antes de comecar"
+		return false, if opts and opts.podePular then "pulou" else "parada antes de comecar"
+	end
+	if opts and not pronta and campoSecreto and campoSecreto.pronto == false then
+		Cena.parar()
+		return false, "a montagem demorou"
+	end
+	if cortina then
+		game:GetService("TweenService"):Create(cortina, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
 	end
 	inicio = os.clock()
 	RunService:BindToRenderStep("CenaGol", Enum.RenderPriority.Last.Value, function()

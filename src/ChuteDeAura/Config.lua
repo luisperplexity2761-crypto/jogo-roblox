@@ -11,7 +11,30 @@ Config.VelocidadeLateral = 32
 Config.LarguraGoleiro = 4.2
 Config.RaioAnel = 5
 Config.PosicaoAneis = { 0.3, 0.55, 0.78 }
-Config.Preparo = 0.6 -- corrida e perna armada antes da bola sair
+-- CHUTES: cada qualidade tem a sua animacao (Poses), a sua camera e o seu show (ShowChute).
+-- >>> AJUSTE AQUI <<< segundos entre soltar o botao e a bola sair
+Config.Preparos = {
+	normal = 0.75, trivela = 0.8, catavento = 0.95, -- BAD e GOOD
+	giro = 0.95, estrela = 1.1, tesoura = 0.95, -- GREAT
+	mortal = 1.2, parafuso = 1.25, capoeira = 1.35, -- PERFECT
+	meteoro = 1.45, furacao = 1.5, relampago = 1.45, -- SUPERCHUTE
+}
+-- quais animacoes podem sair em cada qualidade; o servidor sorteia e todo mundo ve a mesma
+Config.Chutes = {
+	normal = { "normal", "trivela", "catavento" },
+	great = { "giro", "estrela", "tesoura" },
+	perfect = { "mortal", "parafuso", "capoeira" },
+	super = { "meteoro", "furacao", "relampago" },
+}
+-- nunca repete a ultima
+function Config.sortearChute(perfeito: boolean, arcoIris: boolean, super: boolean, rng: Random, ultimo: string?): string
+	local lista = Config.Chutes[if super then "super" elseif arcoIris then "perfect" elseif perfeito then "great" else "normal"]
+	local n = rng:NextInteger(1, #lista)
+	return if lista[n] == ultimo then lista[n % #lista + 1] else lista[n]
+end
+function Config.preparo(tipo: string?): number
+	return Config.Preparos[tipo or "normal"] or Config.Preparos.normal
+end
 
 Config.SubidaBarra = 1.1 -- segundos para a barra encher
 -- barra de chute: vermelho (BAD) ate GreatMin, amarelo (GOOD) ate o verde (GREAT), com o risco colorido (PERFECT) no meio
@@ -26,7 +49,49 @@ Config.ArcoIrisSorte = 1.3 -- vezes na sorte de ganhar craque raro
 Config.ForcaMinima = 0.35 -- abaixo disso a bola nao chega
 
 Config.ChanceDourada = 0 -- ovo dourado (moedas x3) desligado; 0.1 = 10% dos chutes
-Config.GarantiaEpico = 20 -- gols seguidos sem Epico ou melhor
+-- PITY: quantos craques seguidos sem aquela raridade (ou melhor) ate vir um garantido. O contador vale para todos os mundos e fica salvo.
+-- O sorteio normal acontece sempre; o pity so troca o resultado se ele sair pior. Por isso a chance do Secreto nunca muda.
+-- >>> AJUSTE AQUI <<< gols; da menor raridade para a maior
+Config.Pity = {
+	{ raridade = "Epico", campo = "semEpico", gols = 25 },
+	{ raridade = "Lendario", campo = "semLendario", gols = 250 },
+	{ raridade = "Mitico", campo = "semMitico", gols = 1500 },
+}
+-- a maior raridade garantida no proximo craque (nil = nenhuma). d = tabela com os contadores
+function Config.pityDevido(d: any): string?
+	for i = #Config.Pity, 1, -1 do
+		local p = Config.Pity[i]
+		if (d[p.campo] or 0) + 1 >= p.gols then
+			return p.raridade
+		end
+	end
+	return nil
+end
+-- saiu um craque desta ordem: zera o pity dele e os menores, e soma 1 nos maiores
+function Config.contarPity(d: any, ordem: number)
+	for _, p in Config.Pity do
+		d[p.campo] = if ordem >= Config.Raridades[p.raridade].ordem then 0 else (d[p.campo] or 0) + 1
+	end
+end
+-- um craque desta raridade no campo, com a mesma proporcao entre eles que o sorteio normal
+function Config.sortearRaridade(campo: number, raridade: string, rng: Random): Craque
+	local opcoes, total = {}, 0
+	for _, id in Config.Campos[campo] do
+		local c = Config.craque(id) :: Craque
+		if c.raridade == raridade then
+			table.insert(opcoes, c)
+			total += 1 / c.umEm
+		end
+	end
+	local n = rng:NextNumber() * total
+	for _, c in opcoes do
+		n -= 1 / c.umEm
+		if n < 0 then
+			return c
+		end
+	end
+	return opcoes[#opcoes]
+end
 Config.ChanceEclipse = 1000 -- no Eclipse, cada gol tem 1 chance em tantas de revelar o Secreto do campo
 Config.SorteMaxima = 20
 Config.TempoRevelacao = 4.2
@@ -49,21 +114,31 @@ Config.Raridades = {
 Config.OrdemRaridades = { "Comum", "Raro", "Epico", "Lendario", "Mitico", "Secreto" }
 
 -- Parodias: apelidos e bichos inventados. Nao use nome real, escudo ou foto de jogador.
-export type Craque = { id: string, nome: string, raridade: string, camisa: Color3, detalhe: Color3, numero: string, bordao: string, posicao: string?, selo: string?, festa: string?, visual: any?, campo: number, umEm: number, exclusivo: boolean?, bonus: number? }
-Config.Craques = require(script.Parent.Elenco) :: { Craque } -- os 120 craques ficam no Elenco
+export type Craque = { id: string, nome: string, raridade: string, camisa: Color3, detalhe: Color3, numero: string, bordao: string, posicao: string?, selo: string?, festa: string?, visual: any?, campo: number, umEm: number, exclusivo: boolean?, bonus: number?, aposentado: boolean?, misterio: boolean? }
+Config.Craques = require(script.Parent.Elenco) :: { Craque } -- o Elenco tem tambem os aposentados; os 140 do jogo sao os de Config.Campos
 
 -- Cada area tem 20 craques, do mais facil ao mais raro, e cada area pega craques melhores que a anterior.
 -- O lugar na lista decide a chance (Escada) e a raridade (Faixas). A raridade do Elenco nao vale mais.
 Config.Campos = {
-	{ "militudo", "martinelio", "guimarra", "ueverton", "pedrocas", "genius", "marquinhas", "paquetaco", "arrascaeita", "cassiao", "pombarlison", "joaofeliz", "gaveta", "morada", "dejogo", "gakpoco", "nicouilhas", "isaqueca", "guioqueres", "teioso" },
+	{ "militudo", "martinelio", "guimarra", "pickchuta", "grandlish", "genius", "marquinhas", "paquetaco", "palmafria", "donnaruma", "pombarlison", "joaofeliz", "gaveta", "morada", "dejogo", "gakpoco", "nicouilhas", "isaqueca", "guioqueres", "teioso" },
 	{ "firmao", "selva", "odegarden", "rubennoites", "pepeleza", "selfie", "rodraio", "fernandao", "mahreis", "kvaraque", "checado", "raphiraio", "pedrinha", "leopardo", "osimascara", "dibrou", "raquimi", "dimariola", "manezao", "dimbale" },
-	{ "rachaforte", "davicachos", "estrelim", "giru", "musical", "dibala", "virtuoso", "folego", "gabigolaco", "rulqui", "casemuro", "sacarrolha", "martelotaro", "molar", "pogbacana", "sonhoheung", "kantodo", "grizemao", "marcelocura", "endricaco" },
-	{ "lampada", "gerador", "seniorceni", "croassante", "gaviaoreal", "ronca", "davisao", "iguanita", "valderrajuba", "alibloqueia", "curtoalto", "rodriro", "harryquem", "vandique", "casinhas", "socratico", "baile", "dragao", "etooutro", "zicoria" },
+	{ "rachaforte", "davicachos", "estrelim", "giru", "musical", "dibala", "virtuoso", "folego", "arrozdeclan", "rulqui", "casemuro", "sacarrolha", "martelotaro", "molar", "pogbacana", "sonhoheung", "kantodo", "grizemao", "marcelocura", "endricaco" },
+	{ "lampada", "gerador", "terryterritorio", "croassante", "biscoitobusi", "ronca", "davisao", "iguanita", "valderrajuba", "alibloqueia", "curtoalto", "rodriro", "harryquem", "vandique", "casinhas", "socratico", "baile", "dragao", "etooutro", "zicoria" },
 	{ "pirulito", "badjo", "gulitao", "robem", "moldurini", "enricado", "taffarelo", "naoer", "ramalho", "belingue", "debrunch", "mordidita", "levandobola", "bufao", "salao", "cafune", "bequem", "ibraincrivel", "martarela", "lamineanimal" },
 	{ "xavisa", "modritico", "iniestante", "robertocarros", "rivalto", "kakau", "romarmota", "garrancha", "vinisapeca", "raaalando", "embape", "neymaravilha", "cruyfao", "zizouca", "baiucho", "fenomenaldo", "maradonut", "mexe", "reinaldo", "puskanhao" },
+	-- 7 Doces. E o ultimo: sao 7 mundos x 20 = 140 craques. Mundos 8+ ficam fechados (ConfigAreas.UltimaAberta) e sem craques.
+	{ "savinjato", "estevau", "enzoinfinito", "magalima", "riofortaleza", "fabuwinho", "torresaltas", "willianganha", "cescfabuloso", "villavilao", "persievoador", "ederlonge", "puyolrugido", "curvinho", "lucimotiva", "didadefesa", "benzemagico", "figol", "kunagolero", "jairfuracao" },
 }
 -- "1 em N" com sorte 1x. A soma da 100%, entao o numero que aparece na tela e a chance de verdade.
 Config.Escada = { 4, 5, 6, 8, 12, 15, 30, 40, 50, 75, 100, 250, 500, 1000, 2000, 5000, 10000, 25000, 50000, 100000 }
+-- DIFICULDADE DE CADA MUNDO: de Epico para cima, o "1 em N" e multiplicado por este numero. Os cristais do index do mundo tambem.
+-- >>> AJUSTE AQUI <<< mundo 1 a 7; maior = mais gols para completar o index
+Config.Dificuldade = { 1, 1.2, 1.6, 2, 3, 4, 5 }
+Config.DificuldadeDe = 12 -- lugar na Escada em que ela comeca (12 = primeiro Epico)
+function Config.umEm(campo: number, lugar: number): number
+	local vezes = if lugar >= Config.DificuldadeDe then Config.Dificuldade[campo] or 1 else 1
+	return math.floor(Config.Escada[lugar] * vezes + 0.5)
+end
 Config.Faixas = { { ate = 6, raridade = "Comum" }, { ate = 11, raridade = "Raro" }, { ate = 15, raridade = "Epico" }, { ate = 17, raridade = "Lendario" }, { ate = 19, raridade = "Mitico" }, { ate = 20, raridade = "Secreto" } }
 local porId: { [string]: Craque } = {}
 for _, c in Config.Craques do
@@ -72,7 +147,7 @@ end
 for campo, ids in Config.Campos do
 	for i, id in ids do
 		local c = porId[id]
-		c.campo, c.umEm = campo, Config.Escada[i]
+		c.campo, c.umEm = campo, Config.umEm(campo, i)
 		for _, f in Config.Faixas do
 			if i <= f.ate then
 				c.raridade = f.raridade
@@ -85,16 +160,21 @@ end
 -- EXCLUSIVOS: nunca saem em gol nem podem ser trocados; cada um e o premio de um index (modulo Index).
 -- >>> AJUSTE AQUI <<< campo = ilha dele; treino = vezes na forca do treino. O bonus de moedas sai desse numero.
 Config.Exclusivos = {
-	tostaozinho = { campo = 1, treino = 3 }, bebetorrao = { campo = 2, treino = 3.5 }, arshavinverno = { campo = 3, treino = 4.1 },
-	adrivulcao = { campo = 4, treino = 5 }, platinave = { campo = 5, treino = 6 }, bequenbauer = { campo = 6, treino = 7 },
-	riquelento = { campo = 6, treino = 5 }, batistouro = { campo = 6, treino = 5.5 }, cantonante = { campo = 6, treino = 6 },
-	vanbastao = { campo = 6, treino = 6.5 }, estefoguete = { campo = 6, treino = 7.2 },
-	neymar2011 = { campo = 6, treino = 8 }, eusebicudo = { campo = 6, treino = 8.5 },
-	peleco = { campo = 6, treino = 9 }, -- o mais forte: so sai no Impossivel
-} :: { [string]: { campo: number, treino: number } }
+	-- um por mundo: sempre uns 25% a 30% acima do Secreto daquele mundo
+	tostaozinho = { campo = 1, treino = 3.4 }, bebetorrao = { campo = 2, treino = 4 }, arshavinverno = { campo = 3, treino = 4.8 },
+	adrivulcao = { campo = 4, treino = 5.8 }, platinave = { campo = 5, treino = 7 }, bequenbauer = { campo = 6, treino = 8.5 },
+	riberyfruta = { campo = 7, treino = 10.5 },
+	-- colecoes que pedem os 7 mundos, da mais facil a mais dificil
+	riquelento = { campo = 6, treino = 9 }, batistouro = { campo = 6, treino = 9.5 }, cantonante = { campo = 6, treino = 11 },
+	vanbastao = { campo = 6, treino = 12 }, estefoguete = { campo = 6, treino = 13 },
+	neymar2011 = { campo = 6, treino = 15, misterio = true }, -- misterio = nome e rosto viram ??? para quem ainda nao tem
+	eusebicudo = { campo = 6, treino = 17 }, -- os 7 secretos
+	peleco = { campo = 6, treino = 20, misterio = true }, -- o mais forte: so sai no Impossivel
+} :: { [string]: { campo: number, treino: number, misterio: boolean? } }
 for id, e in Config.Exclusivos do
 	local c = porId[id]
 	c.campo, c.umEm, c.raridade, c.exclusivo = e.campo, math.huge, "Exclusivo", true
+	c.misterio = e.misterio
 	c.bonus = (e.treino - 1) ^ 2 -- o inverso de Config.treinoCraque com bonus 1 e curva 0.5
 end
 
@@ -105,9 +185,43 @@ do
 	c.campo, c.umEm, c.raridade, c.exclusivo = 3, math.huge, "Raro", true
 end
 
--- Quanto o craque em campo aumenta as moedas: 1 = +100%. Craques das areas de cima valem mais.
+-- APOSENTADOS: quem esta no Elenco e nao esta em Config.Campos. Nao sai em gol, nao conta no index nem no album,
+-- mas quem ja tinha a carta continua com ela. Aqui fica o lugar antigo { campo, posicao } de quem ja foi do sorteio.
+Config.LugarAntigo = {
+	ueverton = { 1, 4 }, pedrocas = { 1, 5 }, arrascaeita = { 1, 9 }, cassiao = { 1, 10 }, gabigolaco = { 3, 9 }, seniorceni = { 4, 3 }, gaviaoreal = { 4, 5 },
+	luizligeiro = { 7, 3 }, danilock = { 7, 5 }, fredbroca = { 7, 7 }, oscarpremio = { 7, 9 }, gansopasse = { 7, 10 }, diegofitas = { 7, 11 },
+	patofeliz = { 7, 13 }, dungamorra = { 7, 17 }, faltinho = { 7, 18 }, carecanhao = { 7, 19 },
+} :: { [string]: { number } }
+for _, c in Config.Craques do
+	if not c.campo then
+		local lugar = Config.LugarAntigo[c.id]
+		c.aposentado = true
+		c.campo = if lugar then lugar[1] else #Config.Campos
+		for _, f in Config.Faixas do
+			if (lugar and lugar[2] <= f.ate) or (not lugar and f.raridade == c.raridade) then
+				c.raridade, c.umEm = f.raridade, Config.umEm(c.campo, if lugar then lugar[2] else f.ate)
+				break
+			end
+		end
+	end
+end
+
+-- Base do bonus de treino (treinoCraque). As moedas NAO usam este numero: veja moedasCraque.
 function Config.bonusCraque(c: Craque): number
 	return c.bonus or Config.Raridades[c.raridade].bonus * 1.6 ^ (c.campo - 1)
+end
+
+-- MOEDAS do craque em campo: separadas do treino. O premio do gol ja cresce por mundo, entao aqui o mundo pesa pouco.
+-- >>> AJUSTE AQUI <<< 1 = +100%. mundo = vezes a cada mundo; exclusivo = quanto do treino acima de x1 vira moeda (x20 = +950%)
+Config.MoedasCraque = { Comum = 0.04, Raro = 0.1, Epico = 0.2, Lendario = 0.35, Mitico = 0.6, Secreto = 1, mundo = 1.15, exclusivo = 0.5 }
+function Config.moedasCraque(c: Craque): number
+	local m = Config.MoedasCraque
+	if c.id == Config.CraqueGrupo then
+		return m.Raro * m.mundo ^ 2 -- vale um Raro da ilha 3
+	elseif c.exclusivo then
+		return (Config.treinoCraque(c) - 1) * m.exclusivo
+	end
+	return m[c.raridade] * m.mundo ^ (c.campo - 1)
 end
 
 -- Quanto o craque em campo (o capitao) multiplica a forca ganha no treino. Quem da mais moedas tambem treina melhor.
@@ -126,8 +240,8 @@ end
 --   forca efetiva = forca do jogador (atributo Poder, treinada na cadeira extensora) x barra de chute x bonus de sorte
 -- >>> AJUSTE AQUI O BALANCEAMENTO <<<
 Config.ForcaInicial = 10 -- forca de quem acabou de entrar no jogo
--- resistencia da rede de cada area (1 a 6). Maior = precisa treinar mais para furar.
-Config.ResistenciaRede = { 500, 2500, 12000, 60000, 300000, 1500000 }
+-- resistencia da rede de cada area (1 a 12). Maior = precisa treinar mais para furar.
+Config.ResistenciaRede = { 500, 2500, 12000, 60000, 300000, 1500000, 8e6, 4.2e7, 2.2e8, 1.2e9, 6.5e9, 3.5e10 }
 -- o GANHO POR REPETICAO na cadeira extensora fica em ChuteDeAuraAreas.ConfigCadeiras, na tabela PESOS (campo "vezes")
 
 -- quanto da resistencia o chute precisa alcancar (1 = 100%)
@@ -270,16 +384,17 @@ end
 -- Chance final (0 a 1) de cada craque da area. Do mais raro ao mais facil, cada um leva sorte/N
 -- e os faceis dividem o que sobrar: com 10x de sorte, "1 em 100.000" vira 1 em 10.000.
 -- Ninguem some: com muita sorte, quem nao e Secreto fica com pelo menos PisoChance. Sem isso o index seria impossivel.
-Config.PisoChance = 0.01 -- >>> AJUSTE AQUI <<<
+-- >>> AJUSTE AQUI <<< mundo 1 a 7: menor = mais dificil completar o index com sorte alta
+Config.PisoChance = { 0.01, 0.009, 0.008, 0.007, 0.006, 0.005, 0.004 }
 function Config.chancesCampo(campo: number, sorte: number, soEpico: boolean?): { [string]: number }
 	local r, piso, sobra, total = {}, {}, 1, 0
-	for i, n in Config.Escada do
-		piso[i] = if i < #Config.Escada then math.min(Config.PisoChance, sorte / n) else 0
+	for i in Config.Escada do
+		piso[i] = if i < #Config.Escada then math.min(Config.PisoChance[campo], sorte / Config.umEm(campo, i)) else 0
 		sobra -= piso[i]
 	end
 	for i = #Config.Escada, 1, -1 do
 		local c = porId[Config.Campos[campo][i]]
-		local p = if i == 1 then sobra else math.min(math.max(sorte / Config.Escada[i] - piso[i], 0), sobra)
+		local p = if i == 1 then sobra else math.min(math.max(sorte / Config.umEm(campo, i) - piso[i], 0), sobra)
 		sobra -= p
 		p += piso[i]
 		if soEpico and Config.Raridades[c.raridade].ordem < 3 then
@@ -310,6 +425,10 @@ end
 function Config.tempoSilhueta(ordem: number): number
 	return ({ 2.7, 3.8, 4.6, 5.4, 7.2, 11.2 })[ordem] or 2.7
 end
+
+-- craques com cena propria e completa (modulo CenaGol): segundos, contados do gol, ate o premio aparecer nas telas.
+-- >>> AJUSTE AQUI <<< precisa ser maior que a cena inteira (28,1 s) mais a festa do gol e a montagem
+Config.CenaCompleta = { lamineanimal = 38 }
 
 function Config.craque(id: string): Craque?
 	return porId[id]
