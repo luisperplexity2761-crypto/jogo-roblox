@@ -28,11 +28,13 @@ local SOBR_BRAVA = "rbxassetid://108388878647870"
 
 -- Visual do Lamine baseado nas fotos (parodia cartoon em blocos; so nesta cena)
 local PELE_LAMINE = Color3.fromRGB(148, 96, 60)
+local PELE_MAO_304 = Color3.fromRGB(194, 144, 100) -- levemente mais clara nas maos 3-0-4 para leitura imediata em miniatura
+local CONTORNO_304 = Color3.fromRGB(20, 12, 10)
 local CABELO_ESCURO = Color3.fromRGB(28, 20, 16)
-local CABELO_MEDIO = Color3.fromRGB(46, 32, 22)
-local PONTA_LOIRA = Color3.fromRGB(228, 188, 102)
-local PONTA_MEL = Color3.fromRGB(204, 160, 76)
-local FAIXA_CLARA = Color3.fromRGB(235, 226, 200)
+local CABELO_MEDIO = Color3.fromRGB(48, 34, 22)
+local PONTA_LOIRA = Color3.fromRGB(244, 208, 114)
+local PONTA_MEL = Color3.fromRGB(224, 178, 82)
+local FAIXA_CLARA = Color3.fromRGB(238, 230, 206)
 local COR_SOBR = Color3.fromRGB(22, 16, 14)
 
 local function suave(T: number, a: number, b: number): number
@@ -230,17 +232,23 @@ local function criarLamine(pai: Instance, id: string, esc: number): any
 			local cor = if i % 3 == 0 then CABELO_MEDIO else CABELO_ESCURO
 			naCab(V(q[4], q[4] * 0.92, q[4]), CF(q[1], q[2], q[3]), cor, BOLA)
 		end
-		-- Pontas loiras / mechas douradas por cima dos cachos escuros e franjinha leve sobre a faixa
+		-- Pontas loiras bem visiveis DE FRENTE e no topo (como na foto 2: cachos claros cobrindo a testa sobre a faixa e toda a coroa)
 		local mechasLoiras = {
-			{ -0.36, 0.78, -0.36, 0.26 }, { -0.06, 0.86, -0.40, 0.28 }, { 0.26, 0.82, -0.36, 0.26 }, { 0.48, 0.72, -0.24, 0.24 },
-			{ -0.54, 0.70, -0.10, 0.24 }, { -0.22, 0.94, -0.08, 0.28 }, { 0.10, 0.96, -0.02, 0.30 }, { 0.38, 0.88, 0.06, 0.26 },
-			{ -0.42, 0.74, 0.32, 0.25 }, { 0.02, 0.86, 0.36, 0.27 }, { 0.36, 0.76, 0.32, 0.25 },
-			-- 3 mechinhas caindo levemente sobre a faixa (como na foto 2)
-			{ -0.24, 0.42, -0.60, 0.18 }, { 0.02, 0.40, -0.62, 0.20 }, { 0.26, 0.44, -0.59, 0.17 },
+			-- Fileira frontal bem visivel de frente (logo acima e caindo sobre a faixa!)
+			{ -0.52, 0.56, -0.54, 0.25 }, { -0.34, 0.50, -0.63, 0.24 }, { -0.14, 0.48, -0.66, 0.26 }, { 0.08, 0.46, -0.67, 0.26 },
+			{ 0.30, 0.50, -0.63, 0.24 }, { 0.50, 0.56, -0.54, 0.25 },
+			-- Segunda fileira frontal alta (destaca forte de frente em close e plano medio)
+			{ -0.46, 0.76, -0.46, 0.30 }, { -0.22, 0.84, -0.50, 0.32 }, { 0.02, 0.86, -0.50, 0.33 }, { 0.26, 0.82, -0.48, 0.31 }, { 0.48, 0.74, -0.42, 0.28 },
+			-- Topo / coroa loira volumosa
+			{ -0.58, 0.68, -0.18, 0.28 }, { -0.36, 0.94, -0.24, 0.32 }, { -0.10, 0.98, -0.20, 0.34 }, { 0.16, 0.98, -0.18, 0.34 },
+			{ 0.40, 0.92, -0.20, 0.30 }, { 0.58, 0.68, -0.14, 0.28 },
+			{ -0.44, 0.88, 0.12, 0.30 }, { -0.16, 0.98, 0.10, 0.33 }, { 0.14, 0.98, 0.12, 0.33 }, { 0.42, 0.88, 0.14, 0.30 },
+			-- Lados e tras
+			{ -0.56, 0.66, 0.24, 0.26 }, { -0.28, 0.84, 0.38, 0.28 }, { 0.02, 0.88, 0.40, 0.30 }, { 0.32, 0.82, 0.38, 0.28 }, { 0.56, 0.66, 0.24, 0.26 },
 		}
 		for i, q in mechasLoiras do
-			local cor = if i % 2 == 0 then PONTA_LOIRA else PONTA_MEL
-			naCab(V(q[4], q[4] * 0.82, q[4] * 0.95), CF(q[1], q[2], q[3]), cor, BOLA)
+			local cor = if i % 3 == 0 then PONTA_MEL else PONTA_LOIRA
+			naCab(V(q[4], q[4] * 0.86, q[4] * 0.96), CF(q[1], q[2], q[3]), cor, BOLA)
 		end
 	end
 	base:Destroy()
@@ -311,25 +319,30 @@ local function setExpressao(e: any, rosto: string, brava: boolean?)
 	end
 end
 
--- Corrida natural do Lamine (passada casada com a distancia, bracos opostos as pernas, tronco inclinado)
+-- Corrida natural do Lamine (inclinacao 21 graus do corpo todo, fase no ar real, bracos atrasados 0,04s, assimetria L/R!)
 local function poseCorrer(fase: number, bracosAbertos: number, inclinaZ: number): any
 	local s, c = sin(fase), cos(fase)
-	local function perna(a: number, b: number): (number, number)
-		return 14 + 48 * a, -(18 + 80 * math.max(0, cos(math.atan2(a, b) + 0.35)) ^ 1.4)
+	local sa = sin(fase - 0.42) -- bracos defasados das pernas (zero stick-frames!)
+	local function perna(a: number, b: number, assim: number): (number, number)
+		return 12 + 46 * a * assim, -(16 + 104 * math.max(0, cos(math.atan2(a, b) + 0.35)) ^ 1.35)
 	end
-	local hd, jd = perna(s, c)
-	local he, je = perna(-s, -c)
+	local hd, jd = perna(s, c, 1.06)
+	local he, je = perna(-s, -c, 0.96)
+	local ar = math.max(0, sin(2 * fase - 0.55)) ^ 1.25 -- 0 no apoio/absorcao, pico +0.34 no voo!
 	local ab = clamp(bracosAbertos, 0, 1)
-	local rSh = V(-48 * s, 0, 14):Lerp(V(16, 0, 86), ab)
-	local lSh = V(48 * s, 0, -14):Lerp(V(16, 0, -86), ab)
-	local rEl = V(76 - 14 * s, 0, 0):Lerp(V(18, 0, 0), ab)
-	local lEl = V(76 + 14 * s, 0, 0):Lerp(V(18, 0, 0), ab)
+	local rSh = V(16 - 62 * sa, 0, 12):Lerp(V(18, 0, 86), ab)
+	local lSh = V(16 + 56 * sa, 0, -12):Lerp(V(18, 0, -86), ab)
+	local rEl = V(92 - 16 * sa, 0, 0):Lerp(V(16, 0, 0), ab)
+	local lEl = V(88 + 16 * sa, 0, 0):Lerp(V(16, 0, 0), ab)
+	local giroP = 10 * s * (if s >= 0 then 0.90 else 1.0)
 	return {
-		Root = V(-8, 8 * s, inclinaZ), Waist = V(-14 + 22 * ab, -16 * s * (1 - ab * 0.6), inclinaZ * 0.4), Neck = V(12, 6 * s, -inclinaZ * 0.3),
-		RightHip = V(hd, 0, 4), RightKnee = V(jd, 0, 0),
-		LeftHip = V(he, 0, -4), LeftKnee = V(je, 0, 0),
+		Root = V(-17 * (1 - ab * 0.35), giroP, inclinaZ + 3 * c),
+		Waist = V(-4 + 18 * ab, -16 * s * (1 - ab * 0.55), inclinaZ * 0.4),
+		Neck = V(15 - 6 * ab, 7 * s, -inclinaZ * 0.3),
+		RightHip = V(hd, 0, 3), RightKnee = V(jd, 0, 0),
+		LeftHip = V(he, 0, -3), LeftKnee = V(je, 0, 0),
 		RightShoulder = rSh, LeftShoulder = lSh, RightElbow = rEl, LeftElbow = lEl,
-		pula = V(0, 0.32 * s * s, 0),
+		pula = V(0, 0.34 * ar, 0),
 	}
 end
 
@@ -347,64 +360,80 @@ local function misturarPose(a: any, b: any, w: number): any
 	return o
 end
 
--- Cria 3 marcadores inventados com uniforme neutro e rosto generico usando o Boneco do jogo
-local function criarMarcadores(pai: Instance, esc: number): { any }
-	local specs = {
-		{ id = "Marcador1", numero = "4", visual = { p = 2, c = "maquina", cc = "castanho", r = "serio", s = "normal", u = { Color3.fromRGB(36, 46, 68), Color3.fromRGB(230, 236, 245), Color3.fromRGB(26, 32, 48), Color3.fromRGB(230, 236, 245) } } },
-		{ id = "Marcador2", numero = "5", visual = { p = 4, c = "curto", cc = "preto", r = "serio", s = "grossa", u = { Color3.fromRGB(36, 46, 68), Color3.fromRGB(230, 236, 245), Color3.fromRGB(26, 32, 48), Color3.fromRGB(230, 236, 245) } } },
-		{ id = "Marcador3", numero = "2", visual = { p = 1, c = "maquina", cc = "claro", r = "leve", s = "normal", u = { Color3.fromRGB(36, 46, 68), Color3.fromRGB(230, 236, 245), Color3.fromRGB(26, 32, 48), Color3.fromRGB(230, 236, 245) } } },
+-- Cria elenco de partida real no CampoSecreto: 3 marcadores (branco/azul-marinho) + goleiro #1 (verde-limao, escala real 24.4x8.1) + 4 jogadores ao fundo (2 colegas vermelho/azul, 2 adversarios)
+local function criarElencoCampo(pai: Instance, esc: number): (any, any, { any })
+	local KIT_ADV = { Color3.fromRGB(238, 242, 248), Color3.fromRGB(26, 42, 82), Color3.fromRGB(26, 42, 82), Color3.fromRGB(238, 242, 248) }
+	local KIT_COL = { Color3.fromRGB(184, 30, 46), Color3.fromRGB(240, 198, 62), Color3.fromRGB(22, 46, 128), Color3.fromRGB(22, 46, 128) }
+	local KIT_GOL = { Color3.fromRGB(122, 232, 64), Color3.fromRGB(22, 24, 30), Color3.fromRGB(22, 24, 30), Color3.fromRGB(122, 232, 64) }
+	local specsMarc = {
+		{ id = "Marcador1", numero = "4", visual = { p = 2, c = "maquina", cc = "castanho", r = "serio", s = "normal", u = KIT_ADV } },
+		{ id = "Marcador2", numero = "5", visual = { p = 4, c = "curto", cc = "preto", r = "serio", s = "grossa", u = KIT_ADV } },
+		{ id = "Marcador3", numero = "2", visual = { p = 1, c = "maquina", cc = "claro", r = "leve", s = "normal", u = KIT_ADV } },
 	}
-	local lista = {}
-	for i, sp in specs do
+	local marcadores = {}
+	for i, sp in specsMarc do
 		local m = Boneco.criar(sp, esc)
 		m.Name = sp.id
 		m.Parent = pai
 		Boneco.posar(m, LONGE, 1, 1)
-		lista[i] = { m = m }
+		marcadores[i] = { m = m }
 	end
-	return lista
+	-- Goleiro na escala real do gol 24.4 x 8.1!
+	local golM = Boneco.criar({ id = "GoleiroCampo2", numero = "1", visual = { p = 3, c = "curto", cc = "castanho", r = "serio", s = "grossa", u = KIT_GOL } }, esc)
+	golM.Name = "GoleiroCampo2"
+	golM.Parent = pai
+	Boneco.posar(golM, LONGE, 1, 1)
+	-- Colegas e adversarios ao fundo reagindo a jogada e ao gol
+	local specsFundo = {
+		{ id = "Colega9", numero = "9", colega = true, visual = { p = 2, c = "curto", cc = "preto", r = "leve", s = "normal", u = KIT_COL } },
+		{ id = "Colega8", numero = "8", colega = true, visual = { p = 1, c = "maquina", cc = "castanho", r = "leve", s = "normal", u = KIT_COL } },
+		{ id = "Adv6", numero = "6", colega = false, visual = { p = 3, c = "maquina", cc = "preto", r = "serio", s = "normal", u = KIT_ADV } },
+		{ id = "Adv3", numero = "3", colega = false, visual = { p = 4, c = "curto", cc = "castanho", r = "serio", s = "grossa", u = KIT_ADV } },
+	}
+	local fundo = {}
+	for i, sp in specsFundo do
+		local m = Boneco.criar(sp, esc)
+		m.Name = sp.id
+		m.Parent = pai
+		Boneco.posar(m, LONGE, 1, 1)
+		fundo[i] = { m = m, colega = sp.colega }
+	end
+	return marcadores, { m = golM }, fundo
 end
 
--- Cria pecas do gesto 3-0-4 (3 dedos na mao direita = esquerda da tela, anel 0 no meio, 4 dedos na mao esquerda = direita da tela) + dedo apontando
+-- Cria pecas GRANDES (2x maiores que v3) e contornadas individualmente do gesto 3-0-4 para leitura imediata em 16:9 e 9:16 (ate em 300px!)
 local function criarMaos304(pai: Instance, pele: Color3, esc: number): any
 	local modelo = Instance.new("Model")
 	modelo.Name = "Gesto304"
-	local hl = Instance.new("Highlight")
-	hl.FillTransparency = 1
-	hl.OutlineColor = Color3.fromRGB(26, 16, 12)
-	hl.OutlineTransparency = 0.12
-	hl.DepthMode = Enum.HighlightDepthMode.Occluded
-	hl.Adornee = modelo
-	hl.Parent = modelo
+	local function parContorno(nome: string, tam: Vector3, cor: Color3): { f: Part, b: Part }
+		local f = peca(modelo, tam, cor)
+		f.Name = nome
+		f.Transparency = 1
+		local b = peca(modelo, tam + V(0.06, 0.06, -0.04), CONTORNO_304)
+		b.Name = nome .. "_Borda"
+		b.Transparency = 1
+		return { f = f, b = b }
+	end
 
 	local dedos3, anel0, dedos4 = {}, {}, {}
 	for i = 1, 3 do
-		local p = peca(modelo, V(0.16, 0.62, 0.16) * esc, pele)
-		p.Name = "Dedo3_" .. i
-		p.Transparency = 1
-		dedos3[i] = p
+		dedos3[i] = parContorno("Dedo3_" .. i, V(0.18, 0.78, 0.16), PELE_MAO_304)
 	end
-	for i = 1, 8 do
-		local p = peca(modelo, V(0.12, 0.21, 0.14) * esc, pele)
-		p.Name = "Zero_" .. i
-		p.Transparency = 1
-		anel0[i] = p
+	for i = 1, 10 do
+		anel0[i] = parContorno("Zero_" .. i, V(0.13, 0.21, 0.15), PELE_MAO_304)
 	end
 	for i = 1, 4 do
-		local p = peca(modelo, V(0.15, 0.62, 0.15) * esc, pele)
-		p.Name = "Dedo4_" .. i
-		p.Transparency = 1
-		dedos4[i] = p
+		dedos4[i] = parContorno("Dedo4_" .. i, V(0.17, 0.78, 0.16), PELE_MAO_304)
 	end
-	local polegar4 = peca(modelo, V(0.16, 0.36, 0.16) * esc, pele)
-	polegar4.Name = "Polegar4"
-	polegar4.Transparency = 1
-	local dedoAponta = peca(modelo, V(0.18, 0.62, 0.18) * esc, pele)
+	local palma3 = parContorno("Palma3", V(0.84, 0.36, 0.18), PELE_MAO_304)
+	local palma4 = parContorno("Palma4", V(1.06, 0.36, 0.18), PELE_MAO_304)
+	local polegar4 = parContorno("Polegar4", V(0.16, 0.38, 0.16), PELE_MAO_304)
+	local dedoAponta = peca(modelo, V(0.20, 0.72, 0.20) * esc, pele)
 	dedoAponta.Name = "DedoAponta"
 	dedoAponta.Transparency = 1
 
 	modelo.Parent = pai
-	return { modelo = modelo, dedos3 = dedos3, anel0 = anel0, dedos4 = dedos4, polegar4 = polegar4, aponta = dedoAponta }
+	return { modelo = modelo, dedos3 = dedos3, anel0 = anel0, dedos4 = dedos4, palma3 = palma3, palma4 = palma4, polegar4 = polegar4, aponta = dedoAponta }
 end
 
 -- Poses fixas da apresentacao (pouso, silhueta, chute de esquerda, 304 no peito, aponta pra torcida como foto 3)
@@ -433,17 +462,17 @@ local POSE_CHUTE_BATE = {
 	RightShoulder = V(-36, 0, 68), RightElbow = V(22, 0, 0), LeftShoulder = V(26, 0, -64), LeftElbow = V(22, 0, 0),
 	RightHip = V(-8, 0, 8), RightKnee = V(-16, 0, 0), LeftHip = V(82, 0, 10), LeftKnee = V(-14, 0, 0),
 }
--- Gesto 304: maos juntas na frente do peito (Y ~ 3.11, dedos terminam em ~3.74 < queixo 4.01: rosto e boca 100% livres!)
+-- Gesto 304: maos afastadas para frente do peito (Y ~ 3.05, dedos terminam em 3.80 < queixo 3.97: rosto e boca 100% livres!)
 local POSE_304 = {
-	Root = V(0, 0, 0), Waist = V(4, 0, 0), Neck = V(6, 0, 0),
-	RightShoulder = V(18, 28, -22), RightElbow = V(82, 0, 0),
-	LeftShoulder = V(18, -28, 22), LeftElbow = V(82, 0, 0),
+	Root = V(0, 0, 0), Waist = V(4, 0, 0), Neck = V(8, 0, 0),
+	RightShoulder = V(32, 18, -10), RightElbow = V(62, 0, 0),
+	LeftShoulder = V(32, -18, 10), LeftElbow = V(62, 0, 0),
 	LeftHip = V(4, 0, -12), LeftKnee = V(-8, 0, 0), RightHip = V(4, 0, 12), RightKnee = V(-8, 0, 0),
 }
 -- Pose final viva (foto 3): sorrindo, braco esquerdo estendido apontando para a torcida/alto (cabe inteiro em 16:9 e 9:16!)
 local POSE_APONTA = {
-	Root = V(2, 22, 0), Waist = V(6, 12, 0), Neck = V(8, -18, 0),
-	LeftShoulder = V(116, -8, -14), LeftElbow = V(10, 0, 0),
+	Root = V(2, 20, 0), Waist = V(6, 10, 0), Neck = V(8, -16, 0),
+	LeftShoulder = V(118, -4, -5), LeftElbow = V(10, 0, 0),
 	RightShoulder = V(-8, 0, 14), RightElbow = V(18, 0, 0),
 	LeftHip = V(4, 0, -12), LeftKnee = V(-8, 0, 0), RightHip = V(-4, 0, 12), RightKnee = V(-8, 0, 0),
 }
@@ -451,14 +480,14 @@ local POSE_APONTA = {
 function Jogada.novo(opts: {
 	pasta: Instance, id: string, esc: number, area: number,
 	O: Vector3, GOL: Vector3, P: Vector3, B: Vector3, Y0: number,
-	marcos: any, goleiro: any, rede: any,
+	marcos: any, campo: any,
 	som: (string, number, number?, number?) -> (), cala: (string, number) -> (),
 	treme: (number, number) -> (), faisca: ParticleEmitter, poeira: ParticleEmitter, festa: { ParticleEmitter },
 })
 	local self: any = setmetatable({}, { __index = Jogada })
 	self.O, self.GOL, self.P, self.B, self.Y0 = opts.O, opts.GOL, opts.P, opts.B, opts.Y0
 	self.m = opts.marcos
-	self.goleiro, self.rede = opts.goleiro, opts.rede
+	self.campo = opts.campo
 	self.som, self.cala, self.treme = opts.som, opts.cala, opts.treme
 	self.faisca, self.poeira, self.festa = opts.faisca, opts.poeira, opts.festa
 	self.feitos = {}
@@ -473,7 +502,7 @@ function Jogada.novo(opts: {
 	contorno.Parent = opts.pasta
 	self.contorno = contorno
 
-	-- Bola da jogada (com rastro leve ciano/ouro nos dribles e no chute colocado)
+	-- Bola da jogada (rastro fino ciano/ouro nos dribles e no chute colocado rapido)
 	local bola = Modelos.bola(0.46, false, opts.area)
 	bola.Name = "BolaJogadaCena"
 	bola.Parent = opts.pasta
@@ -482,61 +511,79 @@ function Jogada.novo(opts: {
 	self.bola = bola
 	if bola.PrimaryPart then
 		local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-		a0.Position, a1.Position = V(0, 0.38, 0), V(0, -0.38, 0)
+		a0.Position, a1.Position = V(0, 0.24, 0), V(0, -0.24, 0)
 		a0.Parent, a1.Parent = bola.PrimaryPart, bola.PrimaryPart
 		local tr = Instance.new("Trail")
-		tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.FaceCamera, tr.Enabled = a0, a1, 0.28, true, false
+		tr.Attachment0, tr.Attachment1, tr.Lifetime, tr.FaceCamera, tr.Enabled = a0, a1, 0.20, true, false
 		tr.Color = ColorSequence.new(COR_CRAQUE, COR_OURO)
-		tr.Transparency = NumberSequence.new(0.25, 1)
-		tr.WidthScale = NumberSequence.new(0.68, 0)
-		tr.LightEmission, tr.LightInfluence, tr.Brightness = 1, 0, 2
+		tr.Transparency = NumberSequence.new(0.28, 1)
+		tr.WidthScale = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.72), NumberSequenceKeypoint.new(0.3, 0.25), NumberSequenceKeypoint.new(1, 0) })
+		tr.LightEmission, tr.LightInfluence, tr.Brightness = 1, 0, 1.8
 		tr.Parent = bola.PrimaryPart
 		self.fita = tr
 	end
 
-	-- 3 marcadores (Boneco) + maos 3-0-4 + controlador VFX
-	self.marcadores = criarMarcadores(opts.pasta, opts.esc)
+	-- 3 marcadores + goleiro real (gol 24.4x8.1) + 4 jogadores ao fundo + maos 3-0-4 grandes + VFX
+	self.marcadores, self.goleiro2, self.fundo = criarElencoCampo(opts.pasta, opts.esc)
 	self.maos = criarMaos304(opts.pasta, self.craque.pele, opts.esc)
 	self.vfx = CenaGolVFX.newController(opts.pasta)
 
-	-- Posicoes dos 3 marcadores relativas a GOL (todos em gramado livre, X em [-50, 50], Z entre P=+75 e chute=+18)
+	-- Posicoes relativas a G2 (gol real 24.4 x 8.1, P2 = G2 + (0,0,75), B2 = G2 + (104,0,14))
 	local G = opts.GOL
 	local Y = opts.Y0
-	self.posD1 = V(G.X + 1.6, Y, G.Z + 58)
-	self.posD2 = V(G.X - 4.6, Y, G.Z + 42)
-	self.posD3 = V(G.X + 4.0, Y, G.Z + 27.5)
-	self.alvoGol2 = V(G.X - 13.5, Y + 11.2, G.Z - 0.5)
-	self.posChute2 = V(G.X + 4.2, Y, G.Z + 18)
+	self.posD1 = V(G.X + 2.0, Y, G.Z + 58)
+	self.posD2 = V(G.X - 4.4, Y, G.Z + 42)
+	self.posD3 = V(G.X + 3.8, Y, G.Z + 28)
+	self.alvoGol2 = V(G.X - 9.2, Y + 6.4, G.Z - 0.3) -- angulo esquerdo do gol real 24.4 x 8.1!
+	self.posChute2 = V(G.X + 3.8, Y, G.Z + 18)
 
-	-- Caminho do Lamine (relativo a P / GOL / B): sem atravessar nenhum marcador (folga >= 2.8 studs)
 	local P, B = opts.P, opts.B
 	local m = self.m
 	local tLuz, tGol2, tBeira = m.luz, m.gol2, m.beirada
-	-- D1 (58): finta direita -> corte seco esquerda (X=-2.4)
-	-- D2 (42): aproxima em X=-4.6, da caneta no meio das pernas e contorna por fora em X=-1.2 (3.4 studs livre!)
-	-- D3 (28): puxa pra dentro com giro 360 em X=-0.5, Z=25 enquanto D3 desliza em carrinho pra fora
-	-- Chute colocado de canhota em t = tGol2 - 0.72 (19.88) em posChute2 (18 do gol), bola entra em gol2 (20.6)
-	self.tChute2 = tGol2 - 0.72
-	self.trilhaPos = {
+	-- Chute mais rapido (0,50 s de voo: 18.70 -> 19.20), seguido de tomada limpa do gol entrando (18.82..19.75),
+	-- e corrida ate B2 (104 studs) dividida em 2 tomadas com corte no meio da passada (tCorteCorrida = 20.55) em velocidade real (~25..30 studs/s)!
+	self.tChute2 = tGol2 - 0.50
+	self.tGolMostraFim = tGol2 + 0.55 -- 19.75 s (mostra bola no angulo + rede balancando + goleiro batido!)
+	self.tCorteCorrida = self.tGolMostraFim + 0.80 -- 20.55 s (corte no meio da corrida para chegar a B2 sem velocidade impossivel!)
+	self.trilhaAtaque = {
 		{ tLuz, P, true },
 		{ tLuz + 0.55, V(G.X + 2.8, Y, G.Z + 66) }, -- acelera abrindo na direita (finta D1)
-		{ tLuz + 1.15, V(G.X - 2.4, Y, G.Z + 56) }, -- drible 1: corte seco pra dentro passando D1!
-		{ tLuz + 1.80, V(G.X - 4.4, Y, G.Z + 46.5) }, -- encara D2 de frente
-		{ tLuz + 2.45, V(G.X - 1.1, Y, G.Z + 42) }, -- drible 2 (caneta): contorna D2 por fora (3.5 studs livre!)
-		{ tLuz + 3.15, V(G.X - 3.6, Y, G.Z + 35.5) }, -- recolhe a bola apos a caneta
-		{ tLuz + 3.80, V(G.X + 0.2, Y, G.Z + 30.5) }, -- puxa contra D3
-		{ tLuz + 4.45, V(G.X - 1.4, Y, G.Z + 24.5) }, -- drible 3: giro 360 com a bola colada!
-		{ tLuz + 5.10, V(G.X + 2.4, Y, G.Z + 20.5) }, -- prepara pe esquerdo
+		{ tLuz + 1.18, V(G.X - 2.4, Y, G.Z + 56) }, -- drible 1: corte seco pra dentro passando D1!
+		{ tLuz + 1.85, V(G.X - 4.2, Y, G.Z + 46.5) }, -- encara D2 de frente
+		{ tLuz + 2.50, V(G.X - 1.0, Y, G.Z + 42) }, -- drible 2 (caneta): contorna D2 por fora (3.4 studs livre!)
+		{ tLuz + 3.18, V(G.X - 3.6, Y, G.Z + 35.5) }, -- recolhe a bola apos a caneta
+		{ tLuz + 3.82, V(G.X + 0.2, Y, G.Z + 30.5) }, -- puxa contra D3
+		{ tLuz + 4.48, V(G.X - 1.4, Y, G.Z + 24.5) }, -- drible 3: giro 360 passando o carrinho horizontal do D3!
+		{ tLuz + 5.12, V(G.X + 2.2, Y, G.Z + 20.2) }, -- prepara canhota
 		{ self.tChute2, self.posChute2, true }, -- chute colocado de esquerda!
-		{ self.tChute2 + 0.45, V(G.X + 6.5, Y, G.Z + 16.5) }, -- embalo apos o chute
-		{ tGol2, V(G.X + 10.5, Y, G.Z + 17.5) }, -- ja saindo comemorando!
-		{ tBeira - 0.45, B + V(-4.5, 0, -1.2) }, -- chegando na beirada de bracos abertos
-		{ tBeira, B, true }, -- freia em B (GOL + (42, 0, 24))
-		{ m.fim + 30, B, true },
+		{ self.tGolMostraFim, V(G.X + 14.0, Y, G.Z + 22.0) }, -- embalo iniciando comemoracao
 	}
+	self.sprint1A = V(G.X + 14.0, Y, G.Z + 22.0)
+	self.sprint1B = V(G.X + 36.0, Y, G.Z + 20.0) -- 27.5 studs/s constantes!
+	self.sprint2A = V(G.X + 80.0, Y, G.Z + 16.0) -- corte no meio da passada (velocidade real ~26 studs/s + freada suave em B2!)
 	self.distAcum, self.posAntes, self.giroAtual = 0, P, 0
-	self.bolaAtiva, self.gol2Recebido, self.goleiroReset = false, false, false
+	self.bolaAtiva, self.gol2Recebido, self.cortouSprint = false, false, false
 	return self
+end
+
+function Jogada:posEm(T: number): Vector3
+	local m = self.m
+	if T < m.luz then
+		return self.P
+	elseif T < self.tGolMostraFim then
+		return curva(self.trilhaAtaque, T)
+	elseif T < self.tCorteCorrida then
+		local u = clamp((T - self.tGolMostraFim) / (self.tCorteCorrida - self.tGolMostraFim), 0, 1)
+		return self.sprint1A:Lerp(self.sprint1B, u)
+	elseif T < m.beirada then
+		-- Velocidade constante ~26 studs/s + desaceleracao suave nos ultimos 0,32s ao chegar em B2
+		local dur = m.beirada - self.tCorteCorrida
+		local u = clamp((T - self.tCorteCorrida) / dur, 0, 1)
+		local p = 1 - (1 - u) ^ 1.35
+		return self.sprint2A:Lerp(self.B, p)
+	else
+		return self.B
+	end
 end
 
 function Jogada:umaVez(chave: string): boolean
@@ -549,22 +596,8 @@ end
 
 function Jogada:atualizar(T: number, dt: number, cam: Camera)
 	local m = self.m
-	local tEsc, tBate, tLuz, tGol2, tBeira, tChute2 = m.escuro, m.bate, m.luz, m.gol2, m.beirada, self.tChute2
+	local tBate, tLuz, tGol2, tBeira, tChute2 = m.bate, m.luz, m.gol2, m.beirada, self.tChute2
 
-	-- Ao entrar no escuro: conserta a rede inteira e reseta o goleiro pro 2o gol!
-	if T >= tEsc and not self.goleiroReset then
-		self.goleiroReset = true
-		if self.rede then
-			self.rede:largar()
-			self.rede:consertar()
-			self.rede.ritmo = 1
-		end
-		if self.goleiro then
-			self.goleiro.salto = nil
-		end
-	end
-
-	-- Antes da queda em P
 	if T < tBate then
 		self.contorno.Enabled = false
 		self.vfx:update(T, dt)
@@ -577,33 +610,34 @@ function Jogada:atualizar(T: number, dt: number, cam: Camera)
 	self.contorno.OutlineTransparency = 1 - suave(T, tBate + 0.12, tBate + 0.55)
 
 	-- 2. POSICAO, DIRECAO E POSE DO LAMINE
-	local posL = if T < tLuz then self.P else curva(self.trilhaPos, T)
+	local posL = self:posEm(T)
+	if T >= self.tCorteCorrida and not self.cortouSprint then
+		self.cortouSprint = true
+		self.posAntes = posL -- evita salto na fase da passada no corte de corrida!
+	end
 	local passoDist = (posL - self.posAntes) * V(1, 0, 1)
 	local velMag = passoDist.Magnitude / math.max(dt, 1 / 240)
-	if velMag > 0.4 then
+	if velMag > 0.4 and velMag < 90 then
 		self.distAcum += passoDist.Magnitude
 	end
 	self.posAntes = posL
 
-	-- Orientacao suave: ataca -Z ate o chute, corre pra +X ate B, vira pra -X (camera no campo, arquibancada atras) em B!
+	-- Orientacao suave: ataca -Z ate o chute, corre +X ate B2, vira para -X (camera no campo, bandeirinha/arquibancada atras) em B2!
 	local giroAlvo = self.giroAtual
 	if T < tLuz then
 		giroAlvo = rad(-20) * (1 - suave(T, tBate + 0.8, tLuz))
 	elseif T >= tLuz + 3.85 and T < tLuz + 4.48 then
-		-- Drible 3: giro 360 completo com a bola colada!
 		local uG = suave(T, tLuz + 3.85, tLuz + 4.48)
 		giroAlvo = uG * 2 * pi
 	elseif T >= tBeira - 0.35 then
-		-- Em B (GOL + (42, 0, 24)): vira para -X (camera no campo, arquibancada +X atras dele!)
 		local kVira = suave(T, tBeira - 0.35, tBeira + 0.12)
-		local de = math.atan2(-1, -0.25) -- chegando em +X
+		local de = math.atan2(-1, 0.10) -- correndo em +X
 		local para = pi / 2 -- olhando -X (local -Z -> world -X!)
 		giroAlvo = de + (para - de) * kVira
-	elseif velMag > 1.2 then
+	elseif velMag > 1.2 and velMag < 90 then
 		local dir = passoDist.Unit
 		giroAlvo = math.atan2(-dir.X, -dir.Z)
 	end
-	-- Interpola angulo pelo caminho mais curto (exceto no giro 360 intencional)
 	if T >= tLuz + 3.85 and T < tLuz + 4.48 then
 		self.giroAtual = giroAlvo
 	else
@@ -612,54 +646,55 @@ function Jogada:atualizar(T: number, dt: number, cam: Camera)
 	end
 	local baseCF = CF(posL) * ANG(0, self.giroAtual, 0)
 
-	-- Escolhe pose pela fase
+	-- Escolhe pose pela fase (com atraso de chegada entre tronco, cabeca e bracos!)
 	local po: any
-	local t304Ini, t304Fim = tBeira + 0.18, tBeira + 2.30 -- > 2.0 s legivel!
+	local t304Ini, t304Fim = tBeira + 0.18, tBeira + 2.50 -- 2,32 s de 3-0-4 bem legivel!
 	if T < tLuz then
-		-- Pouso de heroi em P -> levanta cabeca e prepara arranque
 		local kErgue = suave(T, tBate + 0.55, tLuz - 0.25)
 		local kPronto = suave(T, tLuz - 0.28, tLuz)
 		po = misturarPose(misturarPose(POSE_POUSO, POSE_ERGUE, kErgue), POSE_PRONTO, kPronto)
 		setExpressao(self.craque, "serio", true)
-	elseif T < tChute2 - 0.28 then
-		-- Corrida real + inclinacao lateral nos cortes dos 3 dribles
+	elseif T < tChute2 - 0.26 then
 		local inclina = 0
-		if T > tLuz + 0.65 and T < tLuz + 1.35 then
-			inclina = 16 * sin((T - (tLuz + 0.65)) / 0.70 * pi)
-		elseif T > tLuz + 2.00 and T < tLuz + 2.80 then
-			inclina = -14 * sin((T - (tLuz + 2.00)) / 0.80 * pi)
+		if T > tLuz + 0.65 and T < tLuz + 1.38 then
+			inclina = 16 * sin((T - (tLuz + 0.65)) / 0.73 * pi)
+		elseif T > tLuz + 2.00 and T < tLuz + 2.82 then
+			inclina = -14 * sin((T - (tLuz + 2.00)) / 0.82 * pi)
 		elseif T > tLuz + 3.85 and T < tLuz + 4.48 then
 			inclina = 18 * sin((T - (tLuz + 3.85)) / 0.63 * pi)
 		end
-		po = poseCorrer(self.distAcum / 2.55 * pi, 0, inclina)
+		po = poseCorrer(self.distAcum / 2.75 * pi, 0, inclina)
 		setExpressao(self.craque, "serio", true)
-	elseif T < tChute2 + 0.40 then
-		-- Chute colocado de pe esquerdo!
-		local kArma = suave(T, tChute2 - 0.28, tChute2 - 0.04)
+	elseif T < tChute2 + 0.36 then
+		local kArma = suave(T, tChute2 - 0.26, tChute2 - 0.04)
 		local kBate = suave(T, tChute2 - 0.04, tChute2 + 0.08)
-		local kSai = suave(T, tChute2 + 0.16, tChute2 + 0.40)
-		local pCorr = poseCorrer(self.distAcum / 2.55 * pi, 0, 0)
+		local kSai = suave(T, tChute2 + 0.14, tChute2 + 0.36)
+		local pCorr = poseCorrer(self.distAcum / 2.75 * pi, 0, 0)
 		local pChute = misturarPose(POSE_CHUTE_ARMA, POSE_CHUTE_BATE, kBate)
-		po = misturarPose(misturarPose(pCorr, pChute, kArma), poseCorrer(self.distAcum / 2.55 * pi, 0.7, 0), kSai)
+		po = misturarPose(misturarPose(pCorr, pChute, kArma), poseCorrer(self.distAcum / 2.75 * pi, 0.75, 0), kSai)
 		setExpressao(self.craque, "serio", true)
 	elseif T < tBeira then
-		-- Corrida de bracos abertos comemorando ate a beirada B + freada suave!
-		local ab = suave(T, tChute2 + 0.25, tGol2 + 0.2)
+		local ab = suave(T, tChute2 + 0.22, tGol2 + 0.15)
 		local freia = suave(T, tBeira - 0.35, tBeira)
-		po = misturarPose(poseCorrer(self.distAcum / 2.55 * pi, ab, 0), POSE_304, freia * 0.55)
+		po = misturarPose(poseCorrer(self.distAcum / 2.75 * pi, ab, 0), POSE_304, freia * 0.55)
 		setExpressao(self.craque, "feliz", false)
 	elseif T < t304Fim then
-		-- Gesto 3-0-4 no peito (maos baixas, rosto e boca 100% livres!)
-		local k304 = suave(T, tBeira, t304Ini)
-		po = misturarPose(poseCorrer(self.distAcum / 2.55 * pi, 0.3, 0), POSE_304, k304)
+		local kTronco = suave(T, tBeira, t304Ini)
+		local kBracos = suave(T, tBeira + 0.05, t304Ini + 0.08) -- bracos assentam 3 quadros depois do tronco!
+		po = misturarPose(poseCorrer(self.distAcum / 2.75 * pi, 0.3, 0), POSE_304, kTronco)
+		for _, j in { "LeftShoulder", "RightShoulder", "LeftElbow", "RightElbow" } do
+			po[j] = (po[j] or ZERO):Lerp(POSE_304[j], kBracos)
+		end
 		local resp = sin((T - tBeira) * 2.6)
 		po.Waist += V(1.2 * resp, 0, 0)
 		po.Neck += V(-0.6 * resp, 2 * sin((T - tBeira) * 1.4), 0)
-		setExpressao(self.craque, if T < t304Ini + 0.6 then "canto" else "dentes", false)
+		setExpressao(self.craque, if T < t304Ini + 0.55 then "canto" else "dentes", false)
 	else
-		-- Pose final viva (foto 3): respira, sorri, aponta para a torcida, olha vivo!
-		local kFim = suave(T, t304Fim, t304Fim + 0.36)
-		po = misturarPose(POSE_304, POSE_APONTA, kFim)
+		local kTronco = suave(T, t304Fim, t304Fim + 0.30)
+		local kBraco = suave(T, t304Fim + 0.06, t304Fim + 0.38) -- braco apontando chega depois do giro do tronco!
+		po = misturarPose(POSE_304, POSE_APONTA, kTronco)
+		po.LeftShoulder = POSE_304.LeftShoulder:Lerp(POSE_APONTA.LeftShoulder, kBraco)
+		po.LeftElbow = POSE_304.LeftElbow:Lerp(POSE_APONTA.LeftElbow, kBraco)
 		local tf = T - t304Fim
 		local resp = sin(tf * 2.6)
 		local vivo = suave(T, t304Fim + 0.15, t304Fim + 0.55)
@@ -679,86 +714,157 @@ function Jogada:atualizar(T: number, dt: number, cam: Camera)
 	end
 	posarLamine(self.craque, baseCF, po, self.Y0)
 
-	-- 3. MARCADORES (visiveis a partir da luz ate o fim, cada um reagindo ao seu drible sem atravessar ninguem!)
-	self:atualizarMarcadores(T, posL)
+	-- 3. MARCADORES, GOLEIRO REAL E JOGADORES AO FUNDO
+	self:atualizarElenco(T, posL)
 
-	-- 4. BOLA DA JOGADA (no pe esquerdo nos dribles, caneta no D2, curva colocada no angulo em gol2!)
+	-- 4. BOLA DA JOGADA (no pe esquerdo nos dribles, caneta no D2, curva colocada rapida no angulo 24.4x8.1!)
 	self:atualizarBola(T, dt, baseCF, posL)
 
-	-- 5. GESTO 3-0-4 E DEDO APONTANDO (grandes, contornados, abaixo do queixo, sem nenhum brilho em cima!)
+	-- 5. GESTO 3-0-4 GRANDE E CONTORNADO + DEDO APONTANDO
 	self:atualizarMaos(T, baseCF, t304Ini, t304Fim)
 
-	-- 6. EVENTOS / EFEITOS / SONS (mix <= 0.85, zero "uf"/"boing", zero brilho em cima das maos)
+	-- 6. EVENTOS / EFEITOS / SONS
 	self:atualizarEventos(T, posL)
 	self.vfx:update(T, dt)
 end
 
-function Jogada:atualizarMarcadores(T: number, posL: Vector3)
-	local tLuz = self.m.luz
+function Jogada:atualizarElenco(T: number, _posL: Vector3)
+	local m = self.m
+	local tLuz, tChute2, tGol2 = m.luz, self.tChute2, m.gol2
 	if T < tLuz - 0.05 then
-		for _, d in self.marcadores do
-			Boneco.posar(d.m, LONGE, 1, 1)
-		end
+		for _, d in self.marcadores do Boneco.posar(d.m, LONGE, 1, 1) end
+		Boneco.posar(self.goleiro2.m, LONGE, 1, 1)
+		for _, f in self.fundo do Boneco.posar(f.m, LONGE, 1, 1) end
 		return
 	end
-	local Y = self.Y0
-	-- Marcador 1 (#4): cerca Lamine, da bote pra direita (+X) e escorrega/cai de lado ao levar o corte seco!
+	local Y, G = self.Y0, self.GOL
+
+	-- Marcador 1 (#4): postura de marcacao -> bote -> escorrega, cai e rola de lado olhando pra tras!
 	do
 		local tCorte = tLuz + 1.05
 		local kBote = suave(T, tLuz + 0.25, tCorte)
 		local kCai = suave(T, tCorte, tCorte + 0.55)
-		local x1 = self.posD1.X + 0.8 * kBote + 2.8 * kCai
-		local z1 = self.posD1.Z + 1.8 * kBote + 1.6 * kCai
-		local tombo = rad(78 * kCai)
-		local cf1 = CF(x1, Y + 0.4 * kCai, z1) * ANG(0, pi - rad(25 * kBote - 40 * kCai), 0) * ANG(tombo, 0, rad(22 * kCai))
+		local x1 = self.posD1.X + 0.8 * kBote + 3.0 * kCai
+		local z1 = self.posD1.Z + 1.8 * kBote + 2.0 * kCai
+		local cf1 = CF(x1, Y + 1.15 * kCai, z1) * ANG(0, pi - rad(22 * kBote - 38 * kCai), 0) * ANG(rad(72 * kCai), 0, rad(34 * kCai))
 		Boneco.mexer(self.marcadores[1].m, {
-			tronco = ANG(rad(-18 * kBote + 15 * kCai), rad(-20 * kCai), 0),
-			cabeca = ANG(rad(-10 * kCai), rad(-45 * kCai), 0), -- olha pra tras!
-			bracoE = ANG(rad(50 * kBote + 40 * kCai), 0, rad(-65 * kCai)),
-			bracoD = ANG(rad(35 * kBote + 55 * kCai), 0, rad(65 * kCai)),
-			pernaE = ANG(rad(42 * kBote - 25 * kCai), 0, rad(-18 * kCai)),
-			pernaD = ANG(rad(-36 * kBote + 45 * kCai), 0, rad(22 * kCai)),
+			tronco = ANG(rad(-18 * kBote - 12 * kCai), rad(-24 * kCai), 0),
+			cabeca = ANG(rad(-18 * kCai), rad(-48 * kCai), 0),
+			bracoE = ANG(rad(48 * kBote + 25 * kCai), 0, rad(-65 * kCai)),
+			bracoD = ANG(rad(30 * kBote - 40 * kCai), 0, rad(55 * kCai)),
+			pernaE = ANG(rad(38 * kBote - 12 * kCai), 0, rad(-14 * kCai)),
+			pernaD = ANG(rad(-34 * kBote - 45 * kCai), 0, rad(24 * kCai)),
 		})
 		Boneco.posar(self.marcadores[1].m, cf1, 1, 1)
 	end
-	-- Marcador 2 (#5): abre as pernas cercando, leva a CANETA, olha pro chao e gira cambaleando!
+
+	-- Marcador 2 (#5): pernas abertas marcando -> leva CANETA -> olha entre os pes e gira cambaleando!
 	do
-		local tCaneta = tLuz + 2.25
+		local tCaneta = tLuz + 2.28
 		local kJock = suave(T, tLuz + 1.2, tCaneta)
 		local kGira = suave(T, tCaneta + 0.08, tCaneta + 0.72)
 		local p2 = self.posD2 + V(-0.6 * kGira, 0, 1.2 * kGira)
 		local cf2 = CF(p2) * ANG(0, pi + rad(155 * kGira), 0) * ANG(rad(-14 * sin(kGira * pi)), 0, rad(-12 * sin(kGira * pi)))
 		Boneco.mexer(self.marcadores[2].m, {
 			tronco = ANG(rad(-16 * kJock + 10 * kGira), rad(24 * kGira), 0),
-			cabeca = ANG(rad(-34 * sin(kGira * pi)), rad(30 * kGira), 0), -- olha entre as pernas e depois pra tras!
+			cabeca = ANG(rad(-36 * sin(kGira * pi)), rad(32 * kGira), 0),
 			bracoE = ANG(rad(24 * kJock), 0, rad(-48 - 22 * kGira)),
 			bracoD = ANG(rad(24 * kJock), 0, rad(48 + 22 * kGira)),
-			pernaE = ANG(rad(10 * kJock), 0, rad(-26 * (1 - 0.3 * kGira))), -- pernas bem abertas pra bola passar limpa!
-			pernaD = ANG(rad(10 * kJock), 0, rad(26 * (1 - 0.3 * kGira))),
+			pernaE = ANG(rad(10 * kJock), 0, rad(-28 * (1 - 0.3 * kGira))),
+			pernaD = ANG(rad(10 * kJock), 0, rad(28 * (1 - 0.3 * kGira))),
 		})
 		Boneco.posar(self.marcadores[2].m, cf2, 1, 1)
 	end
-	-- Marcador 3 (#2): da carrinho seco pro vazio enquanto Lamine gira 360 por dentro!
+
+	-- Marcador 3 (#2): CARRINHO HORIZONTAL REAL (corpo deitado ao longo do gramado, perna esticada a frente, braco apoiando — NUNCA poste em pe!)
 	do
-		local tGiro = tLuz + 3.90
+		local tGiro = tLuz + 3.85
 		local kAvanca = suave(T, tLuz + 2.8, tGiro)
-		local kCarr = suave(T, tGiro, tGiro + 0.58)
-		local x3 = self.posD3.X - 0.5 * kAvanca - 1.0 * kCarr
-		local z3 = self.posD3.Z + 1.5 * kAvanca + 5.2 * kCarr
-		local cf3 = CF(x3, Y + 0.38 * kCarr, z3) * ANG(0, pi + rad(35 + 25 * kCarr), 0) * ANG(rad(-74 * kCarr), 0, rad(-16 * kCarr))
+		local kCarr = suave(T, tGiro, tGiro + 0.48)
+		local x3 = self.posD3.X - 0.5 * kAvanca - 1.2 * kCarr
+		local z3 = self.posD3.Z + 1.5 * kAvanca + 5.8 * kCarr
+		-- Pitch POSITIVO (+76 deg) deita o corpo de costas/lado com os PES deslizando a frente, acima do gramado (zero afundar!)
+		local cf3 = CF(x3, Y + 1.40 * kCarr, z3) * ANG(0, pi + rad(28 + 16 * kCarr), 0) * ANG(rad(76 * kCarr), 0, rad(-18 * kCarr))
 		Boneco.mexer(self.marcadores[3].m, {
-			tronco = ANG(rad(-14 * kAvanca + 12 * kCarr), rad(-25 * kCarr), 0),
-			cabeca = ANG(rad(22 * kCarr), rad(52 * kCarr), 0), -- levanta a cabeca olhando o Lamine escapar!
-			bracoE = ANG(rad(35 * kCarr), 0, rad(-55 * kCarr)),
-			bracoD = ANG(rad(-25 * kCarr), 0, rad(45 * kCarr)),
-			pernaE = ANG(rad(68 * kCarr), 0, rad(-10)),
-			pernaD = ANG(rad(-28 * kCarr), 0, rad(18 * kCarr)),
+			tronco = ANG(rad(-14 * kAvanca - 22 * kCarr), rad(22 * kCarr), 0), -- peito erguido olhando Lamine girar!
+			cabeca = ANG(rad(-24 * kCarr), rad(34 * kCarr), 0),
+			bracoE = ANG(rad(42 * kCarr), 0, rad(-58 * kCarr)), -- braco de cima equilibrando
+			bracoD = ANG(rad(-48 * kCarr), 0, rad(34 * kCarr)), -- braco de baixo apoiando no gramado!
+			pernaE = ANG(rad(-8 * kCarr), 0, rad(-10 * kCarr)), -- perna do carrinho bem ESTICADA rente ao gramado!
+			pernaD = ANG(rad(-68 * kCarr), 0, rad(26 * kCarr)), -- perna de baixo dobrada/recolhida
 		})
 		Boneco.posar(self.marcadores[3].m, cf3, 1, 1)
 	end
+
+	-- Goleiro #1 no gol real 24.4 x 8.1: espera vivo -> salta esticado para -X -> cai e rola batido!
+	do
+		local xBase = G.X + 2.4
+		local zGol = G.Z + 1.2
+		if T < tChute2 + 0.05 then
+			local sw = 1.1 * sin(T * 2.8)
+			Boneco.mexer(self.goleiro2.m, {
+				tronco = ANG(rad(-16), 0, 0),
+				cabeca = ANG(rad(14), 0, 0),
+				bracoE = ANG(rad(28), 0, rad(-34)),
+				bracoD = ANG(rad(28), 0, rad(34)),
+				pernaE = ANG(rad(18), 0, rad(-12)),
+				pernaD = ANG(rad(18), 0, rad(12)),
+			})
+			Boneco.posar(self.goleiro2.m, CF(xBase + sw, Y, zGol) * ANG(0, pi, 0), 1, 1)
+		else
+			local td = T - (tChute2 + 0.05)
+			local uVoo = clamp(td / 0.45, 0, 1)
+			local uCai = clamp((td - 0.45) / 0.42, 0, 1)
+			local xG = xBase - 6.8 * (1 - (1 - uVoo) ^ 2) - 1.6 * uCai -- estica ate X=-6.0, bola entra no angulo X=-9.2!
+			local yG = if td < 0.45 then Y + 3.0 * sin(uVoo * pi * 0.85) else Y + 0.55 + math.max(0, 1.35 * (1 - uCai ^ 2))
+			local rollG = rad(84 * clamp(td / 0.30, 0, 1))
+			Boneco.mexer(self.goleiro2.m, {
+				tronco = ANG(rad(8), 0, rad(-10 * uVoo)),
+				cabeca = ANG(rad(-12), rad(18), 0),
+				bracoE = ANG(rad(158 * clamp(td / 0.28, 0, 1)), 0, rad(-12)),
+				bracoD = ANG(rad(158 * clamp(td / 0.28, 0, 1)), 0, rad(12)),
+				pernaE = ANG(rad(-14 * uVoo), 0, rad(-12)),
+				pernaD = ANG(rad(20 * uVoo), 0, rad(16)),
+			})
+			Boneco.posar(self.goleiro2.m, CF(xG, yG, zGol) * ANG(0, pi, 0) * ANG(0, 0, rollG), 1, 1)
+		end
+	end
+
+	-- 4 jogadores ao fundo (colegas #9/#8 correndo e comemorando; adversarios #6/#3 reagindo derrotados)
+	local posF = {
+		V(G.X + 24, Y, G.Z + 44 - 14 * suave(T, tLuz, tGol2)), -- #9 colega na direita
+		V(G.X - 24, Y, G.Z + 38 - 10 * suave(T, tLuz, tGol2)), -- #8 colega na esquerda
+		V(G.X - 18, Y, G.Z + 52 - 12 * suave(T, tLuz, tGol2)), -- #6 adversario acompanhando
+		V(G.X + 20, Y, G.Z + 34 - 8 * suave(T, tLuz, tGol2)), -- #3 adversario na cobertura
+	}
+	local kCom = suave(T, tGol2, tGol2 + 0.35)
+	for i, f in self.fundo do
+		local fase = T * 9 + i * 1.7
+		local s = sin(fase) * (1 - kCom * 0.6)
+		if f.colega then
+			Boneco.mexer(f.m, {
+				tronco = ANG(rad(-14 * (1 - kCom) + 6 * kCom), 0, 0),
+				bracoE = ANG(rad(42 * s * (1 - kCom) + 150 * kCom), 0, rad(-22 * kCom)),
+				bracoD = ANG(rad(-42 * s * (1 - kCom) + 150 * kCom), 0, rad(22 * kCom)),
+				pernaE = ANG(rad(34 * s), 0, 0),
+				pernaD = ANG(rad(-34 * s), 0, 0),
+			})
+			Boneco.posar(f.m, CF(posF[i] + V(0, 0.35 * kCom * math.abs(sin(T * 7 + i)), 0)), 1, 1)
+		else
+			Boneco.mexer(f.m, {
+				tronco = ANG(rad(-14 - 18 * kCom), 0, 0),
+				cabeca = ANG(rad(-22 * kCom), 0, 0),
+				bracoE = ANG(rad(35 * s * (1 - kCom) + 25 * kCom), 0, rad(-18)),
+				bracoD = ANG(rad(-35 * s * (1 - kCom) + 25 * kCom), 0, rad(18)),
+				pernaE = ANG(rad(30 * s), 0, 0),
+				pernaD = ANG(rad(-30 * s), 0, 0),
+			})
+			Boneco.posar(f.m, CF(posF[i]) * ANG(0, pi, 0), 1, 1)
+		end
+	end
 end
 
-function Jogada:atualizarBola(T: number, dt: number, baseCF: CFrame, posL: Vector3)
+function Jogada:atualizarBola(T: number, _dt: number, baseCF: CFrame, _posL: Vector3)
 	local m = self.m
 	local tLuz, tChute2, tGol2 = m.luz, self.tChute2, m.gol2
 	if T < tLuz then
@@ -768,13 +874,12 @@ function Jogada:atualizarBola(T: number, dt: number, baseCF: CFrame, posL: Vecto
 	end
 	local Yb = self.Y0 + self.meia
 	if T < tChute2 then
-		-- Bola colada no pe esquerdo, com a caneta limpa pelo meio das pernas do D2 em tLuz+2.15..2.75!
 		local pPeE = (baseCF * CF(-0.42 * self.craque.esc, 0, -1.05 * self.craque.esc)).Position
 		local pBola = V(pPeE.X, Yb, pPeE.Z)
 		if T > tLuz + 2.05 and T < tLuz + 3.05 then
-			local wCan = sin(clamp((T - (tLuz + 2.05)) / 1.0, 0, 1) * pi)
 			local uCan = clamp((T - (tLuz + 2.05)) / 1.0, 0, 1)
-			local pCan = V(self.posD2.X, Yb, self.posD2.Z + 4.8 - 10.2 * uCan) -- passa retinha sob a virilha do D2!
+			local wCan = sin(uCan * pi)
+			local pCan = V(self.posD2.X, Yb, self.posD2.Z + 4.8 - 10.2 * uCan)
 			pBola = pBola:Lerp(pCan, clamp(wCan * 1.45, 0, 1))
 		end
 		local rel = pBola - self.P
@@ -784,96 +889,96 @@ function Jogada:atualizarBola(T: number, dt: number, baseCF: CFrame, posL: Vecto
 			if self.fita then self.fita:Clear() end
 		end
 		if self.fita then self.fita.Enabled = T > tLuz + 0.08 end
-		-- Mantem o goleiro vivo de prontidao esperando o chute
-		if self.goleiro then
-			self.goleiro:atualizar(dt, 3.2 + 1.2 * sin(T * 2.5), false)
-		end
 	elseif T < tGol2 then
-		-- Chute colocado de pe esquerdo: curva por fora (+X) e entra no angulo esquerdo (-13.5, 11.2)!
+		-- Chute colocado rapido de canhota (0,50 s): curva limpa para o angulo esquerdo do gol real 24.4 x 8.1!
 		local u = clamp((T - tChute2) / (tGol2 - tChute2), 0, 1)
 		local p0 = V(self.posChute2.X - 0.5, Yb, self.posChute2.Z - 0.8)
-		local p1 = V(self.GOL.X + 4.0, self.Y0 + 8.5, self.GOL.Z + 8.5) -- ponto de curva pra efeito de canhota!
+		local p1 = V(self.GOL.X + 2.5, self.Y0 + 5.6, self.GOL.Z + 8.5)
 		local p2 = self.alvoGol2
 		local um = 1 - u
 		local pBola = p0 * (um * um) + p1 * (2 * um * u) + p2 * (u * u)
-		self.bola:PivotTo(CF(pBola) * ANG(-u * 26, -u * 14, u * 6))
+		self.bola:PivotTo(CF(pBola) * ANG(-u * 30, -u * 16, u * 6))
 		if self.fita then self.fita.Enabled = true end
-		-- Goleiro pula de verdade (sem congelar!), perde pro angulo e cai no chao
-		if self.goleiro then
-			local falta = tGol2 - T
-			if falta > 0.02 and falta < 0.62 then
-				self.goleiro:mirar(falta, self.alvoGol2, 3.5, false)
-			end
-			self.goleiro:atualizar(dt, 3.5, false)
-		end
 	else
-		-- Gol! A rede inteira recebe e so balanca (furo = 0)
+		-- Gol! Aciona campo:rede(...) para balancar a rede do gol 24.4 x 8.1 e deixa a bola cair no fundo da rede!
 		if not self.gol2Recebido then
 			self.gol2Recebido = true
 			if self.fita then self.fita.Enabled = false end
-			if self.rede then
-				self.rede:receber(self.bola, self.alvoGol2, V(-22, 4, -56), COR_CRAQUE, 0)
+			if self.campo and self.campo.rede then
+				pcall(self.campo.rede, self.campo, self.alvoGol2, 1.0)
 			end
 		end
-		if self.goleiro then
-			self.goleiro:atualizar(dt, 3.5, false)
-		end
+		local tg = T - tGol2
+		local yCai = math.max(self.Y0 + self.meia, self.alvoGol2.Y - 22 * tg * tg)
+		local zFundo = math.max(self.GOL.Z - 4.8, self.alvoGol2.Z - 14 * math.min(tg, 0.35))
+		self.bola:PivotTo(CF(self.alvoGol2.X - 0.8 * math.min(tg, 0.4), yCai, zFundo) * ANG(-tg * 10, 0, 0))
 	end
 end
 
 function Jogada:atualizarMaos(T: number, baseCF: CFrame, t304Ini: number, t304Fim: number)
 	local maos, esc = self.maos, self.craque.esc
 	local em304 = T >= t304Ini - 0.08 and T < t304Fim
+	local function porPar(par: { f: Part, b: Part }, cf: CFrame, vis: boolean)
+		if vis then
+			par.f.Transparency, par.b.Transparency = 0, 0
+			par.f.CFrame = cf
+			par.b.CFrame = cf * CF(0, 0, 0.05)
+		else
+			par.f.Transparency, par.b.Transparency = 1, 1
+			par.f.CFrame, par.b.CFrame = LONGE, LONGE
+		end
+	end
 	if em304 then
 		local k = CenaGolVFX.outBack(clamp((T - (t304Ini - 0.08)) / 0.22, 0, 1))
-		-- Centro das maos no plano vertical do peito (local -Z = frente, local +X = esquerda de quem assiste!)
-		-- Assim quem assiste le da ESQUERDA para a DIREITA: 3  0  4! Tudo abaixo do queixo (Y max ~ 3.77 < 4.08)!
 		local rotPeito = baseCF.Rotation
 		local pDir = self.craque.maoD.Position
 		local pEsq = self.craque.maoE.Position
 		local centro = (pDir + pEsq) * 0.5
-		local frente = baseCF.LookVector -- -Z local = frente do Lamine (direcao da camera!)
-		local baseH = CF(centro + frente * (0.08 * esc)) * rotPeito
+		local frente = baseCF.LookVector -- -Z local = frente do Lamine (em direcao a camera!)
+		-- Maos afastadas para frente do peito, dedos grandes e contornados abaixo do queixo (cabem 100% em 16:9 e 9:16!)
+		local baseH = CF(centro + frente * 0.42 + V(0, 0.02, 0)) * rotPeito
 
-		-- "3" na mao direita do Lamine (ESQUERDA de quem assiste: +X local), preso direto sobre maoD
+		-- "3" na mao direita do Lamine (ESQUERDA de quem assiste: +X local)
+		porPar(maos.palma3, baseH * CF(0.92, -0.18, 0.02), true)
 		for i = 1, 3 do
-			local offX = (0.58 + (i - 1) * 0.22) * esc
-			local ang = rad((i - 2) * 9)
-			maos.dedos3[i].Transparency = 0
-			maos.dedos3[i].CFrame = baseH * CF(offX, 0.25 * esc * k, 0) * ANG(0, 0, -ang)
+			local offX = 0.62 + (i - 1) * 0.30
+			local ang = rad((i - 2) * 10)
+			porPar(maos.dedos3[i], baseH * CF(offX, 0.34 * k, 0) * ANG(0, 0, -ang), true)
 		end
-		-- "0" no meio (anel circular de indicador + polegar, centro aberto pra ver a camisa!)
-		local r0 = 0.23 * esc * k
-		for i = 1, 8 do
-			local a = (i - 1) / 8 * 2 * pi
-			maos.anel0[i].Transparency = 0
-			maos.anel0[i].CFrame = baseH * CF(0.12 * esc + cos(a) * r0, 0.22 * esc + sin(a) * r0, -0.02 * esc) * ANG(0, 0, a)
+		-- "0" grande e bem vazado no centro (anel aberto com borda escura!)
+		local r0 = 0.28 * k
+		for i = 1, 10 do
+			local a = (i - 1) / 10 * 2 * pi
+			porPar(maos.anel0[i], baseH * CF(0.04 + cos(a) * r0, 0.28 + sin(a) * r0, -0.02) * ANG(0, 0, a), true)
 		end
-		-- "4" na mao esquerda do Lamine (DIREITA de quem assiste: -X local), preso direto sobre maoE
+		-- "4" na mao esquerda do Lamine (DIREITA de quem assiste: -X local)
+		porPar(maos.palma4, baseH * CF(-0.88, -0.18, 0.02), true)
 		for i = 1, 4 do
-			local offX = (-0.42 - (i - 1) * 0.21) * esc
+			local offX = -0.46 - (i - 1) * 0.28
 			local ang = rad((i - 2.5) * 8)
-			maos.dedos4[i].Transparency = 0
-			maos.dedos4[i].CFrame = baseH * CF(offX, 0.25 * esc * k, 0) * ANG(0, 0, -ang)
+			porPar(maos.dedos4[i], baseH * CF(offX, 0.34 * k, 0) * ANG(0, 0, -ang), true)
 		end
-		maos.polegar4.Transparency = 0
-		maos.polegar4.CFrame = baseH * CF(-0.48 * esc, -0.02 * esc, -0.05 * esc) * ANG(0, 0, rad(78))
+		porPar(maos.polegar4, baseH * CF(-0.58, -0.14, -0.06) * ANG(0, 0, rad(78)), true)
 		maos.aponta.Transparency = 1
 		maos.aponta.CFrame = LONGE
 	elseif T >= t304Fim + 0.12 then
-		for _, p in maos.dedos3 do p.Transparency = 1; p.CFrame = LONGE end
-		for _, p in maos.anel0 do p.Transparency = 1; p.CFrame = LONGE end
-		for _, p in maos.dedos4 do p.Transparency = 1; p.CFrame = LONGE end
-		maos.polegar4.Transparency = 1; maos.polegar4.CFrame = LONGE
-		-- Dedo indicador apontando pra torcida na mao esquerda estendida (foto 3)
+		for _, par in maos.dedos3 do porPar(par, LONGE, false) end
+		for _, par in maos.anel0 do porPar(par, LONGE, false) end
+		for _, par in maos.dedos4 do porPar(par, LONGE, false) end
+		porPar(maos.palma3, LONGE, false)
+		porPar(maos.palma4, LONGE, false)
+		porPar(maos.polegar4, LONGE, false)
 		maos.aponta.Transparency = 0
-		maos.aponta.CFrame = self.craque.maoE * CF(0, -0.46 * esc, 0)
+		maos.aponta.CFrame = self.craque.maoE * CF(0, -0.48 * esc, 0)
 	else
-		for _, p in maos.dedos3 do p.Transparency = 1; p.CFrame = LONGE end
-		for _, p in maos.anel0 do p.Transparency = 1; p.CFrame = LONGE end
-		for _, p in maos.dedos4 do p.Transparency = 1; p.CFrame = LONGE end
-		maos.polegar4.Transparency = 1; maos.polegar4.CFrame = LONGE
-		maos.aponta.Transparency = 1; maos.aponta.CFrame = LONGE
+		for _, par in maos.dedos3 do porPar(par, LONGE, false) end
+		for _, par in maos.anel0 do porPar(par, LONGE, false) end
+		for _, par in maos.dedos4 do porPar(par, LONGE, false) end
+		porPar(maos.palma3, LONGE, false)
+		porPar(maos.palma4, LONGE, false)
+		porPar(maos.polegar4, LONGE, false)
+		maos.aponta.Transparency = 1
+		maos.aponta.CFrame = LONGE
 	end
 end
 
@@ -887,99 +992,119 @@ function Jogada:atualizarEventos(T: number, posL: Vector3)
 		self.som("bolaPassa", 0.24) self.som("chute", 0.22, 0, 1.16)
 		local p = self.faisca.Parent :: BasePart; p.CFrame = CF(posL + V(0, 0.5, 0)); self.faisca:Emit(16)
 	end
-	if T >= tLuz + 2.22 and self:umaVez("d2") then
+	if T >= tLuz + 2.25 and self:umaVez("d2") then
 		self.som("bolaPassa", 0.26, 0, 1.1) self.som("glint", 0.26, 0, 1.08)
 		local p = self.faisca.Parent :: BasePart; p.CFrame = CF(self.posD2 + V(0, 0.5, 0)); self.faisca:Emit(18)
 	end
-	if T >= tLuz + 3.92 and self:umaVez("d3") then
+	if T >= tLuz + 3.88 and self:umaVez("d3") then
 		self.som("bolaPassa", 0.25, 0, 1.2) self.som("chute", 0.22, 0, 1.25)
 		self.vfx:spawnRing({ at = T, dur = 0.35, pos = posL + V(0, 0.18, 0), palette = "gold", r0 = 0.5, r1 = 3.8, w0 = 0.26, w1 = 0.04, plane = "floor", twin = false })
 	end
 	if T >= tChute2 and self:umaVez("chute2") then
-		self.som("chute", 0.54, 0, 1.04) self.treme(T, 0.24)
-		local p = self.faisca.Parent :: BasePart; p.CFrame = CF(posL + V(0, 0.6, 0)); self.faisca:Emit(24)
+		self.som("chute", 0.54, 0, 1.06) self.treme(T, 0.22)
+		local p = self.faisca.Parent :: BasePart; p.CFrame = CF(posL + V(0, 0.6, 0)); self.faisca:Emit(22)
 	end
 	if T >= tGol2 and self:umaVez("gol2") then
 		self.cala("torcida1", 0.20)
 		self.som("torcida2", 0.54)
-		self.treme(T, 0.32)
+		self.treme(T, 0.30)
 		for _, f in self.festa do
 			local fp = f.Parent :: BasePart
-			fp.CFrame = CF(self.B + V(4, 1, 0))
-			f:Emit(28)
+			fp.CFrame = CF(self.B + V(5, 0.9, 0)) -- atras da linha lateral, nunca na frente do rosto!
+			f:Emit(24)
 		end
 	end
-	if T >= tBeira - 0.15 and self:umaVez("freiaB") then
-		local p = self.poeira.Parent :: BasePart; p.CFrame = CF(self.B + V(0, 0.4, 0)); self.poeira:Emit(18)
+	if T >= tBeira - 0.12 and self:umaVez("freiaB") then
+		-- So um tufinho baixo atras da chuteira (nunca nevoa clara na frente do rosto!)
+		local p = self.poeira.Parent :: BasePart
+		p.CFrame = CF(self.B + V(2.0, 0.2, 0.8))
+		self.poeira:Emit(5)
 	end
-	if T >= tBeira + 2.35 and self:umaVez("aponta") then
-		self.som("glint", 0.26, 0, 1.2)
-		for _, f in self.festa do f:Emit(22) end
+	if T >= tBeira + 2.55 and self:umaVez("aponta") then
+		self.som("glint", 0.24, 0, 1.2)
+		for _, f in self.festa do f:Emit(18) end
 	end
 end
 
--- Cameras da parte do Lamine (corpo inteiro ou close claro; nunca cabeca cortada; nada atravessa corpo ou bola)
+-- Cameras de cinema em G2/P2/B2: FOV 24..36, lado -X constante no ataque (sem quebrar 180!), tomada dedicada do 2o gol, corte no meio da corrida e 3-0-4 em close 50mm!
 function Jogada:camera(T: number): (Vector3, Vector3, number)
 	local m = self.m
 	local tBate, tLuz, tChute2, tGol2, tBeira = m.bate, m.luz, self.tChute2, m.gol2, m.beirada
-	local posL = if T < tLuz then self.P else curva(self.trilhaPos, T)
+	local posL = self:posEm(T)
 	local Y = self.Y0
 
 	if T < tLuz then
-		-- Silhueta levantando em P (corpo inteiro confortavel em 16:9 e 9:16!)
-		local k = suave(T, tBate + 0.15, tLuz)
-		local pos = self.P + V(-4.2 + 2.6 * k, 2.2 + 0.5 * k, 11.2 - 1.4 * k)
+		-- T7 (11.45..12.90s, L): pouso de heroi e silhueta em P2 (mesmo lado -X do meteoro, FOV 36 -> 33)
+		local k = suave(T, tBate, tLuz)
+		local pos = self.P + V(-5.5 + 1.8 * k, 2.1 + 0.5 * k, 13.8 - 1.6 * k)
 		local mira = self.P + V(0, 2.5 + 0.45 * k, 0)
-		return pos, mira, 52 - 3 * k
-	elseif T < tLuz + 1.65 then
-		-- Drible 1 (corte seco no D1): camera baixa por tras/lado, corpo inteiro e D1 no quadro
-		local k = suave(T, tLuz, tLuz + 1.65)
-		local pos = posL + V(-4.2 + 1.8 * k, 2.35, 10.6 - 0.8 * k)
-		local mira = posL + V(0.5 * (1 - k), 2.75, -2.5)
-		return pos, mira, 54
-	elseif T < tLuz + 3.25 then
-		-- Drible 2 (CANETA no D2): corte baixo na diagonal da frente com folga pra ver corpo inteiro e a bola passar entre as pernas!
-		local k = suave(T, tLuz + 1.65, tLuz + 3.25)
-		local meio = self.posD2:Lerp(posL, 0.55)
-		local pos = V(self.posD2.X - 4.6 + 2.0 * k, Y + 2.4, self.posD2.Z - 13.8 - 2.2 * k)
-		local mira = V(meio.X, Y + 2.8, meio.Z)
-		return pos, mira, 54
-	elseif T < tChute2 - 0.25 then
-		-- Drible 3 (giro 360 no D3): camera baixa de lado acompanhando o giro e o carrinho
-		local k = suave(T, tLuz + 3.25, tChute2 - 0.25)
-		local ang = rad(-45 + 32 * k)
-		local dist = 10.2
-		local pos = posL + V(dist * sin(ang), 2.45, dist * cos(ang))
-		local mira = posL + V(0.4, 2.75, -1.5)
-		return pos, mira, 54
-	elseif T < tGol2 + 0.20 then
-		-- Chute colocado de esquerda + voo curvo ate a rede balancar!
-		local k = suave(T, tChute2 - 0.25, tChute2 + 0.15)
-		local kBola = suave(T, tChute2, tGol2)
-		local pos = self.posChute2 + V(3.8 + 2.2 * kBola, 2.6 + 0.6 * kBola, 11.2 - 2.0 * kBola)
+		return pos, mira, 36 - 3 * k
+	elseif T < tLuz + 1.95 then
+		-- T8 (12.90..14.85s, R): drible 1 (corte seco no #4), lado -X baixo atras, FOV 36
+		local k = suave(T, tLuz, tLuz + 1.95)
+		local pos = posL + V(-5.2 + 1.0 * k, 2.35, 13.8 - 0.8 * k)
+		local mira = posL + V(0.4 * (1 - k), 2.75, -2.0)
+		return pos, mira, 36
+	elseif T < tLuz + 3.75 then
+		-- T9 (14.85..16.65s, R): drible 2 (CANETA no #5), MESMO LADO -X (sem quebrar 180! acompanha na diagonal para o gol G2!), FOV 34
+		local k = suave(T, tLuz + 1.95, tLuz + 3.75)
+		local pos = posL + V(-9.6 + 2.2 * k, 2.25, 10.6 - 1.8 * k)
+		local mira = posL:Lerp(self.posD2, 0.25 * (1 - k)) + V(0, 2.65, -1.0)
+		return pos, mira, 34
+	elseif T < tChute2 - 0.55 then
+		-- T10 (16.65..18.15s, R): drible 3 (giro 360 + carrinho horizontal do #2), MESMO LADO -X, FOV 34
+		local k = suave(T, tLuz + 3.75, tChute2 - 0.55)
+		local pos = posL + V(-11.2 + 1.6 * k, 2.35, 9.2 - 1.2 * k)
+		local mira = posL + V(0.8 * (1 - k), 2.70, -1.0)
+		return pos, mira, 34
+	elseif T < tChute2 + 0.12 then
+		-- T11 (18.15..18.82s, L): chute colocado de canhota do lado -X (perna esquerda e bola 100% visiveis, fecha o olhar na bola para corte liso!)
+		local k = suave(T, tChute2 - 0.55, tChute2 + 0.12)
+		local kBola = suave(T, tChute2, tChute2 + 0.12)
+		local pos = self.posChute2 + V(-9.8 + 1.2 * k, 2.35, 10.2 - 1.0 * k)
 		local pBola = self.bola:GetPivot().Position
-		local mira = (self.posChute2 + V(-1.5, 2.8, -4)):Lerp(pBola:Lerp(self.alvoGol2, 0.45), kBola * 0.85)
-		return pos, mira, 54 + 4 * k - 4 * kBola
+		local mira = (self.posChute2 + V(-0.6, 2.65, -1.0)):Lerp(pBola, kBola * 0.95)
+		return pos, mira, 32
+	elseif T < self.tGolMostraFim then
+		-- T12 (18.82..19.75s, L): TOMADA LIMPA DO 2o GOL! Abre exatamente na bola (<6% salto, centro no 9:16!), mostra ela no angulo + rede balancando + chicote direito no fim!
+		local k = suave(T, tChute2 + 0.12, self.tGolMostraFim)
+		local pos = self.GOL + V(-12.5 + 2.0 * k, 3.0 + 0.3 * k, 27.0 - 2.0 * k)
+		local pBola = self.bola:GetPivot().Position
+		local alvo = if T < tGol2
+			then pBola:Lerp(self.alvoGol2, suave(T, tChute2 + 0.12, tGol2) * 0.40)
+			else self.alvoGol2 + V(1.5, -1.0, 0)
+		local chicote = suave(T, self.tGolMostraFim - 0.11, self.tGolMostraFim)
+		return pos, alvo + V(14 * chicote, 0, 0), 32 - 4 * k
+	elseif T < self.tCorteCorrida then
+		-- T13 (19.75..20.55s, R): entra do chicote direito na corrida comemorando (27,5 studs/s reais), lado +Z!
+		local k = suave(T, self.tGolMostraFim, self.tCorteCorrida)
+		local chicoteIn = 1 - suave(T, self.tGolMostraFim, self.tGolMostraFim + 0.11)
+		local pos = posL + V(-4.0 + 2.0 * k, 2.55, 13.8 - 0.6 * k)
+		local mira = posL + V(0.5 - 8 * chicoteIn, 2.75, 0)
+		return pos, mira, 34
 	elseif T < tBeira then
-		-- Corrida de bracos abertos ate a beirada B (camera acompanha do lado do campo, arquibancada atras dele!)
-		local k = suave(T, tGol2 + 0.20, tBeira)
-		local pos = posL + V(-9.2 + 1.6 * k, 2.55, 5.2 - 2.6 * k)
-		local mira = posL + V(0, 2.85, 0)
-		return pos, mira, 54 - 2 * k
-	elseif T < tBeira + 2.30 then
-		-- Gesto 3-0-4 em B: camera no campo (-X), arquibancada (+X) atras dele; enquadra rosto, peito e maos 3-0-4 com folga em 16:9 e 9:16!
-		local k = suave(T, tBeira, tBeira + 2.2)
-		local dist = 8.4 - 0.5 * k
-		local pos = self.B + V(-dist, 3.20 + 0.15 * k, 0.5 - 0.9 * k)
-		local mira = self.B + V(0, 3.35 + 0.10 * k, 0)
-		return pos, mira, 49 - 2 * k
+		-- T14 (20.55..21.60s, R): corte no meio da corrida (MESMO lado +Z, ~26 studs/s + freada em B2, cabeca e pes 100% no quadro!), FOV 34 -> 30
+		local k = suave(T, self.tCorteCorrida, tBeira)
+		local kVira = suave(T, tBeira - 0.35, tBeira)
+		local pCorr = posL + V(-2.5, 2.55, 13.8 - 1.0 * k)
+		local pChega = self.B + V(-14.2, 3.15, 3.2)
+		local pos = pCorr:Lerp(pChega, kVira)
+		local mira = posL + V(0, 2.80 + 0.35 * kVira, 0)
+		return pos, mira, 34 - 4 * kVira
+	elseif T < tBeira + 2.50 then
+		-- T15 (21.60..24.10s, L): CLOSE DE CINEMA 50mm (FOV 24->23!) no gesto 3-0-4: cabe 100% em 16:9 e 9:16, dedos grandes e contornados abaixo do queixo!
+		local k = suave(T, tBeira, tBeira + 2.40)
+		local dist = 13.8 - 0.5 * k
+		local pos = self.B + V(-dist, 3.45 + 0.08 * k, 0.25 - 0.45 * k)
+		local mira = self.B + V(0, 3.48 + 0.06 * k, 0)
+		return pos, mira, 24 - 1 * k
 	else
-		-- Pose final viva (foto 3): aproximacao heroica no rosto sorrindo e braco apontando pra torcida (cabe inteiro em 16:9 e 9:16!)
-		local k = suave(T, tBeira + 2.30, m.fim)
-		local dist = 8.8 - 0.5 * k
-		local pos = self.B + V(-dist * cos(rad(10 * k)), 3.45 + 0.22 * k, -0.2 + dist * sin(rad(10 * k)))
-		local mira = self.B + V(0, 3.65 + 0.18 * k, 0.95 * k)
-		return pos, mira, 50 - 2 * k
+		-- T16 (24.10..26.10s, L): pose final viva (foto 3), lente 50mm (FOV 25->24), rosto sorrindo e dedo apontando dentro do 16:9 e 9:16!
+		local k = suave(T, tBeira + 2.50, m.fim)
+		local dist = 13.8 - 0.5 * k
+		local pos = self.B + V(-dist * cos(rad(8 * k)), 3.65 + 0.14 * k, -0.2 + dist * sin(rad(8 * k)))
+		local mira = self.B + V(0, 3.65 + 0.10 * k, 0.85 * k)
+		return pos, mira, 25 - 1 * k
 	end
 end
 

@@ -1,10 +1,10 @@
--- Cena para gravar videos (v3): corrida e chute em camera lenta real, goleiro com impulso/voo/queda, bola rasgando a rede em -Z sobre a arquibancada ate o espaco,
--- placar de sorte com multiplicador do jogador, e jogada completa do Lamine (queda em P, 3 marcadores, gol de canhota na rede inteira, comemoracao 304 na beirada B).
+-- Cena para gravar videos (v3.1): corrida com fase no ar, camera lenta no chute com contato visivel + hit-stop + disparo explosivo (0,7s),
+-- rede estoura, bola segue em -Z sem rastro gigante ate o espaco (placar de sorte aprovado), e jogada completa do Lamine no CampoSecreto (G2/P2/B2).
 -- So aparece na tela de quem ligou, nao da premio e nao mexe em nada salvo. Quem liga: StarterPlayerScripts.CenaGravacao.
---   0,0 a 1,6: corrida acelerando         1,6 a 2,6: camera lenta real ate o contato na bola
---   2,6 a 4,7: voo curvo, goleiro voa e cai, gol no angulo     4,7 a 7,4: rede rasga, bola segue em -Z sobre a arquibancada e curva suave pro espaco
---   7,4 a 12,1: espaco com placar de sorte (4,7 s)             12,1 a 14,3: campo escuro, meteoro em P, silhueta que revela uma vez so no clarao
---   14,3 a 20,6: 3 dribles em 3 marcadores e gol de esquerda   20,6 a 27,5: corrida ate B, gesto 3-0-4 no peito e pose final viva
+--   0,0 a 1,6: corrida acelerando (fase no ar)      1,6 a 2,6: camera lenta do lado da perna direita, contato visivel + hit-stop 0,08s
+--   2,6 a 3,3: disparo explosivo (0,7s), goleiro atrasado, gol no angulo     3,3 a 6,0: rede estoura, bola sai em -Z limpa ate o espaco
+--   6,0 a 10,7: espaco com placar de sorte (4,7 s)                           10,7 a 12,9: CampoSecreto (G2) escuro, queda em P2, revelacao no clarao
+--   12,9 a 19,2: 3 dribles (corte, caneta, giro/carrinho) e 2o gol 24.4x8.1  19,2 a 26,1: corrida em 2 tomadas ate B2, 3-0-4 legivel e pose viva
 local Lighting = game:GetService("Lighting")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -28,30 +28,37 @@ local Cena = {}
 Cena.CRAQUE = "lamineanimal" -- id do craque que entra (qualquer um do Elenco)
 Cena.ESCALA = 1.15 -- tamanho do craque (1 = do tamanho de um jogador)
 Cena.CANTO = Vector3.new(13.4, 11.8, 0) -- onde a bola entra no 1o gol: lado e altura (gol: 18 para cada lado, 15 de altura)
--- Marcos do roteiro v3 (tudo e calculado a partir daqui; total <= 28 s). O Codex/Claude usa `Cena.marcos`, `P` e `B`.
+-- Marcos do roteiro v3 (tudo e calculado a partir daqui; total 26,1 s <= 28 s). O Codex/Claude usa `Cena.marcos`, `G2`, `P2`, `B2`.
 local MARCOS = {
 	inicio = 0.0,
 	lento = 1.6,
 	chute = 2.6,
-	gol = 4.7,
-	rasga = 4.9,
-	sobe = 5.7,
-	espaco = 7.4,
-	escuro = 12.1,
-	bate = 12.85,
-	luz = 14.3,
-	gol2 = 20.6,
-	beirada = 23.0,
-	fim = 27.5,
+	gol = 3.3,
+	rasga = 3.4,
+	sobe = 4.2,
+	espaco = 6.0,
+	escuro = 10.7,
+	bate = 11.45,
+	luz = 12.9,
+	gol2 = 19.2,
+	beirada = 21.6,
+	fim = 26.1,
 }
 Cena.marcos = MARCOS
-Cena.TOTAL = MARCOS.fim -- 27,5 s (<= 28 s)
+Cena.TOTAL = MARCOS.fim -- 26,1 s (<= 28 s)
 Cena.SORTE_FINAL = 100 -- sorte maxima da bola no espaco
-Cena.SORTE_TRAVA = MARCOS.espaco + 2.5 -- 9,9 s (sobe 1.00X -> 100X em 2,5 s; depois entra xMult e o total)
-Cena.P_REL = Vector3.new(0, 0, -85) -- P = O + P_REL (75 do gol)
-Cena.B_REL = Vector3.new(42, 0, 24) -- B = GOL + B_REL (beirada +X junto da arquibancada)
+Cena.SORTE_TRAVA = MARCOS.espaco + 2.5 -- 8,5 s (sobe 1.00X -> 100X em 2,5 s; depois entra xMult e o total; espaco mantem 4,7 s)
+Cena.P_REL = Vector3.new(0, 0, -85)
+Cena.B_REL = Vector3.new(42, 0, 24)
+Cena.G2_REL = Vector3.new(0, 2600, 0) -- G2 = GOL + (0, 2600, 0) (CampoSecreto, longe do mapa do jogo)
+Cena.P2_REL = Vector3.new(0, 0, 75) -- P2 = G2 + (0, 0, 75)
+Cena.B2_REL = Vector3.new(104, 0, 14) -- B2 = G2 + (104, 0, 14), junto da bandeirinha +X
 function Cena.pontos(O: Vector3, GOL: Vector3): (Vector3, Vector3)
 	return O + Cena.P_REL, Vector3.new(GOL.X + Cena.B_REL.X, O.Y, GOL.Z + Cena.B_REL.Z)
+end
+function Cena.pontosCampo(GOL: Vector3): (Vector3, Vector3, Vector3)
+	local G2 = GOL + Cena.G2_REL
+	return G2, G2 + Cena.P2_REL, G2 + Cena.B2_REL
 end
 
 local T_LENTO, T_CHUTE, T_GOL, T_RASGA, T_SOBE, T_ESPACO, T_ESCURO, T_BATE, T_LUZ, T_GOL2, T_BEIRADA =
@@ -265,51 +272,60 @@ local function posarAtor(e: any, base: CFrame, po: any, chao: number)
 	workspace:BulkMoveTo(ps, cs, Enum.BulkMoveMode.FireCFrameChanged)
 end
 
--- POSES DO COMECO (corrida com aceleracao real e chute em camera lenta com quadril girando antes da perna)
+-- POSES DO COMECO (corrida com inclinacao de 21 graus do corpo todo, fase no ar real, assimetria L/R e bracos atrasados sem stick-frames)
 local function correr(f: number, forca: number?): any
 	local s, c = sin(f), cos(f)
+	local sa = sin(f - 0.42) -- bracos atrasados ~0,04s em relacao as pernas (nunca cruzam juntos!)
 	local k = forca or 1
-	local function perna(a, b)
-		return 14 + 48 * a * k, -(18 + 80 * math.max(0, cos(math.atan2(a, b) + 0.35)) ^ 1.4 * k)
+	local function perna(a: number, b: number, assim: number): (number, number)
+		local flex = math.max(0, cos(math.atan2(a, b) + 0.35)) ^ 1.35
+		return (12 + 46 * a * assim) * k, -(16 + 104 * flex * k)
 	end
-	local hd, jd = perna(s, c)
-	local he, je = perna(-s, -c)
+	local hd, jd = perna(s, c, 1.06)
+	local he, je = perna(-s, -c, 0.96)
+	-- Fase no ar real (~40% do passo): chao=0 na pisada/absorcao, pula=+0.34 no auge do voo!
+	local ar = math.max(0, sin(2 * f - 0.55)) ^ 1.25
+	local giroP = 11 * s * k * (if s >= 0 then 0.90 else 1.0)
 	return {
-		Root = V(-8 * k, 10 * s * k, 3 * c * k), Waist = V(-15 * k, -18 * s * k, 0), Neck = V(13 * k, 8 * s * k, 0),
-		RightHip = V(hd, 0, 3), RightKnee = V(jd, 0, 0), RightAnkle = V(-10 * s - 4, 0, 0),
-		LeftHip = V(he, 0, -3), LeftKnee = V(je, 0, 0), LeftAnkle = V(10 * s - 4, 0, 0),
-		RightShoulder = V(-52 * s * k, 0, 12), LeftShoulder = V(52 * s * k, 0, -12),
-		RightElbow = V(82 - 14 * s, 0, 0), LeftElbow = V(82 + 14 * s, 0, 0),
-		pula = V(0, 0.36 * s * s * k, 0),
+		Root = V(-18 * k, giroP, 3.5 * c * k), Waist = V(-4 * k, -16 * s * k, -1.5 * c * k), Neck = V(16 * k, 7 * s * k, 0),
+		RightHip = V(hd, 0, 3), RightKnee = V(jd, 0, 0), RightAnkle = V(-12 * s - 6, 0, 0),
+		LeftHip = V(he, 0, -3), LeftKnee = V(je, 0, 0), LeftAnkle = V(12 * s - 6, 0, 0),
+		RightShoulder = V((18 - 64 * sa) * k, 0, 12), LeftShoulder = V((18 + 58 * sa) * k, 0, -12),
+		RightElbow = V(94 - 16 * sa, 0, 0), LeftElbow = V(90 + 16 * sa, 0, 0),
+		pula = V(0, 0.34 * ar * k, 0),
 	}
 end
--- Coreografia do chute: c = 1.60 (pe de apoio plantando) -> 2.15 (perna armada) -> 2.40 (quadril gira antes da perna!) -> 2.60 (contato na bola!) -> 3.45 (embalo)
+-- Coreografia do chute: c = 1.60 (pe de apoio) -> 2.18 (perna direita bem armada) -> 2.42 (quadril gira antes da perna!) -> 2.60 (contato seco peito do pe na bola!) -> 2.86 (passa do ponto 10 graus)
 local CHUTE = trilhas({
-	{ t = 1.55, Root = V(-8, -4, 0), Waist = V(-14, 12, 0), Neck = V(10, -8, 0), LeftHip = V(52, 0, -4), LeftKnee = V(-26, 0, 0), LeftAnkle = V(8, 0, 0), RightHip = V(-32, 0, 6), RightKnee = V(-58, 0, 0), RightAnkle = V(-16, 0, 0), RightShoulder = V(36, 0, 20), RightElbow = V(62, 0, 0), LeftShoulder = V(-26, 0, -34), LeftElbow = V(52, 0, 0), pula = V(0, 0.14, 0) },
-	{ t = 1.88, Root = V(4, -24, 6), Waist = V(6, 30, 2), Neck = V(-10, -12, 0), LeftHip = V(28, 0, -8), LeftKnee = V(-28, 0, 0), LeftAnkle = V(4, 0, 0), RightHip = V(-56, 0, 10), RightKnee = V(-98, 0, 0), RightAnkle = V(-28, 0, 0), RightShoulder = V(-42, 0, 42), RightElbow = V(32, 0, 0), LeftShoulder = V(56, 0, -78), LeftElbow = V(20, 0, 0), pula = V() },
-	{ t = 2.18, Root = V(8, -32, 10), Waist = V(12, 38, 4), Neck = V(-16, -10, 0), LeftHip = V(18, 0, -10), LeftKnee = V(-34, 0, 0), LeftAnkle = V(10, 0, 0), RightHip = V(-68, 0, 12), RightKnee = V(-118, 0, 0), RightAnkle = V(-38, 0, 0), RightShoulder = V(-58, 0, 50), RightElbow = V(24, 0, 0), LeftShoulder = V(68, 0, -94), LeftElbow = V(14, 0, 0), pula = V() },
-	-- Quadril ja abriu para frente enquanto a canela direita ainda vem chicoteando atras!
-	{ t = 2.42, Root = V(6, 4, 8), Waist = V(-4, 14, 2), Neck = V(-10, 4, 0), LeftHip = V(8, 0, -8), LeftKnee = V(-26, 0, 0), LeftAnkle = V(12, 0, 0), RightHip = V(-14, 0, 6), RightKnee = V(-92, 0, 0), RightAnkle = V(-42, 0, 0), RightShoulder = V(-12, 0, 58), RightElbow = V(22, 0, 0), LeftShoulder = V(24, 0, -84), LeftElbow = V(16, 0, 0), pula = V() },
-	-- Contato seco do peito do pe na bola (c = 2.60)
-	{ t = 2.60, Root = V(6, 14, 6), Waist = V(-20, -16, 0), Neck = V(-6, 10, 0), LeftHip = V(-4, 0, -6), LeftKnee = V(-18, 0, 0), LeftAnkle = V(10, 0, 0), RightHip = V(36, 0, 0), RightKnee = V(-12, 0, 0), RightAnkle = V(-38, 0, 0), RightShoulder = V(26, 0, 64), RightElbow = V(20, 0, 0), LeftShoulder = V(-34, 0, -72), LeftElbow = V(18, 0, 0), pula = V() },
-	-- Follow-through explosivo com pequeno salto do pe de apoio
-	{ t = 2.86, Root = V(12, 24, 4), Waist = V(-4, -34, 0), Neck = V(-6, 18, 0), LeftHip = V(-16, 0, -5), LeftKnee = V(-14, 0, 0), LeftAnkle = V(-14, 0, 0), RightHip = V(82, 0, -6), RightKnee = V(-14, 0, 0), RightAnkle = V(-24, 0, 0), RightShoulder = V(-14, 0, 84), RightElbow = V(26, 0, 0), LeftShoulder = V(-64, 0, -48), LeftElbow = V(28, 0, 0), pula = V(0, 0.32, 0) },
-	{ t = 3.22, Root = V(0, 8, 0), Waist = V(-14, -10, 0), Neck = V(6, 6, 0), LeftHip = V(22, 0, -6), LeftKnee = V(-42, 0, 0), LeftAnkle = V(18, 0, 0), RightHip = V(38, 0, 6), RightKnee = V(-56, 0, 0), RightAnkle = V(12, 0, 0), RightShoulder = V(12, 0, 42), RightElbow = V(38, 0, 0), LeftShoulder = V(6, 0, -44), LeftElbow = V(38, 0, 0), pula = V() },
+	{ t = 1.55, Root = V(-16, -4, 0), Waist = V(-5, 12, 0), Neck = V(14, -8, 0), LeftHip = V(50, 0, -4), LeftKnee = V(-28, 0, 0), LeftAnkle = V(8, 0, 0), RightHip = V(-34, 0, 6), RightKnee = V(-68, 0, 0), RightAnkle = V(-18, 0, 0), RightShoulder = V(36, 0, 20), RightElbow = V(64, 0, 0), LeftShoulder = V(-26, 0, -34), LeftElbow = V(52, 0, 0), pula = V(0, 0.10, 0) },
+	{ t = 1.88, Root = V(4, -26, 6), Waist = V(6, 32, 2), Neck = V(-10, -12, 0), LeftHip = V(28, 0, -8), LeftKnee = V(-30, 0, 0), LeftAnkle = V(4, 0, 0), RightHip = V(-62, 0, 10), RightKnee = V(-108, 0, 0), RightAnkle = V(-28, 0, 0), RightShoulder = V(-42, 0, 44), RightElbow = V(32, 0, 0), LeftShoulder = V(58, 0, -78), LeftElbow = V(20, 0, 0), pula = V() },
+	{ t = 2.18, Root = V(8, -36, 10), Waist = V(12, 42, 4), Neck = V(-14, -10, 0), LeftHip = V(18, 0, -10), LeftKnee = V(-36, 0, 0), LeftAnkle = V(10, 0, 0), RightHip = V(-74, 0, 12), RightKnee = V(-124, 0, 0), RightAnkle = V(-38, 0, 0), RightShoulder = V(-58, 0, 52), RightElbow = V(24, 0, 0), LeftShoulder = V(70, 0, -94), LeftElbow = V(14, 0, 0), pula = V() },
+	-- Quadril ja abriu para frente enquanto a canela direita ainda chicoteia atras
+	{ t = 2.42, Root = V(6, 6, 8), Waist = V(-4, 16, 2), Neck = V(-10, 4, 0), LeftHip = V(8, 0, -8), LeftKnee = V(-28, 0, 0), LeftAnkle = V(12, 0, 0), RightHip = V(-12, 0, 6), RightKnee = V(-94, 0, 0), RightAnkle = V(-42, 0, 0), RightShoulder = V(-12, 0, 58), RightElbow = V(22, 0, 0), LeftShoulder = V(24, 0, -84), LeftElbow = V(16, 0, 0), pula = V() },
+	-- Contato seco do peito do pe direito colado na bola (c = 2.60)
+	{ t = 2.60, Root = V(6, 18, 6), Waist = V(-18, -18, 0), Neck = V(-4, 10, 0), LeftHip = V(-6, 0, -6), LeftKnee = V(-20, 0, 0), LeftAnkle = V(10, 0, 0), RightHip = V(42, 0, -4), RightKnee = V(-10, 0, 0), RightAnkle = V(-38, 0, 0), RightShoulder = V(26, 0, 66), RightElbow = V(20, 0, 0), LeftShoulder = V(-34, 0, -74), LeftElbow = V(18, 0, 0), pula = V() },
+	-- Follow-through explosivo (tronco passa 10 graus alem do contato)
+	{ t = 2.86, Root = V(12, 30, 4), Waist = V(-4, -40, 0), Neck = V(-6, 20, 0), LeftHip = V(-16, 0, -5), LeftKnee = V(-14, 0, 0), LeftAnkle = V(-14, 0, 0), RightHip = V(88, 0, -6), RightKnee = V(-12, 0, 0), RightAnkle = V(-24, 0, 0), RightShoulder = V(-14, 0, 86), RightElbow = V(26, 0, 0), LeftShoulder = V(-64, 0, -48), LeftElbow = V(28, 0, 0), pula = V(0, 0.34, 0) },
+	{ t = 3.22, Root = V(0, 10, 0), Waist = V(-14, -10, 0), Neck = V(6, 6, 0), LeftHip = V(22, 0, -6), LeftKnee = V(-42, 0, 0), LeftAnkle = V(18, 0, 0), RightHip = V(38, 0, 6), RightKnee = V(-56, 0, 0), RightAnkle = V(12, 0, 0), RightShoulder = V(12, 0, 42), RightElbow = V(38, 0, 0), LeftShoulder = V(6, 0, -44), LeftElbow = V(38, 0, 0), pula = V() },
 	{ t = 3.65, Root = V(), Waist = V(-3, 0, 0), Neck = V(-4, 0, 0), LeftHip = V(4, 0, -5), LeftKnee = V(-8, 0, 0), LeftAnkle = V(4, 0, 0), RightHip = V(2, 0, 6), RightKnee = V(-8, 0, 0), RightAnkle = V(4, 0, 0), RightShoulder = V(4, 0, 12), RightElbow = V(16, 0, 0), LeftShoulder = V(4, 0, -12), LeftElbow = V(16, 0, 0), pula = V() },
 })
--- Tempo real -> tempo da coreografia do chute (camera lenta real entre lento=1.6 e chute=2.6, retorno seco logo apos 2.74!)
+-- Tempo real -> tempo da coreografia do chute: camera lenta em 1.6..2.6, HIT-STOP de 0,08s no contato (2.60..2.68), depois retorno seco 100%!
+local T_HITSTOP = 0.08
 local RITMO_CHUTE = {
-	{ 0.00, 0.00 }, { 0.85, 0.72 }, { T_LENTO, 1.62 }, { 2.05, 1.98 }, { 2.35, 2.28 }, { 2.50, 2.45 }, { T_CHUTE, 2.60 }, { 2.74, 2.67 }, { 3.10, 3.08 }, { 3.65, 3.65 },
+	{ 0.00, 0.00 }, { 0.85, 0.72 }, { T_LENTO, 1.62 }, { 2.05, 1.98 }, { 2.35, 2.28 }, { 2.50, 2.45 },
+	{ T_CHUTE, 2.60 }, { T_CHUTE + T_HITSTOP, 2.605 }, { T_CHUTE + 0.30, 2.94 }, { 3.65, 3.65 },
 }
 local function escalaTempoChute(T: number): number
 	if T < T_LENTO - 0.14 then
 		return 1
 	elseif T < T_LENTO + 0.06 then
-		return 1 - 0.78 * suave(T, T_LENTO - 0.14, T_LENTO + 0.06)
-	elseif T < T_CHUTE + 0.12 then
-		return 0.22
-	elseif T < T_CHUTE + 0.22 then
-		return 0.22 + 0.78 * suave(T, T_CHUTE + 0.12, T_CHUTE + 0.22)
+		return 1 - 0.80 * suave(T, T_LENTO - 0.14, T_LENTO + 0.06)
+	elseif T < T_CHUTE then
+		return 0.20
+	elseif T < T_CHUTE + T_HITSTOP then
+		return 0.04 -- parada curtissima no impacto (hit-stop)!
+	elseif T < T_CHUTE + T_HITSTOP + 0.06 then
+		return 0.04 + 0.96 * suave(T, T_CHUTE + T_HITSTOP, T_CHUTE + T_HITSTOP + 0.06)
 	end
 	return 1
 end
@@ -348,9 +364,100 @@ local function reta(ch: { any }, t: number): number
 	end
 	return ch[#ch][2]
 end
--- tempo do voo da bola ate o gol: velocidade real sem congelar o goleiro
-local VOO = T_GOL - T_CHUTE
-local RITMO_VOO = { { 0, 0 }, { 0.14, 0.04 }, { 0.24, 0.14 }, { VOO, VOO } }
+-- Campo provisorio simples em G2 (so usado se CampoSecreto do Codex ainda nao existir; segue o mesmo contrato!)
+local function criarCampoProvisorio(pai: Instance, G2: Vector3): any
+	local m = Instance.new("Model")
+	m.Name = "CampoSecretoProvisorio"
+	local function p(tam: Vector3, pos: Vector3, cor: Color3, mat: Enum.Material?, tr: number?): Part
+		local q = peca(m, tam, cor, nil, mat or Enum.Material.SmoothPlastic)
+		q.CFrame = CF(pos)
+		if tr then q.Transparency = tr end
+		return q
+	end
+	-- Gramado noturno com faixas (236x195, topo exato em G2.Y), lateral X +-113, linha do meio Z +175
+	p(V(240, 2, 200), G2 + V(0, -1, 90), Color3.fromRGB(28, 92, 42), Enum.Material.Grass)
+	for i = 0, 9 do
+		if i % 2 == 0 then
+			p(V(226, 0.08, 17.5), G2 + V(0, 0.02, 8.75 + i * 17.5), Color3.fromRGB(36, 108, 50), Enum.Material.Grass)
+		end
+	end
+	-- Linhas oficiais (grande area 134x55, pequena area 61x18, penalti 36.7, laterais +-113, meio +175)
+	local LCOR = Color3.fromRGB(238, 244, 248)
+	local function linha(tam: Vector3, pos: Vector3) p(tam, G2 + pos + V(0, 0.07, 0), LCOR, Enum.Material.SmoothPlastic) end
+	linha(V(226, 0.06, 0.45), V(0, 0, 0))
+	linha(V(226, 0.06, 0.45), V(0, 0, 175))
+	linha(V(0.45, 0.06, 175), V(-113, 0, 87.5))
+	linha(V(0.45, 0.06, 175), V(113, 0, 87.5))
+	linha(V(134, 0.06, 0.45), V(0, 0, 55))
+	linha(V(0.45, 0.06, 55), V(-67, 0, 27.5))
+	linha(V(0.45, 0.06, 55), V(67, 0, 27.5))
+	linha(V(61, 0.06, 0.45), V(0, 0, 18))
+	linha(V(0.45, 0.06, 18), V(-30.5, 0, 9))
+	linha(V(0.45, 0.06, 18), V(30.5, 0, 9))
+	linha(V(1.1, 0.06, 1.1), V(0, 0, 36.7))
+	-- Bandeirinha de escanteio +X perto de B2 e fundo noturno escuro atras da linha lateral (+X)
+	p(V(0.22, 4.6, 0.22), G2 + V(113, 2.3, 0), Color3.fromRGB(240, 240, 240))
+	p(V(1.4, 0.9, 0.1), G2 + V(112.3, 4.1, 0), Color3.fromRGB(255, 195, 40))
+	p(V(2, 16, 190), G2 + V(119, 8, 90), Color3.fromRGB(16, 22, 36))
+	p(V(240, 16, 2), G2 + V(0, 8, -14), Color3.fromRGB(16, 22, 36))
+	-- Gol real: 24.4 de largura (X +-12.2) por 8.1 de altura, fundo 6.0, com rede que balanca em campo:rede()!
+	local gol = Instance.new("Model")
+	gol.Name = "Gol"
+	gol.Parent = m
+	local BR = Color3.fromRGB(245, 248, 252)
+	local function trave(tam: Vector3, pos: Vector3) local q = peca(gol, tam, BR); q.CFrame = CF(G2 + pos) end
+	trave(V(0.45, 8.3, 0.45), V(-12.2, 4.15, 0))
+	trave(V(0.45, 8.3, 0.45), V(12.2, 4.15, 0))
+	trave(V(24.85, 0.45, 0.45), V(0, 8.1, 0))
+	trave(V(0.32, 0.32, 6.0), V(-12.2, 8.1, -3.0))
+	trave(V(0.32, 0.32, 6.0), V(12.2, 8.1, -3.0))
+	trave(V(24.4, 0.32, 0.32), V(0, 8.1, -6.0))
+	local fiosRede = {}
+	local function addFio(tam: Vector3, pos: Vector3)
+		local q = peca(gol, tam, BR, nil, Enum.Material.SmoothPlastic)
+		q.Name = "Rede"
+		q.Transparency = 0.22
+		q.CFrame = CF(G2 + pos)
+		table.insert(fiosRede, { p = q, base = G2 + pos })
+	end
+	for i = -11, 11 do addFio(V(0.10, 8.1, 0.10), V(i * 1.1, 4.05, -6.0)) end
+	for j = 1, 7 do addFio(V(24.4, 0.10, 0.10), V(0, j * 1.1, -6.0)) end
+	for _, sX in { -12.2, 12.2 } do
+		for j = 1, 7 do addFio(V(0.10, 0.10, 6.0), V(sX, j * 1.1, -3.0)) end
+		for k = 1, 5 do addFio(V(0.10, 8.1, 0.10), V(sX, 4.05, -k * 1.1)) end
+	end
+	for k = 1, 5 do addFio(V(24.4, 0.10, 0.10), V(0, 8.1, -k * 1.1)) end
+	-- Refletores noturnos altos iluminando P2, G2 e B2
+	for _, posL in { V(0, 34, 75), V(-20, 34, 24), V(100, 28, 16), V(20, 34, 38) } do
+		local lp = p(V(1, 1, 1), G2 + posL, BR, nil, 1)
+		local l = Instance.new("PointLight")
+		l.Color, l.Range, l.Brightness = Color3.fromRGB(238, 244, 255), 115, 2.2
+		l.Parent = lp
+	end
+	m.Parent = pai
+	local onda = { t = -10, p = G2, f = 0 }
+	return {
+		gol = gol, pronto = true, provisorio = true,
+		rede = function(_, ponto: Vector3, forca: number?)
+			onda.t, onda.p, onda.f = os.clock(), ponto, forca or 1
+		end,
+		atualizar = function(_, _T: number, _marcos: any)
+			local dtO = os.clock() - onda.t
+			if dtO < 2.2 then
+				local amp = onda.f * 2.4 * exp(-dtO * 2.4) * sin(dtO * 19)
+				for _, f in fiosRede do
+					local d = (f.base - onda.p).Magnitude
+					local k = exp(-d / 7.5)
+					f.p.CFrame = CF(f.base + V(0, 0, -amp * k))
+				end
+			end
+		end,
+		destruir = function() m:Destroy() end,
+	}
+end
+
+-- Voo explosivo do 1o gol (0,62 s efetivos apos hit-stop de 0,08 s -> velocidade maxima desde o 1o quadro!)
+local VOO = T_GOL - (T_CHUTE + T_HITSTOP)
 
 function Cena.rodando(): boolean
 	return ativa ~= nil
@@ -366,7 +473,7 @@ function Cena.parar()
 	for _, c in s.conexoes do
 		c:Disconnect()
 	end
-	-- o voo e a rede devolvem luz e transparencia do jeito deles: primeiro eles, depois os valores guardados
+	-- o voo, a rede e o campo secreto devolvem luz e pecas do jeito deles: primeiro eles, depois os valores guardados
 	if s.voo then
 		pcall(s.voo.acabar, s.voo)
 	end
@@ -375,6 +482,9 @@ function Cena.parar()
 	end
 	if s.jogada then
 		pcall(s.jogada.destruir, s.jogada)
+	end
+	if s.campo then
+		pcall(s.campo.destruir, s.campo)
 	end
 	for a, props in s.guardado do
 		for k, v in props do
@@ -428,15 +538,17 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	local toque = workspace:Raycast(L + V(4, 12, 3), V(0, -40, 0), filtro)
 	local Y0 = if toque then toque.Position.Y else L.Y
 	local O = V(L.X, Y0, L.Z)
-	local GOL = V(L.X, 0, L.Z - Config.Comprimento) -- meio da linha do gol, no chao
+	local GOL = V(L.X, 0, L.Z - Config.Comprimento) -- meio da linha do gol do estadio do jogo
 	local P, B = Cena.pontos(O, GOL)
+	local G2, P2, B2 = Cena.pontosCampo(GOL) -- CampoSecreto real em GOL + (0, 2600, 0)
 
 	local pasta = Instance.new("Folder")
 	pasta.Name = "CenaGol"
 	pasta.Parent = workspace
 	local s: any = {
 		pasta = pasta, conexoes = {}, guardado = {}, comCamera = comCamera, textos = true,
-		fov = workspace.CurrentCamera.FieldOfView, marcos = table.clone(MARCOS), O = O, GOL = GOL, P = P, B = B,
+		fov = workspace.CurrentCamera.FieldOfView, marcos = table.clone(MARCOS),
+		O = O, GOL = GOL, P = P, B = B, G2 = G2, P2 = P2, B2 = B2,
 	}
 	local function guarda(obj: any, props: { string })
 		s.guardado[obj] = s.guardado[obj] or {}
@@ -447,15 +559,34 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		end
 	end
 
-	-- elenco (Lamine, 3 marcadores, bola da jogada e 3-0-4 ficam no modulo CenaGolJogada)
+	-- CampoSecreto (Codex): liga com seguranca; se ainda nao existir, monta campo provisorio simples em G2
+	local campoSecreto: any = nil
+	local usandoCampoSecreto = false
+	local modCampo = script.Parent:FindFirstChild("CampoSecreto")
+	if modCampo and modCampo:IsA("ModuleScript") then
+		local okM, mod = pcall(require, modCampo)
+		if okM and type(mod) == "table" and type(mod.nova) == "function" then
+			local okN, inst = pcall(mod.nova, { pasta = pasta, G = G2, calmo = false })
+			if okN and inst then
+				campoSecreto = inst
+				usandoCampoSecreto = true
+			end
+		end
+	end
+	if not campoSecreto then
+		campoSecreto = criarCampoProvisorio(pasta, G2)
+	end
+	s.campo = campoSecreto
+
+	-- elenco do comeco (estadio do jogo: O e GOL)
 	local ator = criarAtor(pasta)
 	local goleiro = Goleiro.novo(modeloGoleiro, pasta, 0.42, GOL.Z - 0.8, GOL.X)
 
-	-- bola: uma do tamanho do pe do jogador e outra maior para o voo
+	-- bola: uma do tamanho do pe do jogador e outra para o voo explosivo
 	local bola = Modelos.bola(0.95, false, area)
 	bola.Parent = pasta
 	local meia = bola:GetExtentsSize().Y / 2
-	local bolaVoo = Modelos.bola(1.6, false, area)
+	local bolaVoo = Modelos.bola(1.45, false, area)
 	bolaVoo.Parent = pasta
 	bolaVoo:PivotTo(LONGE)
 	local bolaEspaco: Model? = nil
@@ -469,8 +600,8 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	local rede = RedeViva.nova(gol, GOL, pasta)
 	s.rede = rede
 
-	-- raios atras da silhueta em P (somem logo apos o clarao de luz)
-	local raioPeca, raioRoda = AberturaOvo.raios(P + V(0, 3.4, -7), COR_CRAQUE, 34, pasta)
+	-- raios atras da silhueta em P2 (somem logo apos o clarao de luz)
+	local raioPeca, raioRoda = AberturaOvo.raios(P2 + V(0, 3.4, -7), COR_CRAQUE, 34, pasta)
 	local raioGui = raioRoda.Parent :: BillboardGui
 	raioGui.Enabled = false
 	local raios: { Frame } = {}
@@ -514,43 +645,44 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 
 	local NS, NR, CS = NumberSequence.new, NumberRange.new, ColorSequence.new
 	local FUMACA, BRILHO = "rbxasset://textures/particles/smoke_main.dds", "rbxasset://textures/particles/sparkles_main.dds"
-	local grama = emissor(pasta, O + V(0, 0.4, 0), { Texture = FUMACA, Color = CS(Color3.fromRGB(205, 200, 235)), Size = NS(0.6, 2.6), Transparency = NS(0.5, 1), Lifetime = NR(0.4, 0.9), Speed = NR(4, 11), SpreadAngle = Vector2.new(75, 75), Drag = 3, LightEmission = 0.2 })
-	local faisca = emissor(pasta, O + V(0, meia, 0), { Texture = BRILHO, Color = CS(BRANCO, Color3.fromRGB(110, 220, 255)), Size = NS(0.5, 0), Lifetime = NR(0.4, 0.9), Speed = NR(12, 30), SpreadAngle = Vector2.new(180, 180), Drag = 3, LightEmission = 1, Brightness = 3 })
-	local fiapos = emissor(pasta, GOL, { Texture = BRILHO, Color = CS(BRANCO, COR_OURO), Size = NS(1.1, 0), Lifetime = NR(0.7, 1.6), Speed = NR(20, 52), SpreadAngle = Vector2.new(180, 180), Drag = 2, LightEmission = 1, Brightness = 3 })
-	local poeira = emissor(pasta, P + V(0, 0.4, 0), { Texture = FUMACA, Color = CS(Color3.fromRGB(150, 140, 200)), Size = NS(2, 7), Transparency = NS(0.35, 1), Lifetime = NR(0.9, 2.1), Speed = NR(10, 28), SpreadAngle = Vector2.new(86, 86), Drag = 3, LightEmission = 0.15 })
-	local brasa = emissor(pasta, P + V(0, 0.4, 0), { Texture = BRILHO, Color = CS(COR_CRAQUE), Size = NS(0.32, 0), Lifetime = NR(1.2, 2.6), Speed = NR(5, 13), SpreadAngle = Vector2.new(60, 60), Drag = 1, LightEmission = 1, Brightness = 3 })
+	local grama = emissor(pasta, O + V(0, 0.35, 0), { Texture = FUMACA, Color = CS(Color3.fromRGB(95, 165, 80), Color3.fromRGB(165, 195, 130)), Size = NS(0.45, 1.8), Transparency = NS(0.42, 1), Lifetime = NR(0.35, 0.8), Speed = NR(8, 22), SpreadAngle = Vector2.new(65, 65), Drag = 3, LightEmission = 0.05 })
+	local faisca = emissor(pasta, O + V(0, meia, 0), { Texture = BRILHO, Color = CS(BRANCO, Color3.fromRGB(110, 220, 255)), Size = NS(0.45, 0), Lifetime = NR(0.35, 0.8), Speed = NR(14, 34), SpreadAngle = Vector2.new(180, 180), Drag = 3, LightEmission = 1, Brightness = 2.6 })
+	local fiapos = emissor(pasta, GOL, { Texture = BRILHO, Color = CS(BRANCO, COR_OURO), Size = NS(1.0, 0), Lifetime = NR(0.6, 1.4), Speed = NR(22, 54), SpreadAngle = Vector2.new(180, 180), Drag = 2, LightEmission = 1, Brightness = 2.8 })
+	local poeira = emissor(pasta, P2 + V(0, 0.3, 0), { Texture = FUMACA, Color = CS(Color3.fromRGB(115, 145, 120)), Size = NS(0.55, 1.6), Transparency = NS(0.62, 1), Lifetime = NR(0.45, 0.95), Speed = NR(4, 11), SpreadAngle = Vector2.new(70, 70), Drag = 4, LightEmission = 0.05 })
+	local brasa = emissor(pasta, P2 + V(0, 0.4, 0), { Texture = BRILHO, Color = CS(COR_CRAQUE), Size = NS(0.30, 0), Lifetime = NR(1.0, 2.2), Speed = NR(5, 13), SpreadAngle = Vector2.new(60, 60), Drag = 1, LightEmission = 1, Brightness = 2.8 })
 	local festa = {}
-	for _, x in { -7, 7 } do
-		table.insert(festa, emissor(pasta, B + V(4, 0.6, x * 0.5), { Texture = BRILHO, Color = CS(COR_OURO, COR_CRAQUE), Size = NS(0.34, 0.06), Lifetime = NR(1.8, 3.4), Speed = NR(16, 34), SpreadAngle = Vector2.new(34, 34), Acceleration = V(0, -13, 0), Drag = 0.8, LightEmission = 0.6, Brightness = 1.2 }))
+	for _, zOff in { -5, 5 } do
+		table.insert(festa, emissor(pasta, B2 + V(6, 0.8, zOff), { Texture = BRILHO, Color = CS(COR_OURO, COR_CRAQUE), Size = NS(0.30, 0.06), Lifetime = NR(1.6, 3.0), Speed = NR(16, 32), SpreadAngle = Vector2.new(28, 28), Acceleration = V(0, -13, 0), Drag = 0.8, LightEmission = 0.55, Brightness = 1.1 }))
 	end
 
-	-- cometa: a bola voltando do espaco
-	local cometa = peca(pasta, V(1.8, 1.8, 1.8), Color3.fromRGB(255, 240, 210), Enum.PartType.Ball, Enum.Material.Neon)
+	-- cometa: a bola voltando do espaco sobre P2
+	local cometa = peca(pasta, V(1.6, 1.6, 1.6), Color3.fromRGB(255, 240, 210), Enum.PartType.Ball, Enum.Material.Neon)
 	cometa.CastShadow = false
 	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
-	a0.Position, a1.Position = V(1.1, 0, 0), V(-1.1, 0, 0)
+	a0.Position, a1.Position = V(0.75, 0, 0), V(-0.75, 0, 0)
 	a0.Parent, a1.Parent = cometa, cometa
 	local rastro = Instance.new("Trail")
-	rastro.Attachment0, rastro.Attachment1, rastro.Lifetime, rastro.FaceCamera, rastro.Enabled = a0, a1, 0.45, true, false
-	rastro.Color, rastro.Transparency, rastro.WidthScale = CS(Color3.fromRGB(255, 235, 170), Color3.fromRGB(255, 90, 40)), NS(0, 1), NS(1.2, 0)
-	rastro.LightEmission, rastro.LightInfluence, rastro.Brightness = 1, 0, 4
+	rastro.Attachment0, rastro.Attachment1, rastro.Lifetime, rastro.FaceCamera, rastro.Enabled = a0, a1, 0.32, true, false
+	rastro.Color, rastro.Transparency, rastro.WidthScale = CS(Color3.fromRGB(255, 235, 170), Color3.fromRGB(255, 90, 40)), NS(0.1, 1), NS(0.9, 0)
+	rastro.LightEmission, rastro.LightInfluence, rastro.Brightness = 1, 0, 3
 	rastro.Parent = cometa
 	local cometaLuz = Instance.new("PointLight")
-	cometaLuz.Color, cometaLuz.Range, cometaLuz.Brightness = Color3.fromRGB(255, 170, 90), 60, 0
+	cometaLuz.Color, cometaLuz.Range, cometaLuz.Brightness = Color3.fromRGB(255, 170, 90), 55, 0
 	cometaLuz.Parent = cometa
 
-	-- rastro da bola no chute
+	-- rastro FINO da bola no disparo e na saida (nunca vira triangulo gigante na tela!)
 	local casca = bolaVoo.PrimaryPart :: BasePart
 	local b0, b1 = Instance.new("Attachment"), Instance.new("Attachment")
-	b0.Position, b1.Position = V(1.3, 0, 0), V(-1.3, 0, 0)
+	b0.Position, b1.Position = V(0.42, 0, 0), V(-0.42, 0, 0)
 	b0.Parent, b1.Parent = casca, casca
 	local fita = Instance.new("Trail")
-	fita.Attachment0, fita.Attachment1, fita.Lifetime, fita.FaceCamera, fita.Enabled = b0, b1, 0.35, true, false
-	fita.Color, fita.Transparency, fita.WidthScale = CS(BRANCO, Color3.fromRGB(120, 220, 255)), NS(0.55, 1), NS(0.5, 0)
-	fita.LightEmission, fita.LightInfluence, fita.Brightness = 0.7, 0, 1
+	fita.Attachment0, fita.Attachment1, fita.Lifetime, fita.FaceCamera, fita.Enabled = b0, b1, 0.16, true, false
+	fita.Color, fita.Transparency = CS(Color3.fromRGB(255, 245, 200), Color3.fromRGB(110, 215, 255)), NS(0.32, 1)
+	fita.WidthScale = NS({ NumberSequenceKeypoint.new(0, 0.85), NumberSequenceKeypoint.new(0.28, 0.28), NumberSequenceKeypoint.new(1, 0) })
+	fita.LightEmission, fita.LightInfluence, fita.Brightness = 0.75, 0, 1.1
 	fita.Parent = casca
 
-	-- luzes de cinema
+	-- luzes de cinema (em P2/B2 para silhueta e rosto; nunca acendem o estadio do jogo depois de escuro!)
 	local function lampada(cor: Color3, alcance: number): (Part, PointLight)
 		local p = peca(pasta, V(0.2, 0.2, 0.2), cor)
 		p.Transparency = 1
@@ -559,14 +691,14 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		l.Parent = p
 		return p, l
 	end
-	local frente, frenteLuz = lampada(Color3.fromRGB(255, 238, 222), 24)
+	local frente, frenteLuz = lampada(Color3.fromRGB(255, 242, 228), 26)
 	local lado1, lado1Luz = lampada(COR_CRAQUE, 20)
 	local lado2, lado2Luz = lampada(Color3.fromRGB(255, 90, 210), 20)
-	frente.CFrame, lado1.CFrame, lado2.CFrame = CF(P + V(3.5, 6.5, 8)), CF(P + V(-5, 5, -4)), CF(P + V(5, 4, -4.5))
+	frente.CFrame, lado1.CFrame, lado2.CFrame = CF(B2 + V(-7, 6.2, 1.5)), CF(P2 + V(-5, 5, -4)), CF(P2 + V(5, 4, -4.5))
 	frenteLuz.Shadows = false
 
-	-- luz do mundo
-	guarda(Lighting, { "Brightness", "Ambient", "OutdoorAmbient", "ExposureCompensation" })
+	-- luz do mundo (guarda tambem ClockTime para devolver igual; quando CampoSecreto existir, ele manda na luz apos T_ESCURO!)
+	guarda(Lighting, { "Brightness", "Ambient", "OutdoorAmbient", "ExposureCompensation", "ClockTime" })
 	local luz0 = table.clone(s.guardado[Lighting])
 	for _, d in Lighting:GetChildren() do
 		if d:IsA("DepthOfFieldEffect") or d:IsA("BlurEffect") then
@@ -713,6 +845,63 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	if varais then
 		table.insert(escondidos, varais)
 	end
+	-- Esconde placares com nomes de jogadores reais (World Top / Teloes) na cena inteira, devolvendo no fim (sem mexer na Placa do nome do jogo)
+	local teloes = enfeites and enfeites:FindFirstChild("Teloes")
+	if teloes then
+		table.insert(escondidos, teloes)
+	end
+	for _, d in workspace:GetDescendants() do
+		if d:IsA("SurfaceGui") and not d:IsDescendantOf(pasta) and d.Enabled then
+			local ehWorldTop = false
+			for _, tl in d:GetDescendants() do
+				if tl:IsA("TextLabel") then
+					local up = tl.Text:upper()
+					if up:find("WORLD TOP") or up:find("TOP MUNDO") then
+						ehWorldTop = true
+						break
+					end
+				end
+			end
+			if ehWorldTop then
+				guarda(d, { "Enabled" })
+				d.Enabled = false
+				if d.Parent and d.Parent:IsA("BasePart") then
+					guarda(d.Parent, { "LocalTransparencyModifier" })
+					d.Parent.LocalTransparencyModifier = 1
+				end
+			end
+		end
+	end
+	-- OvoGigante, Trofeu, LuzTrofeu, Arco (ilha 1) e Monumento (ilha 5): escondidos SO durante a saida da bola e devolvidos depois!
+	local saidaEsconder: { Instance } = {}
+	if enfeites then
+		for _, nome in { "OvoGigante", "Trofeu", "LuzTrofeu", "Arco", "Monumento" } do
+			local obj = enfeites:FindFirstChild(nome)
+			if obj then
+				table.insert(saidaEsconder, obj)
+			end
+		end
+	end
+	local saidaOculta = false
+	local function setSaidaVisivel(esconder: boolean)
+		if saidaOculta == esconder then return end
+		saidaOculta = esconder
+		local function aplica(inst: Instance)
+			if inst:IsA("BasePart") or inst:IsA("Decal") then
+				guarda(inst, { "LocalTransparencyModifier" })
+				inst.LocalTransparencyModifier = if esconder then 1 else (s.guardado[inst] and s.guardado[inst].LocalTransparencyModifier or 0)
+			elseif inst:IsA("ParticleEmitter") or inst:IsA("Beam") or inst:IsA("Trail") or inst:IsA("Light") or inst:IsA("SurfaceGui") then
+				guarda(inst, { "Enabled" })
+				inst.Enabled = if esconder then false else (s.guardado[inst] and s.guardado[inst].Enabled or true)
+			end
+		end
+		for _, raizObj in saidaEsconder do
+			aplica(raizObj)
+			for _, d in raizObj:GetDescendants() do
+				aplica(d)
+			end
+		end
+	end
 	local pg = jogador:FindFirstChildOfClass("PlayerGui") :: PlayerGui
 	local function some(soAuras: boolean?)
 		for _, grupo in (if soAuras then { workspace:FindFirstChild("AurasLocais") } else escondidos) :: { any } do
@@ -739,7 +928,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	end
 	some()
 
-	-- eventos com hora marcada
+	-- eventos com hora marcada (soma simultanea <= 0,95; som seco no quadro exato do contato 2,60)
 	local tremor = { t = -10, f = 0 }
 	local function treme(T: number, f: number)
 		tremor.t, tremor.f = T, f
@@ -747,55 +936,55 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	local tRompe: number? = nil -- quando a rede arrebentou
 	local furo = ZERO -- onde ela arrebentou
 	local avisos: { any } = {
-		{ 0, function() som("plateia", 0.35, 4) end },
-		{ T_CHUTE, function() som("chute", 0.60) grama:Emit(14) faisca:Emit(24) treme(T_CHUTE, 0.22) end },
-		{ T_CHUTE + 0.95, function() som("bolaPassa", 0.55) end },
-		{ T_GOL - 0.15, function() cala("plateia", 0.30) end },
-		{ T_GOL + 0.18, function() som("torcidaGol", 0.30) end },
+		{ 0, function() som("plateia", 0.34, 4) end },
+		{ T_CHUTE, function() som("chute", 0.64) local gp = grama.Parent :: BasePart; gp.CFrame = CF(O + V(0, 0.3, 0)); grama:Emit(24) faisca:Emit(30) treme(T_CHUTE, 0.32) end },
+		{ T_CHUTE + 0.16, function() som("bolaPassa", 0.56, 0, 1.18) end },
+		{ T_GOL - 0.18, function() cala("plateia", 0.20) end },
+		{ T_GOL + 0.08, function() som("torcidaGol", 0.28) end },
 		{ T_ESPACO - 0.18, function() cala("fogo", 0.16) cala("torcidaGol", 0.16) cala("estouro", 0.16) end },
 		{ T_ESPACO, function() if comCamera then som("espaco", 0.56) som("arranque", 0.34, 0.5) end end },
 		{ T_ESCURO - 0.25, function() cala("espaco", 0.22) end },
-		{ T_BATE - 1.4, function() som("meteoro", 0.62) end },
-		{ T_BATE, function() som("impacto", 0.62) poeira:Emit(42) brasa:Emit(48) treme(T_BATE, 0.75) end },
-		{ T_LUZ - 1.35, function() som("crescente", 0.44, 6.9) end },
+		{ T_BATE - 0.68, function() som("meteoro", 0.58) end },
+		{ T_BATE, function() som("impacto", 0.58) poeira:Emit(22) brasa:Emit(42) treme(T_BATE, 0.65) end },
+		{ T_LUZ - 1.30, function() som("crescente", 0.42, 6.9) end },
 		{ T_LUZ - 0.18, function() cala("crescente", 0.16) cala("impacto", 0.16) end },
-		{ T_LUZ, function() som("revela", 0.44) som("torcida1", 0.34) poeira:Emit(18) treme(T_LUZ, 0.38) end },
+		{ T_LUZ, function() som("revela", 0.42) som("torcida1", 0.32) treme(T_LUZ, 0.32) end },
 	}
 	table.sort(avisos, function(a, b) return a[1] < b[1] end)
 	local proximo = 1
 
-	-- Parte do Lamine (visual, 3 marcadores, dribles, 2o gol, comemoracao 304 em B)
+	-- Parte do Lamine no CampoSecreto (passa G2, P2, B2 e o modulo campo no lugar de GOL, P, B!)
 	local jogada = CenaGolJogada.novo({
 		pasta = pasta, id = Cena.CRAQUE, esc = Cena.ESCALA, area = area,
-		O = O, GOL = GOL, P = P, B = B, Y0 = Y0, marcos = MARCOS, goleiro = goleiro, rede = rede,
+		O = O, GOL = G2, P = P2, B = B2, Y0 = G2.Y, marcos = MARCOS, campo = campoSecreto,
 		som = som, cala = cala, treme = treme, faisca = faisca, poeira = poeira, festa = festa,
 	})
 	s.jogada = jogada
 
-	-- a bola do chute ate o angulo, com efeito: k de 0 a 1
+	-- a bola do 1o chute ate o angulo: linha explosiva com leve curva alta (chega em 0,62 s!)
 	local saiu, entrou = O + V(0, meia, 0), GOL + Cena.CANTO
 	local function caminho(k: number): Vector3
-		return saiu:Lerp(entrou, k) + V(-9 * math.sign(Cena.CANTO.X) * k * (1 - k) * 2, 9 * k * (1 - k), 0)
+		return saiu:Lerp(entrou, k) + V(-6.5 * math.sign(Cena.CANTO.X) * k * (1 - k) * 2, 6.2 * k * (1 - k), 0)
 	end
 	local LADO = math.sign(Cena.CANTO.X)
-	local X_GOLEIRO = -3.2 * LADO -- parte perto do centro: antecipa, impulsiona, voa e cai de verdade!
+	local X_GOLEIRO = -3.8 * LADO -- reage atrasado: mal sai do chao quando a rede ja estourou!
 
-	-- Curva unica e lisa apos rasgar a rede (u = T - tRompe, 0..2.5 s): segue em -Z passando abaixo da Placa (Y=20.5 em Z=-20),
-	-- passa livre por cima da parede/arquibancada do fundo (Y=26 em Z=-48) e curva suave pro espaco sem quina!
+	-- Curva unica e lisa apos estourar a rede (u = T - tRompe, 0..2.6 s): sai na MESMA velocidade alta (~175 studs/s!),
+	-- passa abaixo da Placa (Y=20.5 em Z=-20), acima da parede do fundo (Y=26 em Z=-48) e curva suave pro espaco!
 	local curvaSaida: { any }? = nil
 	local function montarSaida(origem: Vector3)
 		local ox = origem.X - GOL.X
 		local oy = origem.Y - GOL.Y
 		local oz = origem.Z - GOL.Z
 		curvaSaida = {
-			{ -0.16, GOL + V(ox - 0.6 * LADO, oy - 0.4, oz + 12.2) }, -- guia de entrada pra velocidade continua na saida da rede!
+			{ -0.10, GOL + V(ox - 0.8 * LADO, oy - 0.5, oz + 17.5) }, -- guia de entrada: sai sem perder velocidade (~175 studs/s)!
 			{ 0.00, GOL + V(ox, oy, oz) },
-			{ 0.18, GOL + V(ox + 0.7 * LADO, math.min(oy + 2.4, 15.6), -24.0) }, -- passa limpo abaixo da Placa (20.5..31.5)
-			{ 0.56, GOL + V(ox + 2.1 * LADO, 34.5, -48.0) }, -- 8.5 studs acima da parede/cornija (Y=26 em Z=-48)
-			{ T_SOBE - T_RASGA, GOL + V(ox + 2.8 * LADO, 50.0, -64.0) }, -- passada a arquibancada, curva suave pra cima!
-			{ 1.45, GOL + V(ox + 3.8 * LADO, 118.0, -96.0) },
-			{ T_ESPACO - T_RASGA + 0.1, GOL + V(ox + 4.6 * LADO, 272.0, -118.0) },
-			{ T_ESPACO - T_RASGA + 0.45, GOL + V(ox + 5.2 * LADO, 355.0, -124.0) }, -- guia de saida sem frear antes do espaco
+			{ 0.08, GOL + V(ox + 0.6 * LADO, math.min(oy + 1.8, 15.6), -21.0) }, -- passa limpo abaixo da Placa (20.5..31.5)!
+			{ 0.24, GOL + V(ox + 1.6 * LADO, 34.5, -48.0) }, -- 8,5 studs acima da parede/cornija (Y=26 em Z=-48) para bola E camera!
+			{ T_SOBE - T_RASGA, GOL + V(ox + 3.0 * LADO, 64.0, -124.0) }, -- passada a arquibancada, curva suave pra cima!
+			{ 1.55, GOL + V(ox + 4.4 * LADO, 158.0, -206.0) },
+			{ T_ESPACO - T_RASGA + 0.1, GOL + V(ox + 5.6 * LADO, 362.0, -264.0) },
+			{ T_ESPACO - T_RASGA + 0.45, GOL + V(ox + 6.4 * LADO, 458.0, -282.0) },
 		}
 	end
 	local function posSaida(u: number): (Vector3, Vector3)
@@ -864,35 +1053,35 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		semTelas()
 		some(true)
 
-		-- JOGADOR: corrida com aceleracao real + camera lenta unificada (corpo, grama, faiscas) em lento..chute
+		-- JOGADOR: corrida com fase no ar (passo ~0,29 s) + camera lenta unificada + hit-stop 0,08 s no contato!
 		local escT = if T < T_ESPACO then escalaTempoChute(T) else 1
 		grama.TimeScale, faisca.TimeScale = escT, escT
-		local zAtor = 1.2
+		local zAtor = 1.15
 		local noChute = T < T_ESPACO
 		if ator then
 			if noChute then
 				local c = reta(RITMO_CHUTE, T)
 				local uCorr = clamp(c / 1.62, 0, 1)
-				-- aceleracao suave: sai de z=15.5 (lento) e chega em z=2.0 com velocidade real, passada casada com a distancia!
-				zAtor = if c <= 1.62 then 15.5 - 13.5 * (0.45 * uCorr + 0.55 * uCorr * uCorr) else math.max(2.0 - (c - 1.62) * 1.15, 0.75)
-				local distPerc = 15.5 - zAtor
-				local fase = distPerc / 2.65 * pi
+				-- aceleracao natural: sai de z=16.5 e chega em z=1.9 com passo de ~0,29 s casado com o chao!
+				zAtor = if c <= 1.62 then 16.5 - 14.6 * (0.42 * uCorr + 0.58 * uCorr * uCorr) else math.max(1.9 - (c - 1.62) * 1.15, 0.70)
+				local distPerc = 16.5 - zAtor
+				local fase = distPerc / 2.85 * pi
 				if T < T_LENTO and math.floor(fase / pi) > ultimoPasso then
 					ultimoPasso = math.floor(fase / pi)
 					local gp = grama.Parent :: BasePart
-					gp.CFrame = CF(O + V(-0.35, 0.25, zAtor))
-					grama:Emit(4)
+					gp.CFrame = CF(O + V(-0.35, 0.22, zAtor))
+					grama:Emit(5)
 				end
-				local r, k, p = correr(fase, 0.65 + 0.35 * uCorr), poseEm(CHUTE, math.max(c, 1.55)), {}
+				local r, k, p = correr(fase, 0.70 + 0.30 * uCorr), poseEm(CHUTE, math.max(c, 1.55)), {}
 				local w = suave(c, 1.48, 1.72)
 				for n, v in k do
 					p[n] = (r[n] or ZERO):Lerp(v, w)
 				end
 				local base = CF(O + V(-0.35, 0, zAtor))
 				posarAtor(ator, base, p, Y0)
-				if ator.r15 then -- crava o pe de apoio firme ao lado da bola (sem deslizar)
+				if ator.r15 then -- crava o pe de apoio firme ao lado da bola (sem escorregar) para o pe direito bater EXATO na casca!
 					local pe = (ator.c0 * ator.r[ator.m.LeftFoot]).Position
-					posarAtor(ator, base + (O + V(-1.12, 0, 0.55) - pe) * V(1, 0, 1) * suave(c, 1.66, 1.92), p, Y0)
+					posarAtor(ator, base + (O + V(-1.02, 0, 0.36) - pe) * V(1, 0, 1) * suave(c, 1.64, 1.90), p, Y0)
 				end
 			else
 				ator.m:Destroy()
@@ -900,40 +1089,43 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 			end
 		end
 
-		-- BOLA, GOLEIRO E REDE (1o gol)
-		local W = reta(RITMO_VOO, T - T_CHUTE)
-		local falta = VOO - W
+		-- BOLA EXPLOSIVA (0,7 s total: hit-stop 0,08 s amassada + disparo imediato em velocidade maxima esticada no eixo do voo!)
+		local tDisparo = T_CHUTE + T_HITSTOP
+		local falta = T_GOL - T
 		local pb, tangSaida = saiu, V(0, 0, -1)
 		if T < T_CHUTE then
 			AberturaOvo.posar(bola, CF(saiu), V(1, 1, 1))
+		elseif T < tDisparo then
+			-- Hit-stop curtissimo (0,08 s): bola amassada contra a chuteira antes da explosao!
+			local uAm = clamp((T - T_CHUTE) / T_HITSTOP, 0, 1)
+			local am = 0.55 + 0.45 * sin(uAm * pi)
+			pb = saiu + V(0, 0.08 * uAm, -0.22 * uAm)
+			AberturaOvo.posar(bola, CF(pb), V(1 + 0.38 * am, 1 + 0.24 * am, 1 - 0.44 * am))
 		elseif T < T_GOL then
-			local bt = T - T_CHUTE
-			if bt < 0.16 then
-				-- contato em camera lenta: a bola amassa no eixo do chute e depois dispara seca na velocidade cheia!
-				local uAm = bt / 0.16
-				local amassa = sin(uAm * pi)
-				pb = saiu + V(0, 0.18 * uAm, -0.45 * uAm)
-				AberturaOvo.posar(bola, CF(pb), V(1 + 0.32 * amassa, 1 + 0.20 * amassa, 1 - 0.34 * amassa))
-			else
-				local k = W / VOO
-				pb = caminho(k)
-				bola:PivotTo(LONGE)
-				bolaVoo:PivotTo(CF(pb) * ANG(-W * 17, W * 5, 0))
-				fita.Enabled = true
-			end
+			-- Velocidade maxima desde o 1o quadro (sem acelerar devagar!), esticada na direcao do voo!
+			local k = clamp((T - tDisparo) / VOO, 0, 1)
+			pb = caminho(k)
+			local pb2 = caminho(math.min(k + 0.02, 1))
+			local dirVoo = (pb2 - pb)
+			dirVoo = if dirVoo.Magnitude > 1e-4 then dirVoo.Unit else V(0, 0, -1)
+			bola:PivotTo(LONGE)
+			AberturaOvo.posar(bolaVoo, CFrame.lookAt(pb, pb + dirVoo), V(0.76, 0.76, 1.85))
+			fita.Enabled = true
 		elseif not recebeu then
 			recebeu = true
 			fita.Enabled = false
 			bola:PivotTo(LONGE)
-			rede:receber(bolaVoo, entrou, V(5 * LADO, 3, -78), COR_OURO, 2)
+			AberturaOvo.posar(bolaVoo, CF(entrou), V(1, 1, 1))
+			rede:receber(bolaVoo, entrou, V(12 * LADO, 5, -185), COR_OURO, 2)
 		end
 		rede.ritmo = 1
 		if recebeu and not foi then
 			if tRompe and curvaSaida then
-				-- curva unica e lisa: rasga em -Z, passa sob a Placa e sobre a arquibancada do fundo, curvando suave pro espaco!
+				-- Esconde OvoGigante/Trofeu/Arco/Monumento SO durante a saida e devolve no espaco!
+				setSaidaVisivel(true)
 				local u = T - tRompe
 				pb, tangSaida = posSaida(u)
-				bolaVoo:PivotTo(CF(pb) * ANG(-u * 26, u * 6, 0))
+				AberturaOvo.posar(bolaVoo, CFrame.lookAt(pb, pb + tangSaida), V(0.84, 0.84, 1.48))
 			else
 				pb = bolaVoo:GetPivot().Position
 			end
@@ -947,25 +1139,28 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 				som("rasgo", 0.28, 0.08)
 				som("estouro", 0.28)
 				som("fogo", 0.12)
-				treme(T, 0.85)
+				treme(T, 0.78)
 				local p = fiapos.Parent :: BasePart
 				p.CFrame = CF(pb)
-				fiapos:Emit(45)
+				fiapos:Emit(48)
+				-- Rastro fino de fogo que afina rapido para tras (zero triangulo gigante!)
 				fita:Clear()
-				fita.Color, fita.Transparency, fita.WidthScale = CS(Color3.fromRGB(255, 205, 90), Color3.fromRGB(255, 70, 20)), NS(0.1, 1), NS(1.2, 0.1)
-				fita.Brightness, fita.Lifetime, fita.Enabled = 1.3, 1.1, true
+				fita.Color = CS(Color3.fromRGB(255, 220, 110), Color3.fromRGB(255, 80, 25))
+				fita.Transparency = NS(0.22, 1)
+				fita.WidthScale = NS({ NumberSequenceKeypoint.new(0, 0.80), NumberSequenceKeypoint.new(0.25, 0.26), NumberSequenceKeypoint.new(1, 0) })
+				fita.Brightness, fita.Lifetime, fita.Enabled = 1.15, 0.18, true
 			end
 		end
-		-- Goleiro do 1o gol em velocidade real (antecipa, impulsiona, voa e cai sob gravidade, sem boiar!)
+		-- Goleiro do 1o gol reage ATRASADO: mal sai do chao quando a rede ja estourou!
 		if T < T_ESPACO then
-			local anda = 1.2 * sin(T * 2.4) * (1 - suave(T, T_CHUTE + 0.25, T_CHUTE + 0.75))
-			if T > T_CHUTE + 0.15 and falta > 0.02 and falta < 0.62 then
-				goleiro:mirar(falta, entrou, X_GOLEIRO, false)
+			local anda = 1.1 * sin(T * 2.4) * (1 - suave(T, T_CHUTE + 0.15, T_CHUTE + 0.45))
+			if T > T_GOL - 0.26 and falta > 0.02 then
+				goleiro:mirar(falta + 0.26, entrou, X_GOLEIRO, false)
 			end
 			goleiro:atualizar(dt, X_GOLEIRO + anda, false)
-			if tRompe and not caiu and T > tRompe + 0.35 then
+			if tRompe and not caiu and T > tRompe + 0.55 then
 				caiu = true
-				som("queda", 0.55)
+				som("queda", 0.48)
 			end
 		end
 		if tRompe and not comemorou then
@@ -976,9 +1171,10 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 			end
 		end
 
-		-- ESPACO
+		-- ESPACO (devolve OvoGigante/Trofeu/Arco/Monumento ao entrar no espaco!)
 		if T >= T_ESPACO and not foi then
 			foi = true
+			setSaidaVisivel(false)
 			if comCamera then
 				irAoEspaco()
 			else
@@ -997,35 +1193,47 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 			voltarDoEspaco()
 		end
 
-		-- LUZ (transicao unica silhueta -> cor escondida pelo clarao em T_LUZ; zero pisca!)
+		-- CAMPO SECRETO + LUZ NOTURNA (quando CampoSecreto real existe, ele cuida do Lighting apos T_ESCURO!)
+		if campoSecreto and T >= T_ESCURO and campoSecreto.atualizar then
+			campoSecreto:atualizar(T, MARCOS)
+		end
 		local aceso = if T >= T_LUZ then 1 else 0
 		local escuro = if T >= T_ESCURO and T < T_LUZ then 1 else 0
 		if not s.voo then
-			Lighting.Brightness = luz0.Brightness * (1 - escuro)
-			Lighting.Ambient = (luz0.Ambient :: Color3):Lerp(Color3.fromRGB(16, 12, 32), escuro)
-			Lighting.OutdoorAmbient = (luz0.OutdoorAmbient :: Color3):Lerp(Color3.fromRGB(16, 12, 32), escuro)
-			Lighting.ExposureCompensation = luz0.ExposureCompensation - 1.9 * escuro + 0.25 * aceso * exp(-math.max(T - T_LUZ, 0) * 5)
+			if T < T_ESCURO then
+				Lighting.Brightness = luz0.Brightness
+				Lighting.Ambient = luz0.Ambient
+				Lighting.OutdoorAmbient = luz0.OutdoorAmbient
+				Lighting.ExposureCompensation = luz0.ExposureCompensation
+			elseif not usandoCampoSecreto then
+				-- Fallback noturno proprio (nao acende luz de dia do estadio do jogo!)
+				Lighting.ClockTime = 21.5
+				Lighting.Brightness = if escuro > 0 then 0.08 else 0.95
+				Lighting.Ambient = if escuro > 0 then Color3.fromRGB(14, 12, 26) else Color3.fromRGB(36, 44, 66)
+				Lighting.OutdoorAmbient = if escuro > 0 then Color3.fromRGB(16, 14, 30) else Color3.fromRGB(48, 60, 86)
+				Lighting.ExposureCompensation = (if escuro > 0 then -1.4 else 0.15) + 0.22 * aceso * exp(-math.max(T - T_LUZ, 0) * 5)
+			end
 		end
-		local palco = if T < T_ESPACO then 0.8 elseif T >= T_BATE and T < T_LUZ then 1 else 0
-		frenteLuz.Brightness = if T < T_ESPACO then 1.2 elseif T >= T_LUZ then 0.2 else 0
-		lado1Luz.Brightness, lado2Luz.Brightness = palco * (0.8 + 3.8 * escuro), palco * (0.8 + 2.3 * escuro)
+		local palco = if T >= T_BATE and T < T_LUZ then 1 else 0
+		frenteLuz.Brightness = if T >= T_BEIRADA - 0.2 then 1.35 else 0
+		lado1Luz.Brightness, lado2Luz.Brightness = palco * 4.2, palco * 2.8
 
-		-- COMETA (cai em P = O + (0, 0, -85))
+		-- COMETA (cai em P2 no CampoSecreto)
 		local q = clamp((T - T_ESCURO) / (T_BATE - T_ESCURO), 0, 1)
 		local caindo = T >= T_ESCURO and T < T_BATE
-		local pc = (P + V(24, 145, -60)):Lerp(P + V(0, 1, 0), q)
+		local pc = (P2 + V(22, 130, -52)):Lerp(P2 + V(0, 1, 0), q)
 		if caindo then
 			cometa.CFrame = CF(pc)
 			rastro.Enabled = true
 			cometaLuz.Brightness = 2 + 8 * q
 		elseif cometa.Position.Y > -3000 then
-			cometa.CFrame = CF(P + V(0, 1, 0))
+			cometa.CFrame = CF(P2 + V(0, 1, 0))
 			cometa.Transparency = 1
 			rastro.Enabled = false
 			cometaLuz.Brightness = 10 * exp(-math.max(T - T_BATE, 0) * 4)
 		end
 
-		-- JOGADA DO LAMINE (queda em P, 3 marcadores, dribles, 2o gol, comemoracao 304 em B; roda tambem na tecla L!)
+		-- JOGADA DO LAMINE EM G2/P2/B2 (roda tambem na tecla L!)
 		local tc = T - T_BATE
 		jogada:atualizar(T, dt, cam)
 		local forca = suave(tc, 0.35, 1.1) * (1 - suave(T, T_LUZ, T_LUZ + 0.35))
@@ -1037,16 +1245,16 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 			r.BackgroundColor3 = if i % 2 == 1 then c else c:Lerp(Color3.new(), 0.4)
 			r.BackgroundTransparency = 1 - forca * 0.75
 		end
-		brasa.Rate = if tc > 0.2 and T < T_LUZ then 24 else 0
+		brasa.Rate = if tc > 0.2 and T < T_LUZ then 22 else 0
 
-		-- ANEIS
-		onda(anelChute, CF(O + V(0, 0.25, 0)), (T - T_CHUTE) / 0.5, 8, 0.2)
+		-- ANEIS (chute em O, estouro da rede em GOL, pouso/revelacao em P2)
+		onda(anelChute, CF(O + V(0, 0.22, 0)), (T - T_CHUTE) / 0.42, 10, 0.28)
 		if tRompe then
-			onda(anelGol, CF(entrou + V(LADO, 0, -11)) * ANG(pi / 2, 0, 0), (T - tRompe) / 0.8, 24, 1.6)
+			onda(anelGol, CF(entrou + V(LADO, 0, -11)) * ANG(pi / 2, 0, 0), (T - tRompe) / 0.65, 22, 1.4)
 		end
-		onda(anelBate, CF(P + V(0, 0.3, 0)), tc / 0.7, 28, 0.5)
-		onda(anelBate2, CF(P + V(0, 0.3, 0)), (tc - 0.1) / 1.1, 42, 1)
-		onda(anelLuz, CF(P + V(0, 0.3, 0)), (T - T_LUZ) / 0.8, 38, 1.1)
+		onda(anelBate, CF(P2 + V(0, 0.3, 0)), tc / 0.7, 26, 0.5)
+		onda(anelBate2, CF(P2 + V(0, 0.3, 0)), (tc - 0.1) / 1.1, 38, 0.9)
+		onda(anelLuz, CF(P2 + V(0, 0.3, 0)), (T - T_LUZ) / 0.75, 34, 0.95)
 
 		-- TELA (so placar de sorte no espaco; nenhum texto depois)
 		local mostraPlacar = comCamera and s.textos and T >= T_ESPACO and T < T_ESCURO
@@ -1130,46 +1338,49 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		clarao.BackgroundColor3 = if T > T_ESCURO - 0.35 and T < T_ESCURO + 0.4 then Color3.new() else BRANCO
 		clarao.BackgroundTransparency = 1 - luzTela
 
-		-- CAMERA
+		-- CAMERA (FOV de cinema 23..46, lado +X constante no comeco, contato pe/bola 100% visivel, bola ultrapassa a camera!)
 		if not comCamera then
 			return
 		end
 		local pos, mira, fov
-		if T < T_LENTO - 0.05 then -- corrida acelerando: acompanha de frente/lado com corpo inteiro (nunca corta a cabeca!)
-			local k = suave(T, 0, T_LENTO - 0.05)
-			pos = O + V(6.6 - 1.0 * k, 2.45 + 0.15 * k, zAtor - 9.2 + 1.0 * k)
-			mira = O + V(-0.25, 2.75, zAtor - 0.6)
-			fov = 54 - 2 * k
-		elseif T < T_CHUTE + 0.18 then -- camera lenta: orbita tensa fechando no chute com cabeca, pe e bola no quadro (16:9 e 9:16)
-			local k = suave(T, T_LENTO - 0.05, T_CHUTE + 0.14)
-			local angC = rad(52 - 30 * k)
-			local distC = 10.4 - 1.0 * k
-			pos = O + V(distC * sin(angC), 2.65 - 0.30 * k, -distC * cos(angC) + 1.2 + zAtor * (1 - k) * 0.5)
-			mira = O + V(-0.25, 2.72 - 0.12 * k, zAtor * (1 - k) * 0.65 + 0.25 * k)
-			fov = 52 - 3 * k + 9 * exp(-math.max(T - T_CHUTE - 0.12, 0) * 10) * (if T > T_CHUTE + 0.12 then 1 else 0)
-		elseif T < T_GOL - 0.95 then -- atras da bola disparando pro angulo
-			local k = clamp((T - (T_CHUTE + 0.18)) / (T_GOL - 0.95 - (T_CHUTE + 0.18)), 0, 1)
-			pos, mira, fov = pb + V(-1.6 * LADO, 2.6, 11.5), pb:Lerp(GOL + V(3 * LADO, 7, 0), 0.55), 68 + 8 * k
-		elseif not tRompe then -- goleiro voa e cai, bola explode no angulo
-			local k = suave(T, T_GOL - 0.95, T_RASGA)
-			pos = GOL + V((3.5 + 4.5 * k) * LADO, 4.6 + 0.8 * k, 30 - 9 * k)
-			mira, fov = GOL + V((5 + 5 * k) * LADO, 7.6 + 2.0 * k, 0), 56
-		elseif T < T_ESPACO then -- rasga a rede e segue atras da bola em -Z, por cima da arquibancada e curvando pro espaco!
+		if T < T_LENTO then
+			-- T1 (0..1.6s, R): corrida de corpo inteiro, lado +X (lado da perna direita que chuta!), FOV 36 -> 34
+			local k = suave(T, 0, T_LENTO)
+			pos = O + V(13.8 - 0.2 * k, 2.55 - 0.05 * k, zAtor - 7.4 + 7.3 * k)
+			mira = O + V(-0.2, 2.75, zAtor - 0.5)
+			fov = 36 - 2 * k
+		elseif T < T_CHUTE + 0.26 then
+			-- T2 (1.6..2.86s, L): camera lenta do lado DIREITO (+X): pe direito, cabeca e bola 100% visiveis no contato + hit-stop (16:9 e 9:16!);
+			-- depois do disparo (2.68..2.86) a camera fica para tras enquanto a bola dispara na frente dela (sem tomada das costas!)
+			local k = suave(T, T_LENTO, T_CHUTE)
+			local kSai = suave(T, tDisparo, T_CHUTE + 0.26)
+			pos = O + V(13.6 - 1.2 * k, 2.50 - 0.45 * k, 1.8 + 2.6 * k)
+			local miraChute = O + V(-0.15, 2.72 - 0.12 * k, 0.55 * (1 - k))
+			mira = miraChute:Lerp(pb:Lerp(entrou, 0.20), kSai)
+			fov = 34 - 2 * k + 5 * kSai
+		elseif not tRompe then
+			-- T3 (2.86..3.40s, R): lado +X junto do gol, FOV 36; acompanha a bola esticada entrando no angulo, goleiro atrasado e rede estourando!
+			local k = suave(T, T_CHUTE + 0.26, T_RASGA)
+			pos = GOL + V((17.5 + 2.5 * k) * LADO, 4.4 + 0.8 * k, 26 - 6 * k)
+			local miraBola = pb:Lerp(entrou, 0.35 + 0.65 * k)
+			mira, fov = miraBola, 36 + 2 * k
+		elseif T < T_ESPACO then
+			-- T4 (3.40..6.00s, R): mesmo lado +X deslocado para fora do rastro (zero triangulo branco!), acompanha a curva lisa pro espaco!
 			local u = T - tRompe
-			local kAtras = suave(u, 0, 0.28)
-			local pAnt = GOL + V(8 * LADO, 5.4, 21)
-			local pSeg = pb - tangSaida * (13.5 + 2.5 * clamp(u / 2.2, 0, 1)) + V(-2.0 * LADO, 2.0 * (1 - clamp(u / 2, 0, 1)), 0)
+			local kAtras = suave(u, 0, 0.35)
+			local pAnt = GOL + V(20.0 * LADO, 5.2, 20)
+			local pSeg = pb - tangSaida * (18.0 + 4.0 * clamp(u / 2.2, 0, 1)) + V(7.5 * LADO, 4.2, 0)
 			pos = pAnt:Lerp(pSeg, kAtras)
 			mira = pb + tangSaida * (10 * kAtras)
-			fov = 60 + 16 * suave(u, 0.15, 2.3)
-		elseif T < T_ESCURO and filmado then -- espaco (placar aprovado)
+			fov = 38 + 8 * suave(u, 0.2, 2.4)
+		elseif T < T_ESCURO and filmado then -- T5 (6.0..10.7s, L): espaco (placar aprovado)
 			local x = T - T_ESPACO
 			pos = filmado[1] + V(1.2 * sin(x * 0.9), -0.6, -3)
 			mira, fov = filmado[2] + V(0, 0.4, 0), filmado[3] - 4
-		elseif T < T_BATE then -- campo escuro: olha o meteoro cair em P
-			pos, fov = P + V(-3.8, 2.1, 16), 62
-			mira = (P + V(0, 9, -8)):Lerp(pc, if caindo then 0.72 else 0):Lerp(P + V(0, 2.5, 0), suave(q, 0.45, 1))
-		else -- jogada completa do Lamine (silhueta em P, 3 marcadores, gol, beirada B, gesto 304 e pose final viva)
+		elseif T < T_BATE then -- T6 (10.7..11.45s, R): CampoSecreto escuro em G2, meteoro caindo em P2 (mesmo lado -X da entrada!)
+			pos, fov = P2 + V(-6.5, 2.2, 16.5), 42
+			mira = (P2 + V(0, 8, -6)):Lerp(pc, if caindo then 0.68 else 0):Lerp(P2 + V(0, 2.5, 0), suave(q, 0.45, 1))
+		else -- T7..T16: jogada completa do Lamine em G2/P2/B2
 			pos, mira, fov = jogada:camera(T)
 		end
 		local f = tremor.f * exp(-math.max(T - tremor.t, 0) * 4) + 0.015
