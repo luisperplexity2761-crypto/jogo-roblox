@@ -23,10 +23,12 @@ local Cena = {}
 
 -- >>> AJUSTE AQUI <<<
 Cena.CRAQUE = "lamineanimal" -- id do craque que entra (qualquer um do Elenco)
-Cena.TEXTO = "100x LUCK" -- unico texto da cena
+Cena.TEXTO = "100x LUCK" -- texto final embaixo (no espaco aparece o placar de sorte no topo)
 Cena.ESCALA = 1.15 -- tamanho do craque (1 = do tamanho de um jogador)
 Cena.CANTO = Vector3.new(13.4, 11.8, 0) -- onde a bola entra: lado e altura (gol: 18 para cada lado, 15 de altura)
 Cena.TOTAL = 19.5 -- segundos da cena com camera
+Cena.SORTE_FINAL = 100 -- numero final do placar do espaco
+Cena.SORTE_TRAVA = 9.8 -- segundo em que trava na sorte final (0,6 s antes de T_ESCURO)
 local T_CHUTE, T_GOL, T_ESPACO, T_ESCURO, T_BATE, T_LUZ, T_TEXTO = 2.5, 4.956, 7.2, 10.4, 11.15, 13.6, 14.5
 local COR_CRAQUE, COR_OURO = Color3.fromRGB(45, 255, 200), Color3.fromRGB(255, 207, 64)
 
@@ -35,6 +37,16 @@ local ZERO = Vector3.zero
 local rad, sin, cos, pi, exp, clamp = math.rad, math.sin, math.cos, math.pi, math.exp, math.clamp
 local LONGE = CF(0, -4000, 0)
 local jogador = Players.LocalPlayer
+
+local function formatarSorte(n: number): string
+	if n >= 100 then
+		local s = tostring(math.floor(n + 0.5)):reverse():gsub("(%d%d%d)", "%1,"):reverse()
+		return (s:gsub("^,", "")) .. "X"
+	elseif n >= 10 then
+		return string.format("%.1fX", math.floor(n * 10 + 1e-6) / 10)
+	end
+	return string.format("%.2fX", math.floor(n * 100 + 1e-6) / 100)
+end
 
 -- CURVAS --------------------------------------------------------------
 -- Passa por todas as chaves sem parar em cada uma. Chave: { tempo, valor, parada? }
@@ -669,10 +681,13 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	local clarao = Instance.new("Frame")
 	clarao.Size, clarao.BackgroundColor3, clarao.BackgroundTransparency, clarao.BorderSizePixel = UDim2.fromScale(1, 1), BRANCO, 1, 0
 	clarao.Parent = gui
+	local FONTE = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+	local CONTORNO_PLACAR = Color3.fromRGB(12, 12, 30)
+	local LARGURA_PLACAR, PICO_SOCO = 400, 1.35
 	local sorte = Instance.new("TextLabel")
 	sorte.AnchorPoint, sorte.Position, sorte.Size = Vector2.new(0.5, 0.5), UDim2.fromScale(0.5, 0.87), UDim2.fromScale(0.86, 0.18)
 	sorte.BackgroundTransparency, sorte.TextScaled, sorte.Visible = 1, true, false
-	sorte.FontFace = Font.new("rbxasset://fonts/families/Montserrat.json", Enum.FontWeight.Heavy)
+	sorte.FontFace = FONTE
 	sorte.Text, sorte.TextColor3, sorte.ZIndex = Cena.TEXTO, BRANCO, 2
 	local tinta = Instance.new("UIGradient")
 	tinta.Rotation, tinta.Color = 90, CS(Color3.fromRGB(255, 250, 200), Color3.fromRGB(255, 176, 30))
@@ -683,7 +698,57 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	local sorteEsc = Instance.new("UIScale")
 	sorteEsc.Parent = sorte
 	sorte.Parent = gui
+	local placar = Instance.new("Frame")
+	placar.Name, placar.AnchorPoint, placar.Size = "PlacarSorte", Vector2.new(0.5, 0), UDim2.fromOffset(600, 64)
+	placar.BackgroundTransparency, placar.Visible, placar.ZIndex = 1, false, 2
+	local placarEsc = Instance.new("UIScale")
+	placarEsc.Parent = placar
+	local placarLayout = Instance.new("UIListLayout")
+	placarLayout.FillDirection, placarLayout.HorizontalAlignment, placarLayout.VerticalAlignment = Enum.FillDirection.Horizontal, Enum.HorizontalAlignment.Center, Enum.VerticalAlignment.Center
+	placarLayout.Padding, placarLayout.SortOrder = UDim.new(0, 8), Enum.SortOrder.LayoutOrder
+	placarLayout.Parent = placar
+	local trevo = Instance.new("ImageLabel")
+	trevo.Name, trevo.LayoutOrder, trevo.Size, trevo.BackgroundTransparency, trevo.ZIndex = "Trevo", 1, UDim2.fromOffset(56, 56), 1, 2
+	trevo.Image, trevo.ImageRectOffset, trevo.ImageRectSize, trevo.ScaleType = "rbxassetid://80802791043649", Vector2.new(512, 256), Vector2.new(128, 128), Enum.ScaleType.Fit
+	trevo.Parent = placar
+	local numPlacar = Instance.new("TextLabel")
+	numPlacar.Name, numPlacar.LayoutOrder, numPlacar.Size, numPlacar.AutomaticSize = "Numero", 2, UDim2.new(0, 0, 1, 0), Enum.AutomaticSize.X
+	numPlacar.BackgroundTransparency, numPlacar.FontFace, numPlacar.TextSize, numPlacar.TextColor3, numPlacar.Text, numPlacar.ZIndex = 1, FONTE, 52, BRANCO, "1.00X", 2
+	local numBorda = Instance.new("UIStroke")
+	numBorda.Color, numBorda.Thickness, numBorda.LineJoinMode = CONTORNO_PLACAR, 4, Enum.LineJoinMode.Round
+	numBorda.Parent = numPlacar
+	local numEsc = Instance.new("UIScale")
+	numEsc.Parent = numPlacar
+	numPlacar.Parent = placar
+	local palavraPlacar = Instance.new("TextLabel")
+	palavraPlacar.Name, palavraPlacar.LayoutOrder, palavraPlacar.Size, palavraPlacar.AutomaticSize = "Palavra", 3, UDim2.new(0, 0, 1, 0), Enum.AutomaticSize.X
+	palavraPlacar.BackgroundTransparency, palavraPlacar.FontFace, palavraPlacar.TextSize, palavraPlacar.TextColor3, palavraPlacar.Text, palavraPlacar.ZIndex = 1, FONTE, 28, BRANCO, "LUCK", 2
+	local palavraBorda = Instance.new("UIStroke")
+	palavraBorda.Color, palavraBorda.Thickness, palavraBorda.LineJoinMode = CONTORNO_PLACAR, 3, Enum.LineJoinMode.Round
+	palavraBorda.Parent = palavraPlacar
+	local palavraPad = Instance.new("UIPadding")
+	palavraPad.PaddingTop = UDim.new(0, 14)
+	palavraPad.Parent = palavraPlacar
+	palavraPlacar.Parent = placar
+	placar.Parent = gui
 	gui.Parent = jogador:WaitForChild("PlayerGui")
+	local placarBaseEsc = 1
+	local function arrumarPlacar()
+		local tela = if gui.AbsoluteSize.X >= 1 and gui.AbsoluteSize.Y >= 1 then gui.AbsoluteSize else workspace.CurrentCamera.ViewportSize
+		if tela.X < 1 or tela.Y < 1 then
+			return
+		end
+		local base = math.min(tela.X / 1280, tela.Y / 720)
+		local tarja = tela.Y * 0.09
+		local s = clamp(if tela.Y < 500 then math.max(base, 0.72) else base * 0.95, 0.45, 1.8)
+		local sl = math.min(if tela.Y > tela.X then clamp(tela.X / 700, 0.35, 1.8) else s, tarja * 0.95 / 52)
+		local largConteudo = placarLayout.AbsoluteContentSize.X / math.max(placarEsc.Scale, 0.01)
+		local slLargura = (tela.X * 0.88) / (math.max(largConteudo, LARGURA_PLACAR) * PICO_SOCO)
+		placarBaseEsc = math.min(sl, slLargura)
+		placar.Position = UDim2.new(0.5, 0, 0, math.max((tarja - 64 * placarBaseEsc) / 2, 8))
+	end
+	table.insert(s.conexoes, gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(arrumarPlacar))
+	arrumarPlacar()
 
 	-- sons, pelo mesmo volume de Efeitos do jogo
 	s.sons = Instance.new("Folder")
@@ -826,6 +891,7 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 	end
 
 	local inicio, ultimoSome, antes = os.clock(), 0, 0
+	local maiorSorte, ultimoInteiro, tPulo = 1, 1, -10
 	local recebeu, foi, voltou, caiu, comemorou = false, false, false, false, false
 	local function quadro()
 		local T = os.clock() - inicio
@@ -1040,6 +1106,33 @@ function Cena.tocar(comCamera: boolean, aoFim: (() -> ())?): (boolean, string?)
 		onda(anelLuz, CF(O + V(0, 0.3, 0)), (T - T_LUZ) / 0.9, 40, 1.2)
 
 		-- TELA
+		local mostraPlacar = comCamera and s.textos and T >= T_ESPACO and T < T_ESCURO
+		placar.Visible = mostraPlacar
+		if mostraPlacar then
+			local tTrava = clamp(Cena.SORTE_TRAVA, T_ESPACO + 0.05, T_ESCURO)
+			local sorteFinal = math.max(Cena.SORTE_FINAL, 1)
+			local p = clamp((T - T_ESPACO) / (tTrava - T_ESPACO), 0, 1)
+			local n = if p >= 1 then sorteFinal else sorteFinal ^ p
+			n = clamp(math.max(n, maiorSorte), 1, sorteFinal)
+			maiorSorte = n
+			numPlacar.Text = formatarSorte(n)
+			numPlacar.TextColor3 = Config.corSorte(n)
+			if p >= 1 then
+				local x = T - tTrava
+				numEsc.Scale = 1
+				placarEsc.Scale = placarBaseEsc * (1 + 0.34 * exp(-x * 11) - 0.05 * exp(-x * 9) * sin(x * 20))
+			else
+				local inteiro = math.floor(n)
+				if inteiro > ultimoInteiro then
+					if inteiro <= 10 then
+						tPulo = T
+					end
+					ultimoInteiro = inteiro
+				end
+				numEsc.Scale = 1 + 0.14 * exp(-(T - tPulo) * 14)
+				placarEsc.Scale = placarBaseEsc
+			end
+		end
 		sorte.Visible = s.textos and T >= T_TEXTO
 		if sorte.Visible then
 			local x = T - T_TEXTO
